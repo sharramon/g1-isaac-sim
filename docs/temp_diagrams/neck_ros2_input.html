@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neck ROS 2 Input</title>
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--mut:#666;--box:#f3f5f8;--line:#8a94a6;--acc:#2f6fdb;--warn:#c2410c;--new:#e8f0fe}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c;--fg:#e8e8ea;--mut:#9aa0a8;--box:#22262d;--line:#6b7280;--acc:#6ea0ff;--warn:#fb923c;--new:#1e2a44}}
+:root[data-theme="dark"]{--bg:#16181c;--fg:#e8e8ea;--mut:#9aa0a8;--box:#22262d;--line:#6b7280;--acc:#6ea0ff;--warn:#fb923c;--new:#1e2a44}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;margin:0 auto;padding:16px;max-width:900px}
+svg{width:100%;height:auto}
+.b{fill:var(--box);stroke:var(--line)} .n{fill:var(--new);stroke:var(--acc);stroke-width:1.5}
+.t{fill:var(--fg);font-size:13px;font-weight:600} .s{fill:var(--mut);font-size:11px}
+.a{stroke:var(--line);stroke-width:1.5;fill:none;marker-end:url(#ar)} .w{fill:var(--warn);font-size:12px;font-weight:600}
+p{color:var(--mut)} code{font-size:13px}
+</style>
+</head>
+<body>
+<h1>Step 3: the neck listens on ROS 2</h1>
+<p>Built and passed live on 2026-11-26. The diagrams moved to the B page: <a href="../architecture/sim_robot_control.html">sim_robot_control.html</a> ("The sim neck: many inputs, one contract" and "The neck path").</p>
+<p>Background: ROS has no "connection", so <code>NeckRos2</code> fakes the robot's link-down with a 0.25 s message timeout; the Watchdog then centres after 2 s. Inputs are named by what their data means (<code>"ros2_target"</code>), not by transport.</p>
+<p>Related: <a href="next_steps.html">Now</a> · <a href="sim_neck_paths.html">Sim neck paths</a> · <a href="depth_message_journey.html">Sim → RViz over ROS 2</a></p>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quest Map Test: Start Order</title>
+<style>
+  :root { --bg:#f4f6f8; --card:#fff; --ink:#1d2b36; --muted:#5a6b78; --line:#c9d4dc;
+          --a:#e3eef7; --a-s:#1f5f8f; --b:#e5f3ea; --b-s:#2f7d4f; --c:#fbeedd; --c-s:#b5651d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12181d; --card:#1b232a; --ink:#e2e9ee; --muted:#9aabb8; --line:#34424d;
+          --a:#1c2d3b; --a-s:#7db7e3; --b:#1d3327; --b-s:#6cc790; --c:#3a2a1b; --c-s:#e9a25f; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
+  main { max-width:960px; margin:auto; padding:24px 16px 44px; }
+  h1 { font-size:24px; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 16px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin:14px 0; }
+  svg { width:100%; height:auto; display:block; }
+  svg text { fill:var(--ink); font:13px system-ui,sans-serif; } .bt { font-weight:700; } .s { font-size:11.5px; fill:var(--muted); }
+  .a { fill:var(--a); stroke:var(--a-s); stroke-width:1.4; } .b { fill:var(--b); stroke:var(--b-s); stroke-width:1.4; }
+  .c { fill:var(--c); stroke:var(--c-s); stroke-width:1.4; }
+  .ln { stroke:var(--muted); stroke-width:1.4; fill:none; marker-end:url(#h); } #h path { fill:var(--muted); }
+  code { font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Quest map test: what to open, in order</h1>
+<p class="sub">Each step needs the one before it. Details: <code>docs/MAPPING_SETUP.md</code> → "The map on the Quest 3".</p>
+<section>
+<svg viewBox="0 0 900 400" role="img" aria-label="Start order: Isaac Sim, start_all, quest_map.sh, check hub, Quest browser">
+  <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+
+  <rect class="a" x="20" y="20" width="400" height="60" rx="8"/>
+  <text class="bt" x="36" y="44">1. Isaac Sim (host terminal)</text>
+  <text class="s" x="36" y="64">compose_start_unitree.yaml run … launch_sim.py --scene …</text>
+
+  <rect class="a" x="20" y="110" width="400" height="60" rx="8"/>
+  <text class="bt" x="36" y="134">2. start_all.py (Script Editor)</text>
+  <text class="s" x="36" y="154">wait for "START ALL: ready" → lidar + /tf on ROS 2</text>
+
+  <rect class="b" x="20" y="200" width="400" height="80" rx="8"/>
+  <text class="bt" x="36" y="224">3. ./quest_map.sh up (host)</text>
+  <text class="s" x="36" y="244">neck_hub → sim_neck_agent → mapping</text>
+  <text class="s" x="36" y="262">(converter, nvblox, mesh_packer, RViz)</text>
+
+  <rect class="b" x="20" y="310" width="400" height="60" rx="8"/>
+  <text class="bt" x="36" y="334">4. Check hub has a map</text>
+  <text class="s" x="36" y="354">curl -s http://127.0.0.1:8444/status → "map"</text>
+
+  <rect class="c" x="480" y="310" width="400" height="60" rx="8"/>
+  <text class="bt" x="496" y="334">5. Quest browser</text>
+  <text class="s" x="496" y="354">https://&lt;PC IP&gt;:8443 → Enter AR → A / X</text>
+
+  <path class="ln" d="M220,80 V108"/>
+  <path class="ln" d="M220,170 V198"/>
+  <path class="ln" d="M220,280 V308"/>
+  <path class="ln" d="M420,340 H478"/>
+
+  <rect class="c" x="480" y="200" width="400" height="80" rx="8" style="stroke-dasharray:5 3"/>
+  <text class="bt" x="496" y="224">No sim? Skip 1–4</text>
+  <text class="s" x="496" y="244">./quest_map.sh up is not needed; only neck_hub:</text>
+  <text class="s" x="496" y="262">https://&lt;PC IP&gt;:8443/?map=snapshot</text>
+  <path class="ln" d="M680,280 V308"/>
+</svg>
+</section>
+<section>
+<b>Drive (terminal 3, after step 2):</b> <code>conda activate unitree_sim_env &amp;&amp; python Scripts/send_commands_keyboard.py --forward-speed 0.4 --sideways-speed 0.15 --yaw-speed 0.4</code><br>
+keyboard → DDS domain 1 <code>rt/run_command/cmd</code> → receiver that <code>start_all.py</code> already attached. W/S, A/D, Z/X turn, C crouch, Q quit.
+</section>
+<section>
+<b>Stop:</b> <code>./quest_map.sh down</code>, then <code>stop_all.py</code> and close Isaac Sim. Restarting Isaac Sim resets sim time, so restart the mapping stack after it.
+</section>
+</main>
+</body>
+</html>

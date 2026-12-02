@@ -1,0 +1,65 @@
+# AI assistant instructions and local configuration
+AGENT*.md
+CODEX*.md
+CLAUDE*.md
+GEMINI*.md
+.agents/
+.codex/
+.claude/
+.gemini/
+.cursor/
+.cursorrules
+.cursorignore
+.windsurf/
+.windsurfrules
+.aider*
+.github/copilot-instructions.md
+.github/instructions/
+.github/agents/
+.github/prompts/
+
+# Local session handoff
+/docs/NEXT_SESSION.md
+
+# Credentials and local environment settings
+.aws/
+.ssh/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python generated files and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Simulator logs and generated output
+*.log
+/isaacsim_logs/
+
+# Editor and operating system files
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Large scenes excluded from the initial upload
+/Scenes/Test_Scene_01.usd
+/Scenes/Test_Scene_02.usd
+
+# neck_hub writable state when run without NECK_STATE_DIR (certificate keys, view settings)
+tools/neck_hub/certs/
+tools/neck_hub/view.json

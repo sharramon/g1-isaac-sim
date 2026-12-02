@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensor Class Flow</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --json: #7a4fa0; --json-bg: #f1eaf8; --parse: #1f5f8f; --parse-bg: #e3eef7;
+    --obj: #2f7d4f; --obj-bg: #e5f3ea; --usd: #b5651d; --usd-bg: #fbeedd;
+    --off: #8a98a3; --off-bg: #eceff2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --json: #c3a0e6; --json-bg: #2a2236; --parse: #7db7e3; --parse-bg: #1c2d3b;
+      --obj: #6cc790; --obj-bg: #1d3327; --usd: #e9a25f; --usd-bg: #3a2a1b;
+      --off: #6f7d88; --off-bg: #232b31;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1040px; margin: auto; padding: 28px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin: 18px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 720px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .title { font-weight: 700; }
+  svg .mono { font-family: ui-monospace, monospace; font-size: 12px; }
+  svg .head { font-weight: 700; fill: var(--muted); font-size: 12px; letter-spacing: .06em; }
+  .json { fill: var(--json-bg); stroke: var(--json); stroke-width: 1.5; }
+  .parse { fill: var(--parse-bg); stroke: var(--parse); stroke-width: 1.5; }
+  .obj { fill: var(--obj-bg); stroke: var(--obj); stroke-width: 1.5; }
+  .usd { fill: var(--usd-bg); stroke: var(--usd); stroke-width: 1.5; }
+  .off { fill: var(--off-bg); stroke: var(--off); stroke-width: 1.2; stroke-dasharray: 4 3; }
+  .group { fill: none; stroke: var(--line); stroke-width: 1.5; }
+  .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#head); }
+  .arrow-off { stroke: var(--off); stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+  #head path { fill: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: middle; }
+  .l-json::before { background: var(--json-bg); border: 1.5px solid var(--json); }
+  .l-parse::before { background: var(--parse-bg); border: 1.5px solid var(--parse); }
+  .l-obj::before { background: var(--obj-bg); border: 1.5px solid var(--obj); }
+  .l-usd::before { background: var(--usd-bg); border: 1.5px solid var(--usd); }
+  .caption { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>How the JSON becomes sensors</h1>
+  <p class="sub">config/g1_sensors.json → Scripts/Sensors classes → USD prims and data.</p>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker>
+    </defs>
+  </svg>
+
+  <section>
+    <h2>1 · Two lookups turn a JSON entry into a sensor object</h2>
+    <div class="scroll">
+    <svg viewBox="0 0 1000 420" role="img" aria-label="JSON entries flow through the parser registry to settings, then through the manager registry to sensor objects">
+      <text class="head" x="95" y="22" text-anchor="middle">JSON ENTRY</text>
+      <text class="head" x="300" y="22" text-anchor="middle">sensor_config.py</text>
+      <text class="head" x="505" y="22" text-anchor="middle">SETTINGS OBJECT</text>
+      <text class="head" x="710" y="22" text-anchor="middle">sensor_manager.py</text>
+      <text class="head" x="905" y="22" text-anchor="middle">SENSOR OBJECT</text>
+
+      <!-- column groups -->
+      <rect class="group" x="210" y="34" width="180" height="300" rx="10"/>
+      <text class="mono" x="300" y="54" text-anchor="middle">parse_sensor_config()</text>
+      <rect class="group" x="620" y="34" width="180" height="300" rx="10"/>
+      <text class="mono" x="710" y="54" text-anchor="middle">SensorManager()</text>
+
+      <!-- row 1: d435 -->
+      <rect class="json" x="10" y="70" width="170" height="70" rx="8"/>
+      <text class="mono" x="95" y="92" text-anchor="middle">"front_d435"</text>
+      <text class="small" x="95" y="110" text-anchor="middle">mode: ideal_rgb_depth</text>
+      <text class="small" x="95" y="126" text-anchor="middle">enabled: true</text>
+
+      <rect class="parse" x="225" y="80" width="150" height="50" rx="6"/>
+      <text class="mono" x="300" y="102" text-anchor="middle">parse_rgb_depth</text>
+      <text class="small" x="300" y="119" text-anchor="middle">PARSERS[mode]</text>
+
+      <rect class="obj" x="420" y="80" width="170" height="50" rx="6"/>
+      <text class="mono" x="505" y="110" text-anchor="middle">RgbDepthSettings</text>
+
+      <rect class="parse" x="635" y="80" width="150" height="50" rx="6"/>
+      <text class="mono" x="710" y="102" text-anchor="middle">SENSOR_TYPES</text>
+      <text class="small" x="710" y="119" text-anchor="middle">[type(settings)]</text>
+
+      <rect class="obj" x="830" y="80" width="160" height="50" rx="6"/>
+      <text class="mono" x="910" y="110" text-anchor="middle">RgbDepthSensor</text>
+
+      <path class="arrow" d="M180,105 L221,105"/>
+      <path class="arrow" d="M375,105 L416,105"/>
+      <path class="arrow" d="M590,105 L631,105"/>
+      <path class="arrow" d="M785,105 L826,105"/>
+
+      <!-- row 2: zed -->
+      <rect class="off" x="10" y="160" width="170" height="70" rx="8"/>
+      <text class="mono" x="95" y="182" text-anchor="middle">"swivel_zed"</text>
+      <text class="small" x="95" y="200" text-anchor="middle">mode: stereo_rgb</text>
+      <text class="small" x="95" y="216" text-anchor="middle">enabled: false</text>
+      <rect class="off" x="225" y="170" width="150" height="50" rx="6"/>
+      <text class="small" x="300" y="192" text-anchor="middle">skipped here:</text>
+      <text class="small" x="300" y="208" text-anchor="middle">"continue" if disabled</text>
+      <path class="arrow-off" d="M180,195 L225,195"/>
+      <text class="small" x="505" y="200" text-anchor="middle">(would be StereoSettings</text>
+      <text class="small" x="505" y="216" text-anchor="middle">→ StereoRgbSensor)</text>
+
+      <!-- row 3: mid360 -->
+      <rect class="json" x="10" y="250" width="170" height="70" rx="8"/>
+      <text class="mono" x="95" y="272" text-anchor="middle">"mid360"</text>
+      <text class="small" x="95" y="290" text-anchor="middle">mode: rotary_coverage_…</text>
+      <text class="small" x="95" y="306" text-anchor="middle">enabled: true</text>
+
+      <rect class="parse" x="225" y="260" width="150" height="50" rx="6"/>
+      <text class="mono" x="300" y="282" text-anchor="middle">parse_rotary_lidar</text>
+      <text class="small" x="300" y="299" text-anchor="middle">PARSERS[mode]</text>
+
+      <rect class="obj" x="420" y="260" width="170" height="50" rx="6"/>
+      <text class="mono" x="505" y="290" text-anchor="middle">RotaryLidarSettings</text>
+
+      <rect class="parse" x="635" y="260" width="150" height="50" rx="6"/>
+      <text class="mono" x="710" y="282" text-anchor="middle">SENSOR_TYPES</text>
+      <text class="small" x="710" y="299" text-anchor="middle">[type(settings)]</text>
+
+      <rect class="obj" x="830" y="260" width="160" height="50" rx="6"/>
+      <text class="mono" x="910" y="290" text-anchor="middle">RotaryLidarSensor</text>
+
+      <path class="arrow" d="M180,285 L221,285"/>
+      <path class="arrow" d="M375,285 L416,285"/>
+      <path class="arrow" d="M590,285 L631,285"/>
+      <path class="arrow" d="M785,285 L826,285"/>
+
+      <!-- containers -->
+      <rect class="group" x="410" y="66" width="190" height="258" rx="10"/>
+      <text class="small" x="505" y="342" text-anchor="middle">SensorConfig.devices (tuple)</text>
+      <rect class="group" x="820" y="66" width="180" height="258" rx="10"/>
+      <text class="small" x="910" y="342" text-anchor="middle">manager.devices (list)</text>
+
+      <!-- dispatch notes -->
+      <text class="title" x="300" y="378" text-anchor="middle">Lookup 1: by the mode string</text>
+      <text class="small" x="300" y="396" text-anchor="middle">PARSERS = {"ideal_rgb_depth": parse_rgb_depth, …}</text>
+      <text class="title" x="710" y="378" text-anchor="middle">Lookup 2: by the settings class</text>
+      <text class="small" x="710" y="396" text-anchor="middle">SENSOR_TYPES = {RgbDepthSettings: RgbDepthSensor, …}</text>
+    </svg>
+    </div>
+    <div class="legend"><span class="l-json">JSON data</span><span class="l-parse">lookup / function</span><span class="l-obj">Python object</span></div>
+    <p class="caption">The "model" field ("RealSense D435") is never used for either lookup. To add a sensor type you add one entry to each dictionary.</p>
+  </section>
+
+  <section>
+    <h2>2 · What the settings object holds: front_d435 as the example</h2>
+    <div class="scroll">
+    <svg viewBox="0 0 1000 400" role="img" aria-label="JSON keys mapped to RgbDepthSettings fields">
+      <text class="head" x="150" y="22" text-anchor="middle">JSON KEY</text>
+      <text class="head" x="500" y="22" text-anchor="middle">HELPER</text>
+      <text class="head" x="840" y="22" text-anchor="middle">RgbDepthSettings FIELD</text>
+
+      <rect class="obj" x="700" y="34" width="290" height="318" rx="10"/>
+      <text class="small" x="845" y="344" text-anchor="middle">frozen dataclass, extends DeviceSettings</text>
+
+      <!-- rows -->
+      <g>
+        <rect class="json" x="20" y="44" width="260" height="30" rx="5"/><text class="mono" x="150" y="64" text-anchor="middle">"model"</text>
+        <text class="small" x="500" y="64" text-anchor="middle">copied</text>
+        <text class="mono" x="845" y="64" text-anchor="middle">model: str</text>
+        <path class="arrow" d="M280,59 L712,59"/>
+      </g>
+      <g>
+        <rect class="json" x="20" y="84" width="260" height="30" rx="5"/><text class="mono" x="150" y="104" text-anchor="middle">"mount_link"</text>
+        <text class="small" x="500" y="104" text-anchor="middle">copied</text>
+        <text class="mono" x="845" y="104" text-anchor="middle">mount_link: str</text>
+        <path class="arrow" d="M280,99 L712,99"/>
+      </g>
+      <g>
+        <rect class="json" x="20" y="124" width="260" height="30" rx="5"/><text class="mono" x="150" y="144" text-anchor="middle">"local_pose": null</text>
+        <rect class="parse" x="440" y="124" width="120" height="30" rx="5"/><text class="mono" x="500" y="144" text-anchor="middle">_pose()</text>
+        <text class="mono" x="845" y="144" text-anchor="middle">pose: Pose (identity)</text>
+        <path class="arrow" d="M280,139 L436,139"/><path class="arrow" d="M560,139 L712,139"/>
+      </g>
+      <g>
+        <rect class="json" x="20" y="164" width="260" height="30" rx="5"/><text class="mono" x="150" y="184" text-anchor="middle">"active_mode" + "supported_modes"</text>
+        <rect class="parse" x="440" y="164" width="120" height="30" rx="5"/><text class="mono" x="500" y="184" text-anchor="middle">_image_mode()</text>
+        <text class="mono" x="845" y="184" text-anchor="middle">output_rate_hz: float</text>
+        <path class="arrow" d="M280,179 L436,179"/><path class="arrow" d="M560,179 L712,179"/>
+      </g>
+      <g>
+        <rect class="json" x="20" y="204" width="260" height="30" rx="5"/><text class="mono" x="150" y="224" text-anchor="middle">"outputs": {rgb, depth}</text>
+        <rect class="parse" x="440" y="204" width="120" height="30" rx="5"/><text class="mono" x="500" y="224" text-anchor="middle">_outputs()</text>
+        <text class="mono" x="845" y="218" text-anchor="middle">outputs: (OutputSettings ×2)</text>
+        <text class="small" x="845" y="232" text-anchor="middle">each gets resolution_px from the mode</text>
+        <path class="arrow" d="M280,219 L436,219"/><path class="arrow" d="M560,219 L712,219"/>
+        <path class="arrow" d="M500,194 L500,200"/>
+      </g>
+      <g>
+        <rect class="json" x="20" y="244" width="260" height="30" rx="5"/><text class="mono" x="150" y="264" text-anchor="middle">"optics": {rgb, depth}</text>
+        <rect class="parse" x="440" y="244" width="120" height="30" rx="5"/><text class="mono" x="500" y="264" text-anchor="middle">_optics() ×2</text>
+        <text class="mono" x="845" y="264" text-anchor="middle">rgb_optics, depth_optics: Optics</text>
+        <path class="arrow" d="M280,259 L436,259"/><path class="arrow" d="M560,259 L712,259"/>
+      </g>
+      <g>
+        <rect class="json" x="20" y="284" width="260" height="30" rx="5"/><text class="mono" x="150" y="304" text-anchor="middle">"rgb_clipping_range_m", "depth_range_m"</text>
+        <rect class="parse" x="440" y="284" width="120" height="30" rx="5"/><text class="mono" x="500" y="304" text-anchor="middle">_clipping() ×2</text>
+        <text class="mono" x="845" y="304" text-anchor="middle">rgb_clipping_m, depth_clipping_m</text>
+        <path class="arrow" d="M280,299 L436,299"/><path class="arrow" d="M560,299 L712,299"/>
+      </g>
+      <g>
+        <rect class="off" x="20" y="334" width="260" height="46" rx="5"/>
+        <text class="mono" x="150" y="353" text-anchor="middle">"mount_pose_verified", "intrinsics",</text>
+        <text class="mono" x="150" y="370" text-anchor="middle">"hardware_reference"</text>
+        <text class="small" x="500" y="362" text-anchor="middle">never read: notes for humans only</text>
+      </g>
+    </svg>
+    </div>
+    <p class="caption">After this step no code reads JSON keys again. The sensor classes only see these fields.</p>
+  </section>
+
+  <section>
+    <h2>3 · What one sensor object does over its lifetime</h2>
+    <div class="scroll">
+    <svg viewBox="0 0 1000 400" role="img" aria-label="RgbDepthSensor lifecycle: validate, start, read, close">
+      <!-- object -->
+      <rect class="obj" x="10" y="40" width="200" height="320" rx="10"/>
+      <text class="mono title" x="110" y="66" text-anchor="middle">RgbDepthSensor</text>
+      <rect class="obj" x="26" y="90" width="168" height="54" rx="6"/>
+      <text class="mono" x="110" y="112" text-anchor="middle">.settings</text>
+      <text class="small" x="110" y="130" text-anchor="middle">RgbDepthSettings</text>
+      <rect class="obj" x="26" y="160" width="168" height="54" rx="6"/>
+      <text class="mono" x="110" y="182" text-anchor="middle">.outputs</text>
+      <text class="small" x="110" y="200" text-anchor="middle">{name: SensorOutput}</text>
+      <rect class="obj" x="26" y="230" width="168" height="54" rx="6"/>
+      <text class="mono" x="110" y="252" text-anchor="middle">.readers</text>
+      <text class="small" x="110" y="270" text-anchor="middle">SensorReaders</text>
+      <text class="small" x="110" y="330" text-anchor="middle">rgb_depth_sensor.py</text>
+
+      <!-- validate -->
+      <text class="mono title" x="250" y="36">1  validate(stage, robot)</text>
+      <rect class="parse" x="250" y="48" width="200" height="56" rx="6"/>
+      <text class="mono" x="350" y="70" text-anchor="middle">prepare_outputs()</text>
+      <text class="small" x="350" y="88" text-anchor="middle">find_mount("d435_link"), parent_scale</text>
+      <rect class="obj" x="490" y="48" width="500" height="56" rx="6"/>
+      <text class="mono" x="740" y="70" text-anchor="middle">SensorOutput(settings, path, parent_scale, units)</text>
+      <text class="small" x="740" y="88" text-anchor="middle">path = …/d435_link/g1_rgb  and  …/d435_link/g1_depth   ·   nothing written yet</text>
+      <path class="arrow" d="M450,76 L486,76"/>
+      <path class="arrow" d="M490,104 C420,150 260,150 198,184"/>
+
+      <!-- start -->
+      <text class="mono title" x="250" y="146">2  start(stage, robot)</text>
+      <rect class="usd" x="250" y="158" width="740" height="92" rx="8"/>
+      <text class="small" x="620" y="176" text-anchor="middle">inside SceneTransaction: edits go to the g1 session layer, not the robot file</text>
+      <rect class="parse" x="266" y="188" width="200" height="50" rx="6"/>
+      <text class="mono" x="366" y="210" text-anchor="middle">configure_camera() ×2</text>
+      <text class="small" x="366" y="227" text-anchor="middle">set_pose, focal length, aperture</text>
+      <rect class="usd" x="500" y="188" width="150" height="50" rx="6"/>
+      <text class="mono" x="575" y="210" text-anchor="middle">UsdGeom.Camera</text>
+      <text class="small" x="575" y="227" text-anchor="middle">g1_rgb, g1_depth</text>
+      <rect class="parse" x="684" y="188" width="140" height="50" rx="6"/>
+      <text class="mono" x="754" y="210" text-anchor="middle">readers.attach()</text>
+      <rect class="usd" x="840" y="188" width="140" height="50" rx="6"/>
+      <text class="mono" x="910" y="206" text-anchor="middle">render product</text>
+      <text class="mono" x="910" y="224" text-anchor="middle">+ annotator</text>
+      <path class="arrow" d="M466,213 L496,213"/>
+      <path class="arrow" d="M650,213 L680,213"/>
+      <path class="arrow" d="M824,213 L836,213"/>
+
+      <!-- read -->
+      <text class="mono title" x="250" y="286">3  read()</text>
+      <rect class="obj" x="250" y="296" width="740" height="34" rx="6"/>
+      <text class="mono" x="620" y="318" text-anchor="middle">{"d435_rgb": RGBA array, "d435_depth": metres array}   via annotator.get_data()</text>
+
+      <!-- close -->
+      <text class="mono title" x="250" y="362">4  close()</text>
+      <rect class="obj" x="250" y="372" width="740" height="24" rx="6"/>
+      <text class="small" x="620" y="389" text-anchor="middle">detach annotators, destroy render products · USD camera prims stay in the session layer</text>
+    </svg>
+    </div>
+    <div class="legend"><span class="l-parse">function</span><span class="l-obj">Python object / data</span><span class="l-usd">USD / renderer resource</span></div>
+    <p class="caption">SensorManager calls these in order: validate() on every device first, then start() on every device. The other two sensor classes follow the same four steps; only start() differs.</p>
+  </section>
+</main>
+</body>
+</html>

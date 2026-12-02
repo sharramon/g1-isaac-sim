@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zenoh Crash Course</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --b: #e5f3ea; --b-s: #2f7d4f; --c: #fbeedd; --c-s: #b5651d;
+    --d: #eceff2; --d-s: #5a6b78; --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+      --d: #262f36; --d-s: #9aabb8; --bad: #ef7f72;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+    --d: #262f36; --d-s: #9aabb8; --bad: #ef7f72;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .m { font-family: ui-monospace, monospace; font-size: 11.5px; }
+  .a { fill: var(--a); stroke: var(--a-s); stroke-width: 1.4; }
+  .b { fill: var(--b); stroke: var(--b-s); stroke-width: 1.4; }
+  .c { fill: var(--c); stroke: var(--c-s); stroke-width: 1.4; }
+  .d { fill: var(--d); stroke: var(--d-s); stroke-width: 1.2; stroke-dasharray: 5 3; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  .thick { stroke: var(--c-s); stroke-width: 3; fill: none; }
+  .badln { stroke: var(--bad); stroke-width: 1.6; fill: none; stroke-dasharray: 5 3; }
+  #h path { fill: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: 12.5px ui-monospace, monospace; }
+  pre { margin: 0; padding: 12px; background: var(--d); border-radius: 8px; overflow-x: auto; font: 12.5px/1.5 ui-monospace, monospace; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Zenoh in 10 minutes</h1>
+<p class="sub">A publish/subscribe network that, unlike DDS, works across routers, Wi-Fi and the internet. Your teleop setup uses it only as a pipe between two DDS networks.</p>
+
+<section class="scroll">
+<h2>1 · The four words you need</h2>
+<svg viewBox="0 0 1000 220" role="img" aria-label="Session, key expression, publisher, subscriber">
+  <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+  <rect class="a" x="10" y="30" width="220" height="120" rx="10"/>
+  <text class="bt" x="120" y="54" text-anchor="middle">Session A</text>
+  <text class="s" x="120" y="74" text-anchor="middle">your program's connection</text>
+  <rect class="b" x="30" y="88" width="180" height="44" rx="6"/>
+  <text class="m" x="120" y="108" text-anchor="middle">put("rt/lowstate", bytes)</text>
+  <text class="s" x="120" y="124" text-anchor="middle">publisher</text>
+  <path class="thick" d="M230,110 H760"/>
+  <text class="s" x="495" y="100" text-anchor="middle">link: one connection over an endpoint, e.g. tcp/&lt;pc-ip&gt;:7447</text>
+  <rect class="c" x="390" y="128" width="210" height="44" rx="6"/>
+  <text class="bt" x="495" y="148" text-anchor="middle">Key expression</text>
+  <text class="m" x="495" y="164" text-anchor="middle">rt/lowstate · rt/* · rt/**</text>
+  <rect class="a" x="770" y="30" width="220" height="120" rx="10"/>
+  <text class="bt" x="880" y="54" text-anchor="middle">Session B</text>
+  <text class="s" x="880" y="74" text-anchor="middle">on another machine</text>
+  <rect class="b" x="790" y="88" width="180" height="44" rx="6"/>
+  <text class="m" x="880" y="108" text-anchor="middle">subscribe("rt/**", cb)</text>
+  <text class="s" x="880" y="124" text-anchor="middle">subscriber</text>
+  <text class="s" x="10" y="200">Data only travels to sessions that declared interest in a matching key. No subscriber, no traffic.</text>
+</svg>
+<table style="margin-top:8px">
+  <tr><th>Word</th><th>Meaning</th></tr>
+  <tr><td><b>Session</b></td><td>Your program's handle onto the zenoh network. Open one, declare things on it.</td></tr>
+  <tr><td><b>Key expression</b></td><td>The name of the data, like a path. <code>*</code> matches one level, <code>**</code> any number. DDS has topics; zenoh has keys.</td></tr>
+  <tr><td><b>Put / subscribe</b></td><td>Send a value on a key / get called for every value on matching keys.</td></tr>
+  <tr><td><b>Get / queryable</b></td><td>Ask for a value on demand (request/reply). A queryable answers. Storages are queryables that remember the last values.</td></tr>
+</table>
+</section>
+
+<section class="scroll">
+<h2>2 · How sessions find each other</h2>
+<svg viewBox="0 0 1000 200" role="img" aria-label="Peer, client and router modes, scouting and endpoints">
+  <rect class="a" x="10" y="20" width="300" height="140" rx="10"/>
+  <text class="bt" x="160" y="44" text-anchor="middle">Peer (default)</text>
+  <circle cx="90" cy="100" r="18" class="b"/><circle cx="160" cy="76" r="18" class="b"/><circle cx="230" cy="100" r="18" class="b"/>
+  <path d="M106,92 L144,82 M176,82 L214,92 M108,100 H212" stroke="var(--muted)" stroke-width="1.3"/>
+  <text class="s" x="160" y="146" text-anchor="middle">talk directly, mesh on a LAN</text>
+  <rect class="a" x="350" y="20" width="300" height="140" rx="10"/>
+  <text class="bt" x="500" y="44" text-anchor="middle">Client + router</text>
+  <rect class="c" x="470" y="80" width="60" height="30" rx="5"/><text class="s" x="500" y="100" text-anchor="middle">zenohd</text>
+  <circle cx="400" cy="130" r="14" class="b"/><circle cx="600" cy="130" r="14" class="b"/><circle cx="500" cy="64" r="0"/>
+  <path d="M412,122 L470,104 M588,122 L530,104" stroke="var(--muted)" stroke-width="1.3"/>
+  <text class="s" x="500" y="152" text-anchor="middle">everyone connects to a router (zenohd)</text>
+  <rect class="d" x="690" y="20" width="300" height="140" rx="10"/>
+  <text class="bt" x="840" y="44" text-anchor="middle">Two ways to meet</text>
+  <text class="s" x="840" y="70" text-anchor="middle">Scouting: multicast "hello" on the LAN,</text>
+  <text class="s" x="840" y="86" text-anchor="middle">like DDS discovery, automatic</text>
+  <text class="s" x="840" y="112" text-anchor="middle">Endpoints: -l listen on an address,</text>
+  <text class="s" x="840" y="128" text-anchor="middle">-e connect to one. Works across subnets</text>
+  <text class="s" x="840" y="144" text-anchor="middle">(your tunnel uses this)</text>
+  <text class="s" x="10" y="188">Endpoint = an address (tcp/…, udp/…, quic/…, tls/…). Link = the live connection made over it. One session can listen on several endpoints.</text>
+</svg>
+</section>
+
+<section>
+<h2>3 · Delivery controls</h2>
+<table>
+  <tr><th>Setting</th><th>Options</th><th>Use</th></tr>
+  <tr><td>Reliability</td><td>reliable · best effort</td><td>commands and services reliable; high-rate sensor data can be best effort</td></tr>
+  <tr><td>Congestion control</td><td>block · drop</td><td>block waits for room (nothing lost); drop throws the sample away (newest wins)</td></tr>
+  <tr><td>Priority</td><td>RealTime → … → Data (default) → … → Background</td><td>higher priority leaves the queue first; control above bulk data</td></tr>
+  <tr><td>Link protocol</td><td>tcp · udp · quic · tls · ws</td><td>tcp reliable but head-of-line; udp best effort only; quic reliable without cross-stream blocking</td></tr>
+</table>
+<p class="cap">Priorities sort what leaves the queue. On a single TCP link, a big message already on the wire still blocks what's behind it.</p>
+</section>
+
+<section class="scroll">
+<h2>4 · The DDS bridge (what your teleop setup runs)</h2>
+<svg viewBox="0 0 1000 190" role="img" aria-label="zenoh-bridge-dds maps DDS topics to zenoh keys">
+  <rect class="a" x="10" y="30" width="200" height="90" rx="10"/><text class="bt" x="110" y="54" text-anchor="middle">DDS, domain 0</text><text class="m" x="110" y="78" text-anchor="middle">topic rt/lowstate</text><text class="s" x="110" y="98" text-anchor="middle">robot net</text>
+  <path class="ln" d="M210,75 H256"/>
+  <rect class="c" x="260" y="20" width="220" height="110" rx="10"/><text class="bt" x="370" y="44" text-anchor="middle">zenoh-bridge-dds</text><text class="s" x="370" y="66" text-anchor="middle">DDS reader → zenoh put</text><text class="m" x="370" y="86" text-anchor="middle">key = [scope/]rt/lowstate</text><text class="s" x="370" y="106" text-anchor="middle">bytes untouched</text>
+  <path class="thick" d="M480,75 H520"/>
+  <rect class="c" x="520" y="20" width="220" height="110" rx="10"/><text class="bt" x="630" y="44" text-anchor="middle">zenoh-bridge-dds</text><text class="s" x="630" y="66" text-anchor="middle">zenoh sub → DDS writer</text><text class="s" x="630" y="86" text-anchor="middle">only when a local reader</text><text class="s" x="630" y="102" text-anchor="middle">exists (lazy routing)</text>
+  <path class="ln" d="M740,75 H786"/>
+  <rect class="a" x="790" y="30" width="200" height="90" rx="10"/><text class="bt" x="890" y="54" text-anchor="middle">DDS, domain 0</text><text class="m" x="890" y="78" text-anchor="middle">topic rt/lowstate</text><text class="s" x="890" y="98" text-anchor="middle">your PC</text>
+  <text class="s" x="10" y="160">Flags: -d domain · -l / -e endpoints · --scope key prefix · allow / deny topic filters (see --help)</text>
+  <text class="s" x="10" y="178">ROS-aware successor: zenoh-bridge-ros2dds (also bridges services, actions, namespaces)</text>
+</svg>
+</section>
+
+<section>
+<h2>5 · Try it on one machine</h2>
+<div class="grid">
+<pre><code># pip install eclipse-zenoh
+import zenoh, time
+s = zenoh.open(zenoh.Config())
+while True:
+    s.put("demo/hello", "hi")
+    time.sleep(0.5)</code></pre>
+<pre><code>import zenoh, time
+s = zenoh.open(zenoh.Config())
+s.declare_subscriber("demo/**",
+    lambda x: print(x.key_expr,
+                    x.payload.to_string()))
+time.sleep(60)</code></pre>
+</div>
+<p class="cap">Two terminals, no config: they find each other by scouting. Check API names against the zenoh-python docs for your installed version.</p>
+</section>
+
+<section>
+<h2>6 · Gotchas you have already met</h2>
+<table>
+  <tr><td>Two bridges on one host, same domain</td><td>routing loop, floods the network (2026-10-23 hand-driver incident)</td></tr>
+  <tr><td>Two bridges, different domains</td><td>still mesh through scouting unless scouting is off or each has its own <code>--scope</code>; then topics leak between domains</td></tr>
+  <tr><td>Bridge bound to the wrong NIC</td><td>sees ~27 topics instead of ~300 (pin Cyclone by address)</td></tr>
+  <tr><td><code>ros2 topic list</code> looks empty</td><td>lazy routing: nothing crosses until someone subscribes</td></tr>
+</table>
+<p class="cap">Docs: zenoh.io (Getting started, Key expressions, Deployment) · github.com/eclipse-zenoh/zenoh-plugin-dds · zenoh-plugin-ros2dds.</p>
+</section>
+</main>
+</body>
+</html>

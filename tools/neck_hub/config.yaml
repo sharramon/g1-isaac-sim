@@ -1,0 +1,30 @@
+# neck_server configuration (PC side of Teleop Neck).
+# Ports, packet formats and protocol timeouts are NOT here: they come from
+# protocol/constants.json, which the robot shares.
+
+# The PC's link to the lab router. Its address goes into the Quest URL and
+# the certificate.
+interface: enp6s0
+
+# Shared protocol constants and the Quest page, relative to this folder.
+constants: protocol/constants.json
+quest_web: web
+
+# How the robot's video reaches the Quest and the desktop viewer.
+#   passthrough  forward the robot's H.264 as it is (no re-encoding: lowest
+#                latency, full quality). Relies on aiortc internals, so
+#                requirements.txt pins the aiortc version.
+#   transcode    decode and re-encode on this PC (aiortc caps this at
+#                3 Mbps / 30 fps). Fallback only.
+relay: passthrough
+
+gate:
+  max_rate_deg_s: 600      # fastest the commanded angle may change while tracking (servo top speed ~618)
+  ramp_rate_deg_s: 45      # after Arm, the gap between the neck and the head pose closes at this speed
+                           # (head movement meanwhile is still followed at max_rate_deg_s)
+  ramp_done_deg: 2         # the ramp ends once that gap is this small
+  recenter_valid_s: 30     # Arm (Quest source) needs a recenter at most this old
+  manual_rate_hz: 100      # pose packets per second while the slider source is armed (= robot driver_hz)
+  neck_state_stale_ms: 1000  # disarm if the robot stops reporting for this long
+
+log_level: INFO

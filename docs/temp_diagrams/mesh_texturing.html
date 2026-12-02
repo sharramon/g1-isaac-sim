@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesh Texturing</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --b: #e5f3ea; --b-s: #2f7d4f; --c: #fbeedd; --c-s: #b5651d;
+    --d: #eceff2; --d-s: #5a6b78; --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+      --d: #262f36; --d-s: #9aabb8; --bad: #ef7f72;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+    --d: #262f36; --d-s: #9aabb8; --bad: #ef7f72;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .a { fill: var(--a); stroke: var(--a-s); stroke-width: 1.4; }
+  .b { fill: var(--b); stroke: var(--b-s); stroke-width: 1.4; }
+  .c { fill: var(--c); stroke: var(--c-s); stroke-width: 1.4; }
+  .d { fill: var(--d); stroke: var(--d-s); stroke-width: 1.2; stroke-dasharray: 5 3; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  #h path { fill: var(--muted); }
+  .bad { fill: var(--bad); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: 12.5px ui-monospace, monospace; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Putting camera colour on the room mesh</h1>
+<p class="sub">Future extension, not core (decided 2026-11-22). If picked up: 1 first, then 3. Skip 2.</p>
+
+<section class="scroll">
+<svg viewBox="0 0 1000 300" role="img" aria-label="Three ways to colour the mesh">
+  <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+
+  <rect class="b" x="10" y="14" width="310" height="200" rx="10"/>
+  <text class="bt" x="165" y="38" text-anchor="middle">1 · Colour per vertex</text>
+  <text class="s" x="165" y="60" text-anchor="middle">D435 RGB fused into the grid with the depth</text>
+  <text class="s" x="165" y="76" text-anchor="middle">(nvblox has a colour layer)</text>
+  <text class="s" x="165" y="98" text-anchor="middle">each vertex keeps one averaged colour</text>
+  <text class="s" x="165" y="114" text-anchor="middle">+3 bytes per vertex on the wire</text>
+  <text class="s" x="165" y="142" text-anchor="middle">looks: blotchy at 10 cm, but you can tell</text>
+  <text class="s" x="165" y="158" text-anchor="middle">a red door from a white wall</text>
+  <text class="bt" x="165" y="196" text-anchor="middle">Effort: low–moderate</text>
+
+  <rect class="d" x="345" y="14" width="310" height="200" rx="10"/>
+  <text class="bt" x="500" y="38" text-anchor="middle">2 · Baked texture images</text>
+  <text class="s" x="500" y="60" text-anchor="middle">unwrap every chunk to UVs, project photos,</text>
+  <text class="s" x="500" y="76" text-anchor="middle">blend views, fix exposure and occlusion</text>
+  <text class="s" x="500" y="98" text-anchor="middle">re-do it whenever the chunk's mesh changes</text>
+  <text class="s" x="500" y="114" text-anchor="middle">texture images per chunk on the wire</text>
+  <text class="s" x="500" y="142" text-anchor="middle">looks: sharp, photo-like</text>
+  <text class="s" x="500" y="158" text-anchor="middle">(offline scanners do this, live systems rarely)</text>
+  <text class="bt bad" x="500" y="196" text-anchor="middle">Effort: high</text>
+
+  <rect class="c" x="680" y="14" width="310" height="200" rx="10"/>
+  <text class="bt" x="835" y="38" text-anchor="middle">3 · Project the live video</text>
+  <text class="s" x="835" y="60" text-anchor="middle">Quest shader treats the ZED like a projector:</text>
+  <text class="s" x="835" y="76" text-anchor="middle">frame + camera pose at that time + calibration</text>
+  <text class="s" x="835" y="98" text-anchor="middle">sharp where the robot looks now,</text>
+  <text class="s" x="835" y="114" text-anchor="middle">vertex colour (1) everywhere else</text>
+  <text class="s" x="835" y="142" text-anchor="middle">no extra bandwidth: video already reaches</text>
+  <text class="s" x="835" y="158" text-anchor="middle">the Quest, with calibration</text>
+  <text class="bt" x="835" y="196" text-anchor="middle">Effort: moderate</text>
+
+  <text class="bt" x="10" y="244">Needs for any of them</text>
+  <text class="s" x="10" y="264">camera ↔ lidar/body extrinsics (where the camera sits) · timestamps on one clock · camera pose at each frame (neck angle in /tf for the ZED)</text>
+  <text class="s" x="10" y="282">D435 colour and depth are separate cameras: register colour to depth first (sim: two prims at the same pose, so already aligned)</text>
+</svg>
+</section>
+</main>
+</body>
+</html>

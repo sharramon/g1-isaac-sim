@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapper in Three Stages</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --b: #e5f3ea; --b-s: #2f7d4f; --c: #fbeedd; --c-s: #b5651d;
+    --d: #eceff2; --d-s: #5a6b78; --p: #ece6f6; --p-s: #6a4fa3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+      --d: #262f36; --d-s: #9aabb8; --p: #2a2340; --p-s: #b9a2ec;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+    --d: #262f36; --d-s: #9aabb8; --p: #2a2340; --p-s: #b9a2ec;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  .goal { color: var(--muted); margin: 0 0 10px; font-size: 14.5px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  section.s1 { border-left: 6px solid var(--c-s); }
+  section.s2 { border-left: 6px solid var(--b-s); }
+  section.s3 { border-left: 6px solid var(--p-s); }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11.5px; fill: var(--muted); }
+  .a { fill: var(--a); stroke: var(--a-s); stroke-width: 1.4; }
+  .b { fill: var(--b); stroke: var(--b-s); stroke-width: 1.4; }
+  .c { fill: var(--c); stroke: var(--c-s); stroke-width: 1.4; }
+  .p { fill: var(--p); stroke: var(--p-s); stroke-width: 1.4; }
+  .new { stroke-width: 2.8; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  #h path { fill: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: 12.5px ui-monospace, monospace; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  ul.ideas { margin: 10px 0 0; padding-left: 20px; font-size: 14.5px; }
+</style>
+</head>
+<body>
+<main>
+<h1>The mapper in three stages</h1>
+<p class="sub">Each stage adds one thing to a working pipeline; thick borders = new in that stage. Design page: <a href="../architecture/mapping_in_sim.html">mapping_in_sim.html</a>. Ideas: <a href="voxel_tsdf_nvblox.html">voxel_tsdf_nvblox.html</a>.</p>
+<svg width="0" height="0" style="position:absolute;min-width:0" aria-hidden="true"><defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs></svg>
+
+<section>
+<h2>Where we are (2026-11-26)</h2>
+<table>
+<tr><th>Stage</th><th>Status</th></tr>
+<tr><td><b>1 · Lidar → voxels</b></td><td><b>✓ done, with OctoMap instead of our own code.</b> <code>octomap_server</code> read <code>/g1/lidar/points</code> + <code>/tf</code> (<code>frame_id:=World</code>, 10 cm) and drew cubes in RViz. Checked: cubes sit on the walls and shelves; walls stay sharp while turning (pose at scan time ✓); nothing slides with the robot (frames ✓). The back wall is 2 cubes thick in places: expected for cubes (wall near a cell boundary or not grid-aligned), fixed by the TSDF in stage 2.</td></tr>
+<tr><td><b>2 · TSDF → mesh</b></td><td><b>Next: nvblox on the lidar, through a small converter</b> (sim slices → 50 × 400 organised grid; layout measured from a recorded scan). First: find out why only the lowest 12 of 50 rows return points. Details: <a href="lidar_to_nvblox.html">lidar_to_nvblox.html</a>.</td></tr>
+<tr><td><b>3 · Depth + fine box</b></td><td>nvblox takes D435 depth too; whether it can do a 2 cm fine box next to 10 cm is open. If not, that part becomes our own code.</td></tr>
+</table>
+<p class="cap">The stage sections below describe what each stage does inside. With OctoMap and nvblox doing the work, they're now the explanation and the fallback plan, not a to-do list.</p>
+</section>
+
+<section class="s1 scroll">
+<h2>Stage 1 · Lidar → voxels (cubes) ✓ done with OctoMap</h2>
+<p class="goal">Goal: prove the plumbing. If the cubes land on the walls, pose, frames and timing are right. We used the ready-made <code>octomap_server</code> instead of writing this stage.</p>
+<svg viewBox="0 0 1000 230" role="img" aria-label="Stage 1 as run: Isaac publishes the lidar slices and /tf. octomap_server, one program in its own container, looks up the pose at each scan's stamp, moves the points into the World frame, casts each ray into its octree (cells passed = free, end cell = occupied) and publishes occupied cells as markers; RViz draws them as cubes.">
+  <rect class="a" x="10" y="20" width="170" height="190" rx="10"/>
+  <text class="bt" x="95" y="45" text-anchor="middle">Isaac Sim</text>
+  <text class="s" x="22" y="78">/g1/lidar/points</text>
+  <text class="s" x="22" y="94">slices, relative to the sensor</text>
+  <text class="s" x="22" y="110">(height 1, ~1,400 points)</text>
+  <text class="s" x="22" y="160">/tf: where the lidar is</text>
+  <text class="s" x="22" y="176">in World, over time</text>
+
+  <rect class="d" x="230" y="10" width="560" height="210" rx="12"/>
+  <text class="bt" x="245" y="32">octomap_server (one program, own container)</text>
+  <rect class="c new" x="250" y="50" width="160" height="80" rx="8"/>
+  <text class="bt" x="330" y="74" text-anchor="middle">pose at scan time</text>
+  <text class="s" x="330" y="92" text-anchor="middle">/tf looked up at the</text>
+  <text class="s" x="330" y="108" text-anchor="middle">scan's stamp (sim time)</text>
+  <rect class="c new" x="430" y="50" width="160" height="80" rx="8"/>
+  <text class="bt" x="510" y="74" text-anchor="middle">insert scan</text>
+  <text class="s" x="510" y="92" text-anchor="middle">world = rotate(p) + pos</text>
+  <text class="s" x="510" y="108" text-anchor="middle">each ray: free … occupied</text>
+  <rect class="c new" x="610" y="50" width="165" height="80" rx="8"/>
+  <text class="bt" x="692" y="74" text-anchor="middle">octree, 10 cm</text>
+  <text class="s" x="692" y="92" text-anchor="middle">in memory, starts empty</text>
+  <text class="s" x="692" y="108" text-anchor="middle">split only where needed</text>
+  <rect class="c" x="610" y="150" width="165" height="55" rx="8"/>
+  <text class="bt" x="692" y="173" text-anchor="middle">publish</text>
+  <text class="s" x="692" y="191" text-anchor="middle">occupied cells → markers</text>
+  <path class="ln" d="M410,90 H428"/><path class="ln" d="M590,90 H608"/><path class="ln" d="M692,130 V148"/>
+
+  <rect class="p" x="830" y="150" width="160" height="55" rx="8"/>
+  <text class="bt" x="910" y="173" text-anchor="middle">RViz</text>
+  <text class="s" x="910" y="191" text-anchor="middle">MarkerArray: blue cubes</text>
+
+  <path class="ln" d="M180,86 C210,86 210,80 248,80"/><text class="s" x="188" y="72">scan</text>
+  <path class="ln" d="M180,168 C220,168 220,110 248,110"/><text class="s" x="188" y="150">/tf</text>
+  <path class="ln" d="M775,178 H828"/>
+  <text class="s" x="830" y="140">/occupied_cells_vis_array</text>
+</svg>
+<table>
+<tr><th>#</th><th>Did</th><th>Result</th></tr>
+<tr><td>1</td><td>Ran <code>octomap_server</code> in a throwaway ROS container: <code>cloud_in:=/g1/lidar/points</code>, <code>frame_id:=World</code>, <code>resolution:=0.1</code>, <code>max_range:=15</code>, <code>use_sim_time:=true</code></td><td>started; waited for scans (needs the sim <b>playing</b> with sensors on)</td></tr>
+<tr><td>2</td><td>RViz: Add → MarkerArray → <code>/occupied_cells_vis_array</code></td><td>blue cubes on the walls and shelves ✓</td></tr>
+<tr><td>3</td><td>Walked straight, turned on the spot</td><td>sharp while turning (pose at scan time ✓); nothing slides with the robot (frames ✓)</td></tr>
+<tr><td>—</td><td>Back wall</td><td>2 cubes thick in places: expected for cubes (wall near a cell boundary / not grid-aligned); the TSDF fixes it</td></tr>
+</table>
+<ul class="ideas">
+<li><b>Node:</b> a running program that talks through ROS 2 topics. Here: <code>octomap_server</code>, in its own container.</li>
+<li><b>Integrate / insert:</b> fold a new scan into what's stored. OctoMap does it per ray: cells the ray passes are pushed toward <i>free</i>, the cell at its end toward <i>occupied</i>.</li>
+<li><b>Voxel:</b> space cut into 10 cm cubes.</li>
+<li><b>Octree:</b> OctoMap's map in memory, empty at start: one big cube split into 8, again and again, only where needed. Same idea as our planned "dict of blocks": only what's seen costs memory. Isaac knows nothing about it.</li>
+<li><b>Pose at scan time:</b> the pose is looked up on <code>/tf</code> at the scan's timestamp, with sim time on both sides; a newer pose would smear walls while turning, which is exactly what the turning test checks.</li>
+<li><b>No pose node needed:</b> OctoMap (and nvblox) read <code>/tf</code> directly. A pose node only comes back as the mock-drift node.</li>
+</ul>
+<p class="cap">Our own version of this stage (pose node, <code>voxel_grid.py</code>, <code>integrate_lidar()</code>, a mapper node, a dict of 3.2 m blocks) is now only the fallback; see <a href="../architecture/mapping_in_sim.html">mapping_in_sim.html</a> "Inside the mapper".</p>
+</section>
+
+<section class="s2 scroll">
+<h2>Stage 2 · The same lidar becomes a TSDF → mesh (nvblox)</h2>
+<p class="goal">Goal: thin, accurate surfaces instead of cubes, from the same lidar. nvblox does the TSDF and the mesh; we only write a small converter so it accepts our lidar. Full detail: <a href="lidar_to_nvblox.html">lidar_to_nvblox.html</a>.</p>
+<svg viewBox="0 0 1000 170" role="img" aria-label="Stage 2 flow: Isaac's lidar slices go through a new converter into a 50 by 400 organised grid; nvblox looks up the pose on /tf, turns the grid into a range image, folds it into TSDF blocks, runs marching cubes on changed blocks and publishes mesh blocks to RViz.">
+  <rect class="a" x="10" y="20" width="160" height="60" rx="8"/><text class="bt" x="90" y="45" text-anchor="middle">lidar slices</text><text class="s" x="90" y="63" text-anchor="middle">1 × ~1,400, x y z</text>
+  <rect class="a" x="10" y="100" width="160" height="50" rx="8"/><text class="bt" x="90" y="122" text-anchor="middle">/tf</text><text class="s" x="90" y="139" text-anchor="middle">World → g1_lidar</text>
+  <rect class="c new" x="215" y="20" width="175" height="60" rx="8"/><text class="bt" x="302" y="45" text-anchor="middle">2.1 · converter</text><text class="s" x="302" y="63" text-anchor="middle">→ 50 × 400 grid, NaN gaps</text>
+  <rect class="d" x="430" y="8" width="430" height="150" rx="12"/>
+  <text class="bt" x="445" y="28">nvblox (installed, not written)</text>
+  <rect class="b" x="445" y="40" width="125" height="56" rx="8"/><text class="bt" x="507" y="62" text-anchor="middle">pose</text><text class="s" x="507" y="80" text-anchor="middle">tf2 at the stamp</text>
+  <rect class="b" x="585" y="40" width="125" height="56" rx="8"/><text class="bt" x="647" y="62" text-anchor="middle">TSDF blocks</text><text class="s" x="647" y="80" text-anchor="middle">distance + weight</text>
+  <rect class="b" x="725" y="40" width="125" height="56" rx="8"/><text class="bt" x="787" y="62" text-anchor="middle">marching cubes</text><text class="s" x="787" y="80" text-anchor="middle">changed blocks</text>
+  <text class="s" x="445" y="124">settings must match the grid: lidar_height 50,</text>
+  <text class="s" x="445" y="140">lidar_width 400, 7° below / 52° above level</text>
+  <rect class="p" x="890" y="40" width="100" height="56" rx="8"/><text class="bt" x="940" y="62" text-anchor="middle">RViz</text><text class="s" x="940" y="80" text-anchor="middle">mesh</text>
+  <path class="ln" d="M170,50 H213"/><path class="ln" d="M390,50 C415,50 420,68 443,68"/>
+  <path class="ln" d="M170,125 C330,125 400,95 443,85"/>
+  <path class="ln" d="M570,68 H583"/><path class="ln" d="M710,68 H723"/><path class="ln" d="M850,68 H888"/>
+</svg>
+<table>
+<tr><th>#</th><th>Do</th><th>Test</th></tr>
+<tr><td>2.0</td><td><b>Why only 12 of 50 rows return points</b> (−7° … +6.2°): scene has no roof the lidar can hit, or upper channels don't fire?</td><td>a test scan at a tall shelf: rows above 6° should hit it</td></tr>
+<tr><td>2.1</td><td><b>Converter</b> node: each slice → 50 × 400 organised grid (angle → row / column), NaN elsewhere, same header</td><td>offline on a recorded bag: every point lands in a cell; no two points in one cell; header unchanged</td></tr>
+<tr><td>2.2</td><td><b>Install nvblox</b> (Isaac ROS container for Humble)</td><td>it starts; measure its GPU memory next to the sim</td></tr>
+<tr><td>2.3</td><td><b>Configure</b>: lidar settings to match the grid, <code>global_frame: World</code>, <code>use_sim_time</code>, voxel size, max range</td><td>no "LiDAR intrinsics are inconsistent" error</td></tr>
+<tr><td>2.4</td><td><b>RViz</b>: nvblox's mesh display; walk the robot</td><td>thin walls where OctoMap had cubes; the 2-layer back wall becomes one surface</td></tr>
+</table>
+<ul class="ideas">
+<li><b>TSDF:</b> each voxel stores <i>how far to the surface</i> (+ in front, − behind); the surface is where it crosses zero, often between voxel centres, so it's thinner and more accurate than cubes.</li>
+<li><b>Weight:</b> how often a voxel was seen; values are averaged, so noise shrinks and confidence grows.</li>
+<li><b>Organised cloud / range image:</b> nvblox reads lidar as a picture of distances, rows = beams, columns = directions. Our sim sends loose points, so the converter puts each one back in its cell by its angles.</li>
+<li><b>The converter needs no pose:</b> it only rearranges points that are still relative to the sensor. nvblox gets the pose from <code>/tf</code> itself.</li>
+<li><b>Marching cubes, changed blocks:</b> nvblox does both, and publishes the mesh per block (what the Quest budget needs later).</li>
+</ul>
+<p class="cap">Our own numpy TSDF (distance + weight per voxel, a 1 Hz mesh loop) is the fallback if nvblox doesn't work out; the ideas above are the same either way.</p>
+</section>
+
+<section class="s3 scroll">
+<h2>Stage 3 · Add the depth camera and the fine box</h2>
+<p class="goal">Goal: a second sensor into the same map, and sub-cm detail in front of the robot. Then fit the Quest's triangle budget. nvblox takes depth images directly (no converter); whether it can also hold a 2 cm fine box next to the 10 cm room is open; if not, the fine box is our own code.</p>
+<svg viewBox="0 0 1000 150" role="img" aria-label="Stage 3 flow: depth images also feed Grid A, and a new 2 cm Grid B fine box in front of the robot. Meshing picks a level per block, then a budget picker keeps the nearest blocks up to the budget.">
+  <rect class="c" x="10" y="10" width="170" height="50" rx="8"/><text class="bt" x="95" y="40" text-anchor="middle">integrate_lidar</text>
+  <rect class="c new" x="10" y="85" width="170" height="55" rx="8"/><text class="bt" x="95" y="107" text-anchor="middle">7 · integrate_depth</text><text class="s" x="95" y="125" text-anchor="middle">project voxels into image</text>
+  <rect class="c" x="240" y="10" width="190" height="50" rx="8"/><text class="bt" x="335" y="32" text-anchor="middle">Grid A · 10 cm</text><text class="s" x="335" y="49" text-anchor="middle">the room</text>
+  <rect class="c new" x="240" y="85" width="190" height="55" rx="8"/><text class="bt" x="335" y="107" text-anchor="middle">Grid B · 2 cm</text><text class="s" x="335" y="125" text-anchor="middle">fine box, moves with robot</text>
+  <rect class="b new" x="490" y="45" width="170" height="60" rx="8"/><text class="bt" x="575" y="70" text-anchor="middle">8 · pick level</text><text class="s" x="575" y="88" text-anchor="middle">B 2 cm · A 10 / 40 cm</text>
+  <rect class="b" x="700" y="45" width="120" height="60" rx="8"/><text class="bt" x="760" y="70" text-anchor="middle">marching</text><text class="s" x="760" y="88" text-anchor="middle">cubes</text>
+  <rect class="b new" x="860" y="45" width="130" height="60" rx="8"/><text class="bt" x="925" y="70" text-anchor="middle">8 · budget</text><text class="s" x="925" y="88" text-anchor="middle">nearest first</text>
+  <path class="ln" d="M180,35 H238"/><path class="ln" d="M180,112 H238"/><path class="ln" d="M180,100 L238,52"/>
+  <path class="ln" d="M430,35 L488,65"/><path class="ln" d="M430,112 L488,90"/><path class="ln" d="M660,75 H698"/><path class="ln" d="M820,75 H858"/>
+</svg>
+<table>
+<tr><th>#</th><th>Write</th><th>Test</th></tr>
+<tr><td>7</td><td><code>integrate_depth()</code>: each voxel of the box → project into the depth image → distance; into Grid B and Grid A. Add depth noise in the sim</td><td>offline: fake flat depth image → flat mesh at the right distance; live: sharp table edge</td></tr>
+<tr><td>8</td><td>Level per block (fine box 2 cm, near 10 cm, far averaged to 40 cm, hide A inside B) + budget picker</td><td>reported triangle count ≤ budget while walking</td></tr>
+</table>
+<ul class="ideas">
+<li><b>Same grid, second sensor:</b> depth writes into the same kind of TSDF; near the robot its readings count for more because they're more accurate.</li>
+<li><b>Projecting:</b> lidar is walked ray by ray; a depth image goes in the other way round: for each voxel, look up the pixel it lands on.</li>
+<li><b>Fine box:</b> a small 2 cm grid in front of the robot; detail you walk away from survives at 10 cm in Grid A.</li>
+<li><b>Rings at mesh time:</b> far blocks are meshed from an averaged copy of Grid A, so there's no third grid to keep in sync.</li>
+<li><b>Budget:</b> nearest blocks win until the triangle budget is used; far blocks drop out first.</li>
+</ul>
+</section>
+
+<section>
+<h2>After the three stages</h2>
+<p class="cap" style="margin:0">Mock odometry (true pose + drift) swaps in at the pose node; nothing else changes. Then nvblox on the same topics, for comparison. Code: <code>tools/mapper/</code> (own container); tests: <code>tests/check_mapper.py</code>; pure functions (1, 2, 4, 5, 7) are tested with fake data, no Isaac.</p>
+</section>
+</main>
+</body>
+</html>

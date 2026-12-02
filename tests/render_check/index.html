@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>render check</title>
+<style>body{margin:0;background:#202833}canvas{display:block}#out{color:#fff;font:14px monospace;padding:6px}</style>
+</head>
+<body>
+<canvas id="c" width="1600" height="800"></canvas>
+<pre id="out">running…</pre>
+<script src="../../tools/neck_hub/web/map_blocks.js"></script>
+<script src="../../tools/neck_hub/web/map_math.js"></script>
+<script src="../../tools/neck_hub/web/mesh_renderer.js"></script>
+<script>
+// Draws a saved map with the Quest page's renderer, two fake XR eyes side by side.
+//   ?map=<file>&style=fill|edges&yaw=<deg head turn>&pitch=<deg down>
+const P = new URLSearchParams(location.search);
+const out = document.getElementById("out");
+function perspective(fovDeg, aspect, near, far) {
+  const f = 1 / Math.tan((fovDeg * Math.PI) / 360), nf = 1 / (near - far);
+  return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
+}
+function eye(x, y, yawDeg, pitchDeg) {
+  // camera at (x, y, 0), turned yaw left about +y then pitched down; world = T * Ry * Rx
+  const a = (yawDeg * Math.PI) / 180, b = (-pitchDeg * Math.PI) / 180;
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+  const R = [ca, 0, -sa, 0, sa * sb, cb, ca * sb, 0, sa * cb, -sb, ca * cb, 0];
+  const m = new Float32Array([R[0], R[1], R[2], 0, R[4], R[5], R[6], 0, R[8], R[9], R[10], 0, x, y, 0, 1]);
+  const inv = new Float32Array([R[0], R[4], R[8], 0, R[1], R[5], R[9], 0, R[2], R[6], R[10], 0,
+    -(R[0] * x + R[1] * y), -(R[4] * x + R[5] * y), -(R[8] * x + R[9] * y), 1]);
+  return { matrix: m, inverse: { matrix: inv }, position: { x, y, z: 0 } };
+}
+async function main() {
+  const gl = document.getElementById("c").getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false });
+  if (!gl) throw new Error("no WebGL2");
+  const buf = await (await fetch(P.get("map") || "map_snapshot.bin")).arrayBuffer();
+  const store = new MapStore();
+  let pose = null;
+  for (const r of decodeMap(buf)) { if (r.kind === MAP.POSE) pose = r; else store.apply([r]); }
+  const mesh = new MeshRenderer(gl, store, { rebuildsPerFrame: 1e9 });
+  const yaw = Number(P.get("yaw") || 0), pitch = Number(P.get("pitch") || 20);
+  const proj = perspective(96, 1, 0.05, 100);
+  const views = [{ eye: "left", vp: [0, 0, 800, 800], transform: eye(-0.032, 1.6, yaw, pitch), projectionMatrix: proj },
+                 { eye: "right", vp: [800, 0, 800, 800], transform: eye(0.032, 1.6, yaw, pitch), projectionMatrix: proj }];
+  const layer = { framebuffer: null, getViewport: (v) => ({ x: v.vp[0], y: v.vp[1], width: v.vp[2], height: v.vp[3] }) };
+  gl.clearColor(0.13, 0.16, 0.2, 1);   // stands in for the passthrough room
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  const model = MapMath.placement(pose, { x: 0, z: 0, h: 0 }, 0, 0);
+  const t0 = performance.now();
+  mesh.draw(layer, views, model, [0, 1.6, 0], P.get("style") || "fill");
+  gl.finish();
+  const ms = performance.now() - t0;
+  const px = new Uint8Array(1600 * 800 * 4);
+  gl.readPixels(0, 0, 1600, 800, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  let lit = 0;
+  for (let i = 0; i < px.length; i += 4) if (px[i] > 40 || px[i + 1] > 50 || px[i + 2] > 60) lit++;
+  const err = gl.getError();
+  out.textContent = `RESULT blocks=${store.blockCount} tris=${store.triangles} chunks=${store.chunks.size} ` +
+    `drawn=${mesh.drawn} lit=${(100 * lit / (1600 * 800)).toFixed(1)}% glError=${err} firstDrawMs=${ms.toFixed(0)} ` +
+    `robot=(${pose.p.map((v) => v.toFixed(2)).join(",")})`;
+}
+main().catch((e) => { out.textContent = "ERROR " + (e.stack || e); });
+</script>
+</body>
+</html>

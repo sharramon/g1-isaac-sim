@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quest Mesh Rendering</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --b: #e5f3ea; --b-s: #2f7d4f; --c: #fbeedd; --c-s: #b5651d;
+    --d: #eceff2; --d-s: #5a6b78; --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+      --d: #262f36; --d-s: #9aabb8; --bad: #ef7f72;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+    --d: #262f36; --d-s: #9aabb8; --bad: #ef7f72;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11.5px; fill: var(--muted); }
+  .a { fill: var(--a); stroke: var(--a-s); stroke-width: 1.2; }
+  .b { fill: var(--b); stroke: var(--b-s); stroke-width: 1.2; }
+  .c { fill: var(--c); stroke: var(--c-s); stroke-width: 1.2; }
+  .d { fill: var(--d); stroke: var(--d-s); stroke-width: 1; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  #h path { fill: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: 12.5px ui-monospace, monospace; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Drawing the mesh on the Quest</h1>
+<p class="sub">One frame's budget, and how to draw edges only. Background: <a href="../architecture/mapping_in_sim.html">mapping_in_sim.html</a> (chunk 3 is the Quest side).</p>
+
+<section class="scroll">
+<h2>One frame: everything must fit in ~11 ms (90 Hz)</h2>
+<svg viewBox="0 0 1000 170" role="img" aria-label="Frame budget timeline: JavaScript, video upload, a few block uploads, draw calls, then the GPU draws; anything that overruns 11 ms makes the headset repeat the old frame, which judders.">
+  <line x1="40" y1="60" x2="960" y2="60" style="stroke:var(--line)"/>
+  <rect class="d" x="40" y="35" width="90" height="50" rx="6"/><text class="s" x="85" y="64" text-anchor="middle">JS: pose, HUD</text>
+  <rect class="a" x="130" y="35" width="120" height="50" rx="6"/><text class="s" x="190" y="58" text-anchor="middle">video frame</text><text class="s" x="190" y="74" text-anchor="middle">→ texture</text>
+  <rect class="c" x="250" y="35" width="150" height="50" rx="6"/><text class="s" x="325" y="58" text-anchor="middle">upload a few</text><text class="s" x="325" y="74" text-anchor="middle">changed blocks</text>
+  <rect class="b" x="400" y="35" width="200" height="50" rx="6"/><text class="s" x="500" y="58" text-anchor="middle">draw calls</text><text class="s" x="500" y="74" text-anchor="middle">(one per block, ×2 eyes)</text>
+  <rect class="a" x="600" y="35" width="230" height="50" rx="6"/><text class="s" x="715" y="58" text-anchor="middle">GPU draws the triangles</text><text class="s" x="715" y="74" text-anchor="middle">(in parallel with the CPU)</text>
+  <line x1="880" y1="20" x2="880" y2="100" style="stroke:var(--bad);stroke-width:2;stroke-dasharray:5 3"/>
+  <text class="s" x="880" y="15" text-anchor="middle" style="fill:var(--bad)">11 ms</text>
+  <text class="s" x="40" y="125">Miss the line → the headset shows the last frame again, shifted for your head: the picture judders. That's what causes discomfort, not the triangle count itself.</text>
+  <text class="s" x="40" y="145">Draw calls cost CPU (the browser checks each one); uploads cost CPU + bus; triangles cost GPU. Keep each small.</text>
+</svg>
+<table>
+<tr><th>Cost</th><th>How to keep it small</th></tr>
+<tr><td>Draw calls</td><td>one per block per eye; merge small blocks into one buffer; draw both eyes in one call (<code>OVR_multiview2</code>, supported by Quest Browser)</td></tr>
+<tr><td>Uploads</td><td>decode blocks in a Web Worker (off the main thread); upload at most a few per frame; reuse buffers (<code>bufferSubData</code>)</td></tr>
+<tr><td>Frame time</td><td>measure it on the headset (<code>performance.now()</code> per frame); the budget picker drops far blocks if it slips</td></tr>
+</table>
+</section>
+
+<section class="scroll">
+<h2>Edges only: three ways</h2>
+<svg viewBox="0 0 1000 170" role="img" aria-label="Three wireframe methods: GL lines (1 pixel, shimmers), a barycentric shader (draws triangles, keeps only pixels near edges, thickness adjustable), and adding hidden-line removal with a depth pre-pass.">
+  <g transform="translate(30,20)">
+    <rect class="d" x="0" y="0" width="290" height="130" rx="10"/>
+    <text class="bt" x="14" y="24">1 · GL lines</text>
+    <path d="M30,110 L90,45 L150,110 Z M90,45 L210,45 L150,110 M210,45 L260,110 L150,110" style="stroke:var(--a-s);stroke-width:1;fill:none"/>
+    <text class="s" x="14" y="124">1 px only in WebGL: thin, flickers in VR</text>
+  </g>
+  <g transform="translate(355,20)">
+    <rect class="b" x="0" y="0" width="290" height="130" rx="10"/>
+    <text class="bt" x="14" y="24">2 · Barycentric shader ✓</text>
+    <path d="M30,110 L90,45 L150,110 Z M90,45 L210,45 L150,110 M210,45 L260,110 L150,110" style="stroke:var(--b-s);stroke-width:3;fill:none;stroke-linejoin:round"/>
+    <text class="s" x="14" y="124">draw triangles; keep pixels near an edge</text>
+  </g>
+  <g transform="translate(680,20)">
+    <rect class="c" x="0" y="0" width="290" height="130" rx="10"/>
+    <text class="bt" x="14" y="24">3 · + hidden lines removed</text>
+    <path d="M30,110 L90,45 L150,110 Z M90,45 L210,45 L150,110" style="stroke:var(--c-s);stroke-width:3;fill:none"/>
+    <path d="M210,45 L260,110 L150,110" style="stroke:var(--c-s);stroke-width:1;fill:none;stroke-dasharray:3 3;opacity:.5"/>
+    <text class="s" x="14" y="124">depth-only pass first: back edges hidden</text>
+  </g>
+</svg>
+<table>
+<tr><th></th><th>Thickness</th><th>Looks in VR</th><th>Cost</th></tr>
+<tr><td>1 · GL lines</td><td>always 1 px</td><td>thin, shimmers</td><td>cheapest</td></tr>
+<tr><td><b>2 · Barycentric shader</b></td><td>any, smooth edges</td><td>clean</td><td>each triangle stores its corner tag (a bit more memory)</td></tr>
+<tr><td>3 · 2 + depth pre-pass</td><td>any</td><td>cleanest: only edges facing you</td><td>2 draw calls per block</td></tr>
+</table>
+<p class="cap"><b>Translucency doesn't add draw calls.</b> Its costs are sorting (back-to-front, so overlaps look right) and overdraw (pixels drawn several times). <b>Additive</b> blending needs no sorting, and glowing edges over passthrough look good, so translucent edges are cheap.</p>
+<p class="cap">Wireframe gotcha: at 10 cm a far wall is a dense net of edges, which looks like noise. Fade edges with distance, or show far blocks as faint filled surfaces.</p>
+</section>
+</main>
+</body>
+</html>

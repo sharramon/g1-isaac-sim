@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensor Mounting</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --robot: #eceff2; --robot-s: #5a6b78; --new: #e5f3ea; --new-s: #2f7d4f;
+    --step: #e3eef7; --step-s: #1f5f8f; --file: #fbeedd; --file-s: #b5651d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --robot: #262f36; --robot-s: #9aabb8; --new: #1d3327; --new-s: #6cc790;
+      --step: #1c2d3b; --step-s: #7db7e3; --file: #3a2a1b; --file-s: #e9a25f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --robot: #262f36; --robot-s: #9aabb8; --new: #1d3327; --new-s: #6cc790;
+    --step: #1c2d3b; --step-s: #7db7e3; --file: #3a2a1b; --file-s: #e9a25f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 980px; margin: auto; padding: 24px 16px 40px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 760px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .m { font-family: ui-monospace, monospace; font-size: 12px; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .b { font-weight: 700; }
+  .robot { fill: var(--robot); stroke: var(--robot-s); stroke-width: 1.2; }
+  .new { fill: var(--new); stroke: var(--new-s); stroke-width: 1.6; }
+  .step { fill: var(--step); stroke: var(--step-s); stroke-width: 1.4; }
+  .file { fill: var(--file); stroke: var(--file-s); stroke-width: 1.4; }
+  .ln { stroke: var(--muted); stroke-width: 1.3; fill: none; marker-end: url(#h); }
+  .tree { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  #h path { fill: var(--muted); }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>How sensors get onto the robot</h1>
+<p class="sub">A sensor is a new child prim under an existing robot link, so it moves with that link.</p>
+
+<section class="scroll">
+<h2>1 · From JSON to a prim on the robot</h2>
+<svg viewBox="0 0 960 150" role="img" aria-label="Mounting steps">
+  <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+  <rect class="file" x="10" y="30" width="170" height="74" rx="8"/>
+  <text class="b" x="95" y="52" text-anchor="middle">g1_sensors.json</text>
+  <text class="m" x="95" y="72" text-anchor="middle">mount_link: d435_link</text>
+  <text class="m" x="95" y="90" text-anchor="middle">local_pose: null</text>
+  <path class="ln" d="M180,67 H214"/>
+  <rect class="step" x="218" y="30" width="170" height="74" rx="8"/>
+  <text class="b" x="303" y="52" text-anchor="middle">find_mount</text>
+  <text class="s" x="303" y="72" text-anchor="middle">search robot for a prim</text>
+  <text class="s" x="303" y="88" text-anchor="middle">named d435_link</text>
+  <path class="ln" d="M388,67 H422"/>
+  <rect class="step" x="426" y="30" width="170" height="74" rx="8"/>
+  <text class="b" x="511" y="52" text-anchor="middle">prepare_outputs</text>
+  <text class="s" x="511" y="72" text-anchor="middle">path = link path + prim_name</text>
+  <text class="s" x="511" y="88" text-anchor="middle">(validate step)</text>
+  <path class="ln" d="M596,67 H630"/>
+  <rect class="step" x="634" y="30" width="150" height="74" rx="8"/>
+  <text class="b" x="709" y="52" text-anchor="middle">author_prims</text>
+  <text class="s" x="709" y="72" text-anchor="middle">define camera / lidar,</text>
+  <text class="s" x="709" y="88" text-anchor="middle">set_pose (start step)</text>
+  <path class="ln" d="M784,67 H818"/>
+  <rect class="new" x="822" y="30" width="128" height="74" rx="8"/>
+  <text class="b" x="886" y="52" text-anchor="middle">session layer</text>
+  <text class="s" x="886" y="72" text-anchor="middle">edits live here;</text>
+  <text class="s" x="886" y="88" text-anchor="middle">robot file untouched</text>
+  <text class="s" x="10" y="135">Code: sensor_usd.py:16 find_mount · :39 prepare_outputs · :67 set_pose · :98 SceneTransaction</text>
+</svg>
+</section>
+
+<section class="scroll">
+<h2>2 · What it looks like in the Stage panel</h2>
+<svg viewBox="0 0 960 230" role="img" aria-label="Prim tree with sensors">
+  <rect class="robot" x="20" y="14" width="200" height="28" rx="5"/><text class="m" x="32" y="33">/World/G1_Robot</text>
+  <path class="tree" d="M40,42 V66 H70"/>
+  <rect class="robot" x="70" y="52" width="200" height="28" rx="5"/><text class="m" x="82" y="71">… torso_link …</text>
+  <path class="tree" d="M90,80 V104 H120 M90,104 V168 H120"/>
+  <rect class="robot" x="120" y="90" width="170" height="28" rx="5"/><text class="m" x="132" y="109">d435_link</text>
+  <path class="tree" d="M140,118 V140 H330 M300,140"/>
+  <rect class="robot" x="120" y="154" width="170" height="28" rx="5"/><text class="m" x="132" y="173">mid360_link</text>
+
+  <rect class="new" x="330" y="90" width="150" height="28" rx="5"/><text class="m" x="342" y="109">g1_rgb</text>
+  <rect class="new" x="330" y="126" width="150" height="28" rx="5"/><text class="m" x="342" y="145">g1_depth</text>
+  <path class="tree" d="M290,104 H330 M310,104 V140 H330"/>
+  <rect class="new" x="330" y="168" width="150" height="28" rx="5"/><text class="m" x="342" y="187">g1_lidar</text>
+  <path class="tree" d="M290,182 H330"/>
+
+  <text class="b" x="540" y="40">Grey: already in the robot asset</text>
+  <text class="b" x="540" y="62" style="fill: var(--new-s)">Green: added by the sensor code</text>
+  <text x="540" y="96">Child of the link → follows head and torso motion</text>
+  <text x="540" y="120">local_pose null → sits exactly at the link origin</text>
+  <text x="540" y="144">set_pose cancels the robot's import scale</text>
+  <text x="540" y="168">ZED: mount_link null, disabled → not placed</text>
+  <text class="s" x="540" y="196">mount_pose_verified: false → link origins are from the asset,</text>
+  <text class="s" x="540" y="212">not measured on the real robot</text>
+</svg>
+</section>
+
+<section>
+<h2>3 · Checking it in the GUI</h2>
+<p class="cap" style="margin:0">Script Editor: run <code>setup_sensors.py</code> → Stage panel: open <code>d435_link</code>, select <code>g1_rgb</code> → Property panel: transform, focal length, clipping → viewport camera menu: look through <code>g1_rgb</code> → Play, then <code>sensors.read()</code>. Commands: <code>docs/G1_SENSORS.md</code>, "Run in the existing GUI".</p>
+</section>
+</main>
+</body>
+</html>

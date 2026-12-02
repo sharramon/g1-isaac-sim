@@ -1,0 +1,25 @@
+services:
+  rviz:
+    image: osrf/ros:humble-desktop
+    container_name: isaac-test-rviz
+    network_mode: host
+    environment:
+      DISPLAY: ${DISPLAY:-:0}
+      XAUTHORITY: /tmp/.Xauthority
+      QT_X11_NO_MITSHM: "1"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      ROS_DOMAIN_ID: "0"
+      ROS_LOCALHOST_ONLY: "0"
+      RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+      FASTRTPS_DEFAULT_PROFILES_FILE: /workspace/Isaac_test/config/fastdds_udp.xml
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+      - ${XAUTHORITY:?Set XAUTHORITY to your desktop Xauthority file}:/tmp/.Xauthority:ro
+      - .:/workspace/Isaac_test:ro
+    command:
+      - rviz2
+      - -d
+      - /workspace/Isaac_test/config/g1_sensors.rviz
+      - --ros-args
+      - -p
+      - use_sim_time:=true

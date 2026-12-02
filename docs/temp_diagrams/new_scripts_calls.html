@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Scripts Calls</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a-s: #1f5f8f; --c: #fbeedd; --c-s: #b5651d; --d: #eceff2; --d-s: #5a6b78;
+    --g: #e5f3ea; --g-s: #2f7d4f; --n-s: #6a3fb5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a-s: #7db7e3; --c: #3a2a1b; --c-s: #e9a25f; --d: #262f36; --d-s: #9aabb8;
+      --g: #1d3327; --g-s: #6cc790; --n-s: #b99bf0;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a-s: #7db7e3; --c: #3a2a1b; --c-s: #e9a25f; --d: #262f36; --d-s: #9aabb8;
+    --g: #1d3327; --g-s: #6cc790; --n-s: #b99bf0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  a { color: var(--a-s); }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; margin-top: 10px; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .big { font-size: 15px !important; }
+  .s { font-size: 11px !important; fill: var(--muted) !important; }
+  .file { font: 10.5px ui-monospace, monospace !important; fill: var(--muted) !important; }
+  .fn { font: 700 12.5px ui-monospace, monospace !important; }
+  .hd { font-weight: 700; font-size: 11.5px !important; fill: var(--muted) !important; letter-spacing: .05em; }
+  .lab { font-size: 11px !important; fill: var(--muted) !important; font-style: italic; }
+  .new { fill: var(--c); stroke: var(--c-s); stroke-width: 1.6; }
+  .chg { fill: var(--d); stroke: var(--d-s); stroke-width: 1.2; }
+  .trig { fill: var(--card); stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 3; }
+  .out { fill: var(--g); stroke: var(--g-s); stroke-width: 1.2; }
+  .store { fill: var(--card); stroke: var(--a-s); stroke-width: 1.6; stroke-dasharray: 8 3; }
+  .sep { stroke: var(--line); stroke-width: 1; }
+  .a-call { stroke: var(--ink); stroke-width: 1.5; fill: none; marker-end: url(#m1); }
+  .a-data { stroke: var(--a-s); stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; marker-end: url(#m2); }
+  .a-timer { stroke: var(--muted); stroke-width: 1.5; fill: none; stroke-dasharray: 2 3; marker-end: url(#m1); }
+  .mk-call { fill: var(--ink); } .mk-data { fill: var(--a-s); }
+  .tg-new { fill: var(--n-s); } .tg-chg { fill: var(--card); stroke: var(--n-s); stroke-width: 1.2; }
+  .tgt { font-weight: 800; font-size: 9px !important; letter-spacing: .05em; }
+  .tgt-new { fill: var(--card) !important; } .tgt-chg { fill: var(--n-s) !important; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--muted); margin: 0; padding: 0; list-style: none; }
+  .sw { display: inline-block; width: 26px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  code { font: 12.5px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<main>
+<h1>What the new scripts call</h1>
+<p class="sub">Only the map code added overnight. Each row: what starts it on the left, then who calls whom, left to right. Where each file sits in the whole chain: <a href="../architecture/map_to_quest_build.html">map_to_quest_build.html</a>.</p>
+
+<section>
+<ul class="legend">
+<li><span class="sw" style="background:var(--c);border:1.6px solid var(--c-s)"></span>new code</li>
+<li><span class="sw" style="background:var(--d);border:1.2px solid var(--d-s)"></span>existing file, map part added</li>
+<li><span class="sw" style="border:1.2px dashed var(--muted)"></span>what starts it</li>
+<li><span class="sw" style="background:var(--g);border:1.2px solid var(--g-s)"></span>where the result goes</li>
+<li><svg style="display:inline;width:34px;min-width:0;height:10px;margin:0;vertical-align:0" viewBox="0 0 34 10"><path d="M0,5H34" stroke="currentColor" stroke-width="1.6"/></svg> calls</li>
+<li><svg style="display:inline;width:34px;min-width:0;height:10px;margin:0;vertical-align:0" viewBox="0 0 34 10"><path d="M0,5H34" style="stroke:var(--a-s)" stroke-width="1.8" stroke-dasharray="6 4"/></svg> bytes travel (topic / channel)</li>
+<li><svg style="display:inline;width:34px;min-width:0;height:10px;margin:0;vertical-align:0" viewBox="0 0 34 10"><path d="M0,5H34" style="stroke:var(--muted)" stroke-width="1.8" stroke-dasharray="2 3"/></svg> timer fires</li>
+</ul>
+<svg viewBox="0 0 1000 300" role="img" aria-label="nvblox publishes its mesh. In mesh_packer, node.py on_mesh hands each block to tracker.py, which keeps the newest and picks the changed ones; map_blocks.py packs them into bytes; node.py flush publishes them once a second on /g1/map/blocks. sim_neck_agent forwards the bytes to neck_hub, whose MapCache keeps the newest per block and feeds the Quest page, which decodes and draws them."><defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk-call" d="M0,0L10,5L0,10z"/></marker><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk-data" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect x="166" y="28" width="830" height="126" rx="12" style="fill:none;stroke:var(--line);stroke-width:1.4;stroke-dasharray:6 4"/>
+<text class="hd" x="180" y="48">MESH_PACKER · ONE ROS PROCESS · §1</text>
+<rect class="trig" x="10" y="58" width="130" height="78" rx="10"/><text class="bt big" x="22" y="80">nvblox</text><text class="s" x="22" y="100">builds the mesh</text><text class="s" x="22" y="120">5 Hz · not our code</text>
+<rect class="new" x="184" y="58" width="150" height="78" rx="10"/><text class="file" x="196" y="80">node.py</text><text class="fn" x="196" y="100">on_mesh</text><text class="s" x="196" y="120">raw floats, metres</text>
+<rect class="new" x="374" y="58" width="180" height="78" rx="10"/><text class="file" x="386" y="80">tracker.py</text><text class="fn" x="386" y="100">update · take_changes</text><text class="s" x="386" y="120">keep newest, pick changed</text>
+<rect class="new" x="594" y="58" width="180" height="78" rx="10"/><text class="file" x="606" y="80">map_blocks.py</text><text class="fn" x="606" y="100">pack_block · messages</text><text class="s" x="606" y="120">→ bytes, ≤ 60 kB each</text>
+<rect class="new" x="814" y="58" width="176" height="78" rx="10"/><text class="file" x="826" y="80">node.py</text><text class="fn" x="826" y="100">flush (1 Hz timer)</text><text class="s" x="826" y="120">publish to ROS</text>
+<path class="a-data" d="M140,97 H182"/><path class="a-call" d="M334,97 H372"/><path class="a-call" d="M554,97 H592"/><path class="a-call" d="M774,97 H812"/>
+<path class="a-data" d="M902,136 V180 H110 V208"/>
+<text class="lab" x="500" y="173" text-anchor="middle">/g1/map/blocks · ROS topic</text>
+<rect class="chg" x="10" y="210" width="220" height="78" rx="10"/><text class="bt big" x="22" y="232">sim_neck_agent</text><text class="s" x="22" y="252">§2 · forwards the bytes as-is</text><text class="s" x="22" y="272">(neck_agent on the real robot)</text>
+<rect class="chg" x="290" y="210" width="260" height="78" rx="10"/><text class="bt big" x="302" y="232">neck_hub</text><text class="s" x="302" y="252">§3 · MapCache: newest per block</text><text class="s" x="302" y="272">outbox → Quest at Wi-Fi speed</text>
+<rect class="new" x="610" y="210" width="240" height="78" rx="10"/><text class="bt big" x="622" y="232">Quest page</text><text class="s" x="622" y="252">§4 · map_blocks.js decodes</text><text class="s" x="622" y="272">MeshRenderer draws</text>
+<path class="a-data" d="M230,249 H288"/><path class="a-data" d="M550,249 H608"/>
+<text class="lab" x="259" y="203" text-anchor="middle">WebRTC</text><text class="lab" x="579" y="203" text-anchor="middle">WebRTC · Wi-Fi</text>
+</svg>
+<p class="cap">The map's data, left to right. Inside the packer the timer really pulls: <code>flush</code> calls <code>take_changes</code>, which calls <code>pack_block</code>. Not shown: the resync request (§1, §2) and <code>map_pose</code> (§2–§4).</p>
+</section>
+
+<section>
+<h2>§1 mesh_packer: turn nvblox's mesh into small change messages</h2>
+<svg viewBox="0 0 1000 442" role="img" aria-label="mesh_packer call diagram"><defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk-call" d="M0,0L10,5L0,10z"/></marker><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk-data" d="M0,0L10,5L0,10z"/></marker></defs><text class="hd" x="10" y="14">WHAT STARTS IT</text>
+<text class="hd" x="200" y="14">THEN CALLS, LEFT TO RIGHT →</text>
+<rect class="trig" x="10" y="28" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="52">nvblox</text>
+<text class="s" x="20" y="70">/nvblox_node/mesh, 5 Hz</text>
+<rect class="new" x="200" y="28" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="44">mesh_packer/node.py</text>
+<rect class="tg-new" x="400" y="34" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="417.0" y="44.5" text-anchor="middle">NEW</text>
+<text class="fn" x="210" y="62">on_mesh(msg)</text>
+<text class="s" x="210" y="78">each block → the tracker</text>
+<rect class="new" x="470" y="28" width="240" height="58" rx="8"/>
+<text class="file" x="480" y="44">mesh_packer/tracker.py</text>
+<rect class="tg-new" x="670" y="34" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="687.0" y="44.5" text-anchor="middle">NEW</text>
+<text class="fn" x="480" y="62">update(index, …)</text>
+<text class="s" x="480" y="78">keep the newest copy</text>
+<path class="a-data" d="M170,57.0 H198"/>
+<path class="a-call" d="M440,57.0 H468"/>
+<rect class="trig" x="10" y="110" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="134">/g1/map/resync</text>
+<text class="s" x="20" y="152">agent: Quest link up</text>
+<rect class="new" x="200" y="110" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="126">mesh_packer/node.py</text>
+<rect class="tg-new" x="400" y="116" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="417.0" y="126.5" text-anchor="middle">NEW</text>
+<text class="fn" x="210" y="144">on_resync()</text>
+<text class="s" x="210" y="160">send the whole map again</text>
+<rect class="new" x="470" y="110" width="240" height="58" rx="8"/>
+<text class="file" x="480" y="126">mesh_packer/tracker.py</text>
+<rect class="tg-new" x="670" y="116" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="687.0" y="126.5" text-anchor="middle">NEW</text>
+<text class="fn" x="480" y="144">resync()</text>
+<text class="s" x="480" y="160">forget what was sent</text>
+<path class="a-data" d="M170,139.0 H198"/>
+<path class="a-call" d="M440,139.0 H468"/>
+<rect class="trig" x="10" y="192" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="216">timer</text>
+<text class="s" x="20" y="234">every 1 s</text>
+<rect class="new" x="200" y="192" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="208">mesh_packer/node.py</text>
+<rect class="tg-new" x="400" y="198" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="417.0" y="208.5" text-anchor="middle">NEW</text>
+<text class="fn" x="210" y="226">flush()</text>
+<text class="s" x="210" y="242">take changes, pack, publish</text>
+<rect class="new" x="470" y="192" width="240" height="58" rx="8"/>
+<text class="file" x="480" y="208">mesh_packer/tracker.py</text>
+<rect class="tg-new" x="670" y="198" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="687.0" y="208.5" text-anchor="middle">NEW</text>
+<text class="fn" x="480" y="226">take_changes()</text>
+<text class="s" x="480" y="242">only blocks that really moved</text>
+<rect class="new" x="740" y="192" width="250" height="58" rx="8"/>
+<text class="file" x="750" y="208">neck_server/map_blocks.py</text>
+<rect class="tg-new" x="950" y="198" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="967.0" y="208.5" text-anchor="middle">NEW</text>
+<text class="fn" x="750" y="226">pack_block / _delete / _clear</text>
+<text class="s" x="750" y="242">one record of bytes each</text>
+<path class="a-timer" d="M170,221.0 H198"/>
+<path class="a-call" d="M440,221.0 H468"/>
+<path class="a-call" d="M710,221.0 H738"/>
+<rect class="new" x="470" y="274" width="240" height="58" rx="8"/>
+<text class="file" x="480" y="290">neck_server/map_blocks.py</text>
+<rect class="tg-new" x="670" y="280" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="687.0" y="290.5" text-anchor="middle">NEW</text>
+<text class="fn" x="480" y="308">messages(records)</text>
+<text class="s" x="480" y="324">group into ≤ 60 kB messages</text>
+<rect class="out" x="740" y="274" width="250" height="58" rx="8"/>
+<text class="bt" x="750" y="298">→ /g1/map/blocks</text>
+<text class="s" x="750" y="316">to sim_neck_agent (§2)</text>
+<path class="a-call" d="M320,250 V303.0 H468"/>
+<path class="a-data" d="M710,303.0 H738"/>
+<line class="sep" x1="10" y1="354" x2="990" y2="354"/><text class="hd" x="10" y="368">BY HAND, ONCE</text>
+<rect class="trig" x="10" y="378" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="402">you run it</text>
+<text class="s" x="20" y="420">map stack running</text>
+<rect class="new" x="200" y="378" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="394">mesh_packer/dump_mesh.py</text>
+<rect class="tg-new" x="400" y="384" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="417.0" y="394.5" text-anchor="middle">NEW</text>
+<text class="fn" x="210" y="412">main()</text>
+<text class="s" x="210" y="428">listen ~6 s, save the map once</text>
+<rect class="new" x="470" y="378" width="240" height="58" rx="8"/>
+<text class="file" x="480" y="394">tracker.py + map_blocks.py</text>
+<rect class="tg-new" x="670" y="384" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="687.0" y="394.5" text-anchor="middle">NEW</text>
+<text class="fn" x="480" y="412">take_changes, pack_pose</text>
+<text class="s" x="480" y="428">every block + the robot pose</text>
+<rect class="out" x="740" y="378" width="250" height="58" rx="8"/>
+<text class="bt" x="750" y="402">→ map_snapshot.bin</text>
+<text class="s" x="750" y="420">the hub serves it to ?map=snapshot</text>
+<path class="a-call" d="M170,407.0 H198"/>
+<path class="a-call" d="M440,407.0 H468"/>
+<path class="a-data" d="M710,407.0 H738"/></svg>
+<p class="cap"><code>on_mesh</code> only stores. Nothing is sent until the 1 s timer runs <code>flush</code>, so 5 updates of the same block become one send. <code>take_changes</code> skips blocks whose vertices moved less than 1 cm.</p>
+</section>
+
+<section>
+<h2>§2 sim_neck_agent: carry the map and the robot's pose to the PC</h2>
+<svg viewBox="0 0 1000 256" role="img" aria-label="sim_neck_agent call diagram"><defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk-call" d="M0,0L10,5L0,10z"/></marker><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk-data" d="M0,0L10,5L0,10z"/></marker></defs><text class="hd" x="10" y="14">WHAT STARTS IT</text>
+<text class="hd" x="200" y="14">THEN CALLS, LEFT TO RIGHT →</text>
+<rect class="trig" x="10" y="28" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="52">/g1/map/blocks</text>
+<text class="s" x="20" y="70">from mesh_packer (§1)</text>
+<rect class="chg" x="200" y="28" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="44">sim_neck_agent.py</text>
+<rect class="tg-chg" x="372" y="34" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="403.0" y="44.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="210" y="62">SimLink._on_map(msg)</text>
+<text class="s" x="210" y="78">ROS thread → WebRTC thread</text>
+<rect class="chg" x="470" y="28" width="240" height="58" rx="8"/>
+<text class="file" x="480" y="44">sim_neck_agent.py</text>
+<rect class="tg-chg" x="642" y="34" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="673.0" y="44.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="480" y="62">_send_map(data)</text>
+<text class="s" x="480" y="78">send on the map channel</text>
+<rect class="out" x="740" y="28" width="250" height="58" rx="8"/>
+<text class="bt" x="750" y="52">→ map channel</text>
+<text class="s" x="750" y="70">to neck_hub · all blocks, in order</text>
+<path class="a-data" d="M170,57.0 H198"/>
+<path class="a-call" d="M440,57.0 H468"/>
+<path class="a-data" d="M710,57.0 H738"/>
+<rect class="trig" x="10" y="110" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="134">timer</text>
+<text class="s" x="20" y="152">every 1/30 s</text>
+<rect class="chg" x="200" y="110" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="126">sim_neck_agent.py</text>
+<rect class="tg-chg" x="372" y="116" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="403.0" y="126.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="210" y="144">pose_sender()</text>
+<text class="s" x="210" y="160">loop while connected</text>
+<rect class="chg" x="470" y="110" width="240" height="58" rx="8"/>
+<text class="file" x="480" y="126">sim_neck_agent.py</text>
+<rect class="tg-chg" x="642" y="116" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="673.0" y="126.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="480" y="144">robot_pose()</text>
+<text class="s" x="480" y="160">/tf World→g1_lidar → pack_pose()</text>
+<rect class="out" x="740" y="110" width="250" height="58" rx="8"/>
+<text class="bt" x="750" y="134">→ map_pose channel</text>
+<text class="s" x="750" y="152">to neck_hub · newest only, may drop</text>
+<path class="a-timer" d="M170,139.0 H198"/>
+<path class="a-call" d="M440,139.0 H468"/>
+<path class="a-data" d="M710,139.0 H738"/>
+<rect class="trig" x="10" y="192" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="216">map channel opens</text>
+<text class="s" x="20" y="234">link to the PC is up</text>
+<rect class="chg" x="200" y="192" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="208">sim_neck_agent.py</text>
+<rect class="tg-chg" x="372" y="198" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="403.0" y="208.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="210" y="226">_map_open()</text>
+<text class="s" x="210" y="242">start forwarding blocks</text>
+<rect class="chg" x="470" y="192" width="240" height="58" rx="8"/>
+<text class="file" x="480" y="208">sim_neck_agent.py</text>
+<rect class="tg-chg" x="642" y="198" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="673.0" y="208.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="480" y="226">request_resync()</text>
+<text class="s" x="480" y="242">publish one empty message</text>
+<rect class="out" x="740" y="192" width="250" height="58" rx="8"/>
+<text class="bt" x="750" y="216">→ /g1/map/resync</text>
+<text class="s" x="750" y="234">mesh_packer on_resync (§1)</text>
+<path class="a-data" d="M170,221.0 H198"/>
+<path class="a-call" d="M440,221.0 H468"/>
+<path class="a-data" d="M710,221.0 H738"/></svg>
+<p class="cap">ROS callbacks run on their own thread, so <code>_on_map</code> hands each message to the WebRTC loop (<code>call_soon_threadsafe</code>) instead of sending itself.</p>
+</section>
+
+<section>
+<h2>§3 neck_hub: keep the whole map, feed the Quest at Wi-Fi speed</h2>
+<svg viewBox="0 0 1000 420" role="img" aria-label="neck_hub call diagram"><defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk-call" d="M0,0L10,5L0,10z"/></marker><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk-data" d="M0,0L10,5L0,10z"/></marker></defs><text class="hd" x="10" y="14">WHAT STARTS IT</text>
+<text class="hd" x="200" y="14">THEN CALLS, LEFT TO RIGHT →</text>
+<rect class="trig" x="10" y="28" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="52">map channel</text>
+<text class="s" x="20" y="70">from sim_neck_agent (§2)</text>
+<rect class="chg" x="200" y="28" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="44">neck_server/session.py</text>
+<rect class="tg-chg" x="372" y="34" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="403.0" y="44.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="210" y="62">on_robot_map(data)</text>
+<text class="s" x="210" y="78">remember it, queue it</text>
+<rect class="new" x="470" y="28" width="240" height="58" rx="8"/>
+<text class="file" x="480" y="44">neck_server/map_blocks.py</text>
+<rect class="tg-new" x="670" y="34" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="687.0" y="44.5" text-anchor="middle">NEW</text>
+<text class="fn" x="480" y="62">MapCache.apply()</text>
+<text class="s" x="480" y="78">newest copy of every block</text>
+<path class="a-data" d="M170,57.0 H198"/>
+<path class="a-call" d="M440,57.0 H468"/>
+<rect class="store" x="740" y="28" width="250" height="140" rx="8"/>
+<text class="file" x="750" y="44">Quest outbox (in session.py)</text>
+<text class="fn" x="750" y="62">newest record per block</text>
+<text class="s" x="750" y="78">waiting to go to the Quest</text>
+<path class="a-data" d="M410,28 V18 H780 V26"/>
+<text class="lab" x="670" y="14">queue</text>
+<rect class="trig" x="10" y="110" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="134">Quest&#x27;s map opens</text>
+<text class="s" x="20" y="152">a Quest connected</text>
+<rect class="chg" x="200" y="110" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="126">neck_server/session.py</text>
+<rect class="tg-chg" x="372" y="116" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="403.0" y="126.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="210" y="144">on_quest_map_open()</text>
+<text class="s" x="210" y="160">the Quest starts empty</text>
+<path class="a-data" d="M440,139.0 H738"/>
+<text class="lab" x="482" y="133.0">CLEAR + every cached block</text>
+<rect class="trig" x="10" y="192" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="216">timer</text>
+<text class="s" x="20" y="234">every 50 ms</text>
+<rect class="chg" x="200" y="192" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="208">neck_server/session.py</text>
+<rect class="tg-chg" x="372" y="198" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="403.0" y="208.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="210" y="226">_map_sender()</text>
+<text class="s" x="210" y="242">take from outbox while buffer &lt; 1 MB</text>
+<rect class="new" x="470" y="192" width="240" height="58" rx="8"/>
+<text class="file" x="480" y="208">neck_server/map_blocks.py</text>
+<rect class="tg-new" x="670" y="198" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="687.0" y="208.5" text-anchor="middle">NEW</text>
+<text class="fn" x="480" y="226">messages(records)</text>
+<text class="s" x="480" y="242">group into ≤ 60 kB</text>
+<rect class="out" x="740" y="192" width="250" height="58" rx="8"/>
+<text class="bt" x="750" y="216">→ Quest map channel</text>
+<text class="s" x="750" y="234">to the page (§4)</text>
+<path class="a-timer" d="M170,221.0 H198"/>
+<path class="a-call" d="M440,221.0 H468"/>
+<path class="a-data" d="M710,221.0 H738"/>
+<rect class="trig" x="10" y="274" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="298">map_pose</text>
+<text class="s" x="20" y="316">from sim_neck_agent (§2)</text>
+<rect class="chg" x="200" y="274" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="290">neck_server/session.py</text>
+<rect class="tg-chg" x="372" y="280" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="403.0" y="290.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="210" y="308">on_robot_map_pose(data)</text>
+<text class="s" x="210" y="324">no storing: pass it on</text>
+<rect class="chg" x="470" y="274" width="240" height="58" rx="8"/>
+<text class="file" x="480" y="290">neck_server/peers.py</text>
+<rect class="tg-chg" x="642" y="280" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="673.0" y="290.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="480" y="308">send_map_pose(data)</text>
+<text class="s" x="480" y="324">drop if the channel is busy</text>
+<rect class="out" x="740" y="274" width="250" height="58" rx="8"/>
+<text class="bt" x="750" y="298">→ Quest map_pose channel</text>
+<text class="s" x="750" y="316">to the page (§4)</text>
+<path class="a-data" d="M170,303.0 H198"/>
+<path class="a-call" d="M440,303.0 H468"/>
+<path class="a-data" d="M710,303.0 H738"/>
+<rect class="trig" x="10" y="356" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="380">GET /map_snapshot.bin</text>
+<text class="s" x="20" y="398">from ?map=snapshot</text>
+<rect class="chg" x="200" y="356" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="372">neck_server/app.py</text>
+<rect class="tg-chg" x="372" y="362" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="403.0" y="372.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="210" y="390">map_snapshot()</text>
+<text class="s" x="210" y="406">send the saved file, or 404</text>
+<rect class="out" x="740" y="356" width="250" height="58" rx="8"/>
+<text class="bt" x="750" y="380">→ the page&#x27;s loadSnapshot()</text>
+<text class="s" x="750" y="398">(§4)</text>
+<path class="a-data" d="M170,385.0 H198"/>
+<path class="a-data" d="M440,385.0 H738"/></svg>
+<p class="cap">The outbox keeps one entry per block, so if a block changes 3 times before it is sent, the Quest gets only the newest. That is why a slow Wi-Fi link falls behind gracefully instead of piling up.</p>
+</section>
+
+<section>
+<h2>§4 Quest page: store blocks when they arrive, draw every frame</h2>
+<svg viewBox="0 0 1000 688" role="img" aria-label="Quest page call diagram"><defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk-call" d="M0,0L10,5L0,10z"/></marker><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk-data" d="M0,0L10,5L0,10z"/></marker></defs><text class="hd" x="10" y="14">WHAT STARTS IT</text>
+<text class="hd" x="200" y="14">THEN CALLS, LEFT TO RIGHT →</text>
+<rect class="trig" x="10" y="28" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="52">map / map_pose</text>
+<text class="s" x="20" y="70">from neck_hub (§3)</text>
+<rect class="chg" x="200" y="28" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="44">web/main.js</text>
+<rect class="tg-chg" x="372" y="34" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="403.0" y="44.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="210" y="62">onMap(buf)</text>
+<text class="s" x="210" y="78">POSE → robotPose; blocks → store</text>
+<rect class="new" x="470" y="28" width="240" height="58" rx="8"/>
+<text class="file" x="480" y="44">web/map_blocks.js</text>
+<rect class="tg-new" x="670" y="34" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="687.0" y="44.5" text-anchor="middle">NEW</text>
+<text class="fn" x="480" y="62">decodeMap(buf)</text>
+<text class="s" x="480" y="78">bytes → records</text>
+<rect class="new" x="740" y="28" width="250" height="58" rx="8"/>
+<text class="file" x="750" y="44">web/map_blocks.js</text>
+<rect class="tg-new" x="950" y="34" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="967.0" y="44.5" text-anchor="middle">NEW</text>
+<text class="fn" x="750" y="62">MapStore.apply(records)</text>
+<text class="s" x="750" y="78">into 3.2 m chunks, mark dirty</text>
+<path class="a-data" d="M170,57.0 H198"/>
+<path class="a-call" d="M440,57.0 H468"/>
+<path class="a-call" d="M710,57.0 H738"/>
+<rect class="trig" x="10" y="110" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="134">?map=snapshot</text>
+<text class="s" x="20" y="152">page opened with it</text>
+<rect class="chg" x="200" y="110" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="126">web/main.js</text>
+<rect class="tg-chg" x="372" y="116" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="403.0" y="126.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="210" y="144">loadSnapshot()</text>
+<text class="s" x="210" y="160">fetch map_snapshot.bin → onMap</text>
+<path class="a-data" d="M170,139.0 H198"/>
+<line class="sep" x1="10" y1="190" x2="990" y2="190"/><text class="hd" x="10" y="204">EVERY XR FRAME (onXRFrame in main.js)</text>
+<rect class="trig" x="10" y="214" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="238">A / X pressed</text>
+<text class="s" x="20" y="256">or the first frame</text>
+<rect class="chg" x="200" y="214" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="230">web/main.js</text>
+<rect class="tg-chg" x="372" y="220" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="403.0" y="230.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="210" y="248">setAnchor(pose)</text>
+<text class="s" x="210" y="264">remember where you stand</text>
+<rect class="new" x="470" y="214" width="240" height="58" rx="8"/>
+<text class="file" x="480" y="230">web/map_math.js</text>
+<rect class="tg-new" x="670" y="220" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="687.0" y="230.5" text-anchor="middle">NEW</text>
+<text class="fn" x="480" y="248">MapMath.headingOf(q)</text>
+<text class="s" x="480" y="264">which way you face</text>
+<path class="a-data" d="M170,243.0 H198"/>
+<path class="a-call" d="M440,243.0 H468"/>
+<rect class="trig" x="10" y="296" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="320">thumbstick click</text>
+<text class="s" x="20" y="338">either controller</text>
+<rect class="chg" x="200" y="296" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="312">web/main.js</text>
+<rect class="tg-chg" x="372" y="302" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="403.0" y="312.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="210" y="330">stickPressed()</text>
+<text class="s" x="210" y="346">fill → edges → off, toast fps</text>
+<path class="a-data" d="M170,325.0 H198"/>
+<rect class="trig" x="10" y="378" width="160" height="58" rx="8"/>
+<text class="bt" x="20" y="402">every frame</text>
+<text class="s" x="20" y="420">~72–90 per second</text>
+<rect class="chg" x="200" y="378" width="240" height="58" rx="8"/>
+<text class="file" x="210" y="394">web/main.js</text>
+<rect class="tg-chg" x="372" y="384" width="62" height="14" rx="7"/><text class="tgt tgt-chg" x="403.0" y="394.5" text-anchor="middle">CHANGED</text>
+<text class="fn" x="210" y="412">drawMap(layer, views)</text>
+<text class="s" x="210" y="428">needs robotPose + anchor</text>
+<rect class="new" x="470" y="378" width="240" height="58" rx="8"/>
+<text class="file" x="480" y="394">web/map_math.js</text>
+<rect class="tg-new" x="670" y="384" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="687.0" y="394.5" text-anchor="middle">NEW</text>
+<text class="fn" x="480" y="412">MapMath.placement()</text>
+<text class="s" x="480" y="428">robot pose + anchor → matrix</text>
+<rect class="new" x="740" y="378" width="250" height="58" rx="8"/>
+<text class="file" x="750" y="394">web/mesh_renderer.js</text>
+<rect class="tg-new" x="950" y="384" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="967.0" y="394.5" text-anchor="middle">NEW</text>
+<text class="fn" x="750" y="412">MeshRenderer.draw()</text>
+<text class="s" x="750" y="428">after video, before HUD</text>
+<path class="a-timer" d="M170,407.0 H198"/>
+<path class="a-call" d="M440,407.0 H468"/>
+<path class="a-call" d="M710,407.0 H738"/>
+<rect class="new" x="740" y="460" width="250" height="58" rx="8"/>
+<text class="file" x="750" y="476">web/mesh_renderer.js</text>
+<rect class="tg-new" x="950" y="466" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="967.0" y="476.5" text-anchor="middle">NEW</text>
+<text class="fn" x="750" y="494">_sync()</text>
+<text class="s" x="750" y="510">upload ≤ 4 dirty chunks (joined)</text>
+<rect class="new" x="740" y="542" width="250" height="58" rx="8"/>
+<text class="file" x="750" y="558">web/mesh_renderer.js</text>
+<rect class="tg-new" x="950" y="548" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="967.0" y="558.5" text-anchor="middle">NEW</text>
+<text class="fn" x="750" y="576">_pick(model, head)</text>
+<text class="s" x="750" y="592">nearest chunks, ≤ 100k triangles</text>
+<rect class="new" x="740" y="624" width="250" height="58" rx="8"/>
+<text class="file" x="750" y="640">web/mesh_renderer.js</text>
+<rect class="tg-new" x="950" y="630" width="34" height="14" rx="7"/><text class="tgt tgt-new" x="967.0" y="640.5" text-anchor="middle">NEW</text>
+<text class="fn" x="750" y="658">2 passes per eye</text>
+<text class="s" x="750" y="674">depth only, then see-through colour</text>
+<path class="a-call" d="M865,436 V458"/>
+<path class="a-call" d="M865,518 V540"/>
+<path class="a-call" d="M865,600 V622"/>
+<text class="lab" x="728" y="494" text-anchor="end">draw() calls these in order ↓</text>
+<text class="lab" x="728" y="510" text-anchor="end">_sync reads MapStore (row 1)</text></svg>
+<p class="cap">Two separate loops: messages only update the store (cheap), and the frame loop only reads it. <code>_sync</code> is where they meet: dirty chunks go to the GPU, at most 4 per frame so a big update can't stutter.</p>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,40 @@
+#usda 1.0
+(
+    defaultPrim = "Root"
+    upAxis = "Z"
+)
+
+def Xform "Root"
+{
+    def Mesh "floor" (
+        apiSchemas = ["PhysicsCollisionAPI", "PhysxTriangleMeshCollisionAPI", "PhysicsMeshCollisionAPI", "PhysxCollisionAPI", "PhysxCookedDataAPI:triangleMesh", "MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 3, 2]
+        rel material:binding = </World/envs/env_0/Room/Looks/Concrete_Polished> (
+            bindMaterialAs = "weakerThanDescendants"
+        )
+        normal3f[] normals = [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+            interpolation = "faceVarying"
+        )
+        uniform token physics:approximation = "none"
+        bool physics:collisionEnabled = 1
+        float physxCollision:contactOffset = -inf
+        float physxCollision:restOffset = -inf
+        uchar[] physxCookedData:triangleMesh:buffer = [7, 246, 167, 30, 14, 195, 71, 62, 217, 124, 38, 216, 19, 65, 129, 143, 187, 78, 88, 83, 1, 77, 69, 83, 72, 16, 0, 0, 0, 1, 0, 0, 0, 182, 1, 0, 0, 4, 0, 0, 0, 2, 0, 0, 0, 0, 0, 72, 194, 0, 0, 72, 194, 0, 0, 0, 0, 0, 0, 72, 66, 0, 0, 72, 194, 0, 0, 0, 0, 0, 0, 72, 194, 0, 0, 72, 66, 0, 0, 0, 0, 0, 0, 72, 66, 0, 0, 72, 66, 0, 0, 0, 0, 0, 1, 3, 0, 3, 2, 1, 0, 0, 0, 0, 1, 255, 255, 255, 255, 255, 255, 255, 255, 1, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 66, 86, 52, 32, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 222, 107, 141, 66, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 72, 55, 0, 0, 72, 194, 0, 0, 72, 194, 0, 0, 0, 0, 0, 0, 72, 66, 0, 0, 72, 66, 0, 0, 0, 0, 2, 0, 0, 0, 24, 48, 0, 1, 3, 0, 3, 2, 255, 255, 255, 255, 255, 255, 255, 255, 1, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 128, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 66, 86, 51, 50, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 222, 107, 141, 66, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 64, 4, 0, 0, 5, 0, 0, 0, 0, 0, 72, 194, 0, 0, 72, 194, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 72, 66, 0, 0, 72, 66, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]
+        point3f[] points = [(-50, -50, 0), (50, -50, 0), (-50, 50, 0), (50, 50, 0)]
+        float2[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "faceVarying"
+        )
+        uniform token subdivisionScheme = "none"
+        token ui:displayGroup = "Material Graphs"
+        token ui:displayName = "floor"
+        int ui:order = 1024
+        float3 xformOp:rotateXYZ = (0, 0, 0)
+        float3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+    }
+}
+

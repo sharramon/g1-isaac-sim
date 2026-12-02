@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSDF Values</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --c: #fbeedd; --c-s: #b5651d; --b: #e5f3ea; --b-s: #2f7d4f; --d: #eceff2; --d-s: #5a6b78; --wall: #3d4b57; --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --c: #3a2a1b; --c-s: #e9a25f; --b: #1d3327; --b-s: #6cc790; --d: #262f36; --d-s: #9aabb8; --wall: #c9d4dc; --bad: #ef7f72;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --c: #3a2a1b; --c-s: #e9a25f; --b: #1d3327; --b-s: #6cc790; --d: #262f36; --d-s: #9aabb8; --wall: #c9d4dc; --bad: #ef7f72;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 6px; }
+  a { color: var(--a-s); }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11px; fill: var(--muted) !important; }
+  .m { font: 600 12px ui-monospace, monospace !important; }
+  .cell { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+  .free { fill: var(--b); stroke: var(--b-s); stroke-width: 1; }
+  .near { fill: var(--b); stroke: var(--b-s); stroke-width: 1; opacity: .55; }
+  .behind { fill: var(--c); stroke: var(--c-s); stroke-width: 1; }
+  .skip { fill: var(--d); stroke: var(--d-s); stroke-width: 1; stroke-dasharray: 3 3; }
+  .hit { fill: var(--c); stroke: var(--c-s); stroke-width: 2; }
+  .wall { stroke: var(--wall); stroke-width: 3; }
+  .ray { stroke: var(--a-s); stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; }
+  .zero { stroke: var(--bad); stroke-width: 2; }
+  .stair { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 4 3; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  code { font: 12.5px ui-monospace, monospace; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+<h1>What a voxel's "distance" is</h1>
+<p class="sub">One lidar ray hits a wall 2.13 m away. Here are the 5 cm voxels it passes near the end, stored two ways. Before: <a href="nvblox_block_life.html">nvblox_block_life</a> (blocks). Related: <a href="tsdf_carving.html">tsdf_carving</a> (how things get removed).</p>
+
+<section>
+<h2>Same ray, two kinds of map</h2>
+<svg viewBox="0 0 1000 330" role="img" aria-label="A lidar ray hits a wall at 2.13 m. As bools, only the voxel from 2.10 to 2.15 says yes, so the surface is only known to within 5 cm. As TSDF, each voxel stores how far its centre is in front of the hit, capped at plus 0.20 m, so the values go +0.20, +0.20, +0.20, +0.155, +0.105, +0.055, +0.005, minus 0.045 and so on, and the surface is where they cross zero: exactly 2.13 m.">
+  <!-- scale: 1.80 m -> x=110, 1400 px per metre, cells 70 px -->
+  <circle cx="30" cy="40" r="8" style="fill:var(--a-s)"/><text class="s" x="14" y="66">lidar</text>
+  <path class="ray" d="M40,40 H552"/>
+  <text class="s" x="50" y="30">… 1.8 m of air before this</text>
+  <line class="wall" x1="572" y1="14" x2="572" y2="70"/>
+  <text class="bt" x="580" y="28">wall at 2.13 m</text>
+  <!-- metre ticks -->
+  <text class="s" x="104" y="86">1.80</text><text class="s" x="244" y="86">1.90</text><text class="s" x="384" y="86">2.00</text><text class="s" x="524" y="86">2.10</text><text class="s" x="664" y="86">2.20</text><text class="s" x="804" y="86">2.30</text><text class="s" x="944" y="86">2.40</text>
+
+  <text class="bt" x="10" y="122">bools</text><text class="s" x="10" y="138">"anything here?"</text>
+  <rect class="cell" x="110" y="100" width="70" height="46"/><rect class="cell" x="180" y="100" width="70" height="46"/><rect class="cell" x="250" y="100" width="70" height="46"/><rect class="cell" x="320" y="100" width="70" height="46"/><rect class="cell" x="390" y="100" width="70" height="46"/><rect class="cell" x="460" y="100" width="70" height="46"/>
+  <rect class="hit" x="530" y="100" width="70" height="46"/>
+  <rect class="cell" x="600" y="100" width="70" height="46"/><rect class="cell" x="670" y="100" width="70" height="46"/><rect class="cell" x="740" y="100" width="70" height="46"/><rect class="cell" x="810" y="100" width="70" height="46"/><rect class="cell" x="880" y="100" width="70" height="46"/>
+  <text class="m" x="138" y="128">0</text><text class="m" x="208" y="128">0</text><text class="m" x="278" y="128">0</text><text class="m" x="348" y="128">0</text><text class="m" x="418" y="128">0</text><text class="m" x="488" y="128">0</text><text class="m" x="558" y="128">1</text><text class="m" x="628" y="128">?</text><text class="m" x="698" y="128">?</text><text class="m" x="768" y="128">?</text><text class="m" x="838" y="128">?</text><text class="m" x="908" y="128">?</text>
+  <line class="stair" x1="530" y1="94" x2="530" y2="152"/><line class="stair" x1="600" y1="94" x2="600" y2="152"/>
+  <text class="s" x="610" y="162">surface: somewhere in 2.10–2.15</text><text class="s" x="610" y="176">a mesh from bools snaps to voxel edges</text>
+
+  <text class="bt" x="10" y="208">TSDF</text><text class="s" x="10" y="224">metres to the hit,</text><text class="s" x="10" y="238">along the ray</text>
+  <rect class="free" x="110" y="186" width="70" height="46"/><rect class="free" x="180" y="186" width="70" height="46"/><rect class="free" x="250" y="186" width="70" height="46"/>
+  <rect class="near" x="320" y="186" width="70" height="46"/><rect class="near" x="390" y="186" width="70" height="46"/><rect class="near" x="460" y="186" width="70" height="46"/><rect class="near" x="530" y="186" width="70" height="46"/>
+  <rect class="behind" x="600" y="186" width="70" height="46"/><rect class="behind" x="670" y="186" width="70" height="46"/><rect class="behind" x="740" y="186" width="70" height="46"/><rect class="behind" x="810" y="186" width="70" height="46"/>
+  <rect class="skip" x="880" y="186" width="70" height="46"/>
+  <text class="m" x="120" y="214">+0.20</text><text class="m" x="190" y="214">+0.20</text><text class="m" x="260" y="214">+0.20</text><text class="m" x="326" y="214">+0.155</text><text class="m" x="396" y="214">+0.105</text><text class="m" x="466" y="214">+0.055</text><text class="m" x="534" y="214">+0.005</text><text class="m" x="606" y="214">−0.045</text><text class="m" x="676" y="214">−0.095</text><text class="m" x="746" y="214">−0.145</text><text class="m" x="816" y="214">−0.195</text><text class="m" x="892" y="214">skip</text>
+  <line class="zero" x1="572" y1="236" x2="572" y2="246"/><line class="zero" x1="572" y1="176" x2="572" y2="186"/>
+  <text class="s" x="110" y="256">capped at +0.20 m: "at least 20 cm of air"</text>
+  <text class="s" x="580" y="256">0 between +0.005 and −0.045 → 2.13 m</text>
+  <text class="s" x="950" y="272" text-anchor="end">more than 0.20 m behind: not touched</text>
+
+  <rect class="free" x="110" y="292" width="18" height="12"/><text class="s" x="134" y="302">air (+)</text>
+  <rect class="behind" x="210" y="292" width="18" height="12"/><text class="s" x="234" y="302">behind the surface (−)</text>
+  <line class="zero" x1="390" y1="298" x2="410" y2="298"/><text class="s" x="416" y="302">where the mesh goes (value = 0)</text>
+</svg>
+<p class="cap">Each value = (where the ray hit) − (this voxel's centre), measured along the ray. Example: voxel centre 2.075 m → 2.13 − 2.075 = +0.055.</p>
+</section>
+
+<section>
+<h2>Who reads a +0.20, and what they do with it</h2>
+<svg viewBox="0 0 1000 250" role="img" aria-label="Reader 1, the next scan's update: plus 0.20 is a real vote for air and is averaged in; a voxel that said minus 0.05 three times becomes plus 0.0125 after one plus 0.20, so the surface disappears. Reader 2, the mesher: it looks at cubes of 8 neighbouring voxels; all positive means no triangles; a sign change means triangles; weight 0 means skip.">
+  <text class="bt" x="10" y="20">1 · The update (every scan): +0.20 is a vote for "air here", averaged in</text>
+  <rect class="behind" x="10" y="34" width="210" height="62" rx="8"/><text class="bt" x="22" y="56">before</text><text class="m" x="22" y="78">−0.05, weight 3</text>
+  <text class="s" x="232" y="58">box was there,</text><text class="s" x="232" y="72">seen 3 times</text>
+  <rect class="free" x="330" y="34" width="210" height="62" rx="8"/><text class="bt" x="342" y="56">new scan says</text><text class="m" x="342" y="78">+0.20, weight 1</text>
+  <text class="s" x="552" y="58">box removed:</text><text class="s" x="552" y="72">ray now passes</text>
+  <rect class="near" x="650" y="34" width="340" height="62" rx="8"/><text class="bt" x="662" y="56">after: (−0.05·3 + 0.20·1) / 4</text><text class="m" x="662" y="78">= +0.0125 → positive → surface gone</text>
+  <text class="s" x="10" y="116">So +0.20 is not skipped here: it is how removed things disappear (carving, <a href="tsdf_carving.html">tsdf_carving</a>). Simplified: nvblox also weights by distance.</text>
+
+  <text class="bt" x="10" y="156">2 · The mesher (marching cubes): only the sign matters</text>
+  <rect class="free" x="10" y="170" width="300" height="62" rx="8"/><text class="bt" x="22" y="192">8 neighbours all +</text><text class="s" x="22" y="212">(+0.20 or +0.01, no matter): no triangles</text>
+  <rect class="hit" x="340" y="170" width="300" height="62" rx="8"/><text class="bt" x="352" y="192">some +, some −</text><text class="s" x="352" y="212">triangles; the values set where (between voxels)</text>
+  <rect class="skip" x="670" y="170" width="320" height="62" rx="8"/><text class="bt" x="682" y="192">a neighbour has weight ≈ 0</text><text class="s" x="682" y="212">never seen: skipped (mesh_integrator_min_weight)</text>
+</svg>
+<p class="cap">"Empty" is a decision the mesher makes per little cube of 8 voxels, not a flag stored in the voxel.</p>
+</section>
+
+<section>
+<h2>Why distances beat bools</h2>
+<table>
+<tr><th></th><th>bools (occupancy)</th><th>TSDF (nvblox)</th></tr>
+<tr><td>surface position</td><td>somewhere inside a 5 cm voxel</td><td>found between voxels, to about a millimetre: walls come out smooth</td></tr>
+<tr><td>noisy scans</td><td>flips 0 / 1</td><td>each scan's value is averaged in (weighted by <code>weight</code>), so noise cancels</td></tr>
+<tr><td>air far away</td><td>0</td><td>+0.20 (the cap): "at least 20 cm to anything"</td></tr>
+<tr><td>never seen</td><td>needs a 3rd state</td><td><code>weight = 0</code></td></tr>
+<tr><td>used for</td><td>2D costmaps, OctoMap (our plumbing test)</td><td>meshes for people to look at</td></tr>
+</table>
+<p class="cap">The 0.20 m cap is the "T" (truncated) in TSDF: nvblox's default <code>projective_integrator_truncation_distance_vox: 4</code> × 5 cm; we don't change it in <code>config/nvblox.yaml</code>. Without a cap, every air voxel would need its distance to the nearest of all surfaces, which is expensive to keep correct.</p>
+</section>
+</main>
+</body>
+</html>

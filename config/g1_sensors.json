@@ -1,0 +1,177 @@
+{
+  "schema_version": 3,
+  "configuration_status": "config_driven_approximations",
+  "robot_path": "/World/G1_Robot",
+  "sensors": {
+    "front_d435": {
+      "model": "RealSense D435",
+      "enabled": true,
+      "simulation_mode": "ideal_rgb_depth",
+      "mount_link": "d435_link",
+      "mount_pose_verified": true,
+      "local_pose": null,
+      "active_mode": "640x360_30fps",
+      "supported_modes": {
+        "640x360_30fps": {
+          "resolution_px": [
+            640,
+            360
+          ],
+          "output_rate_hz": 30,
+          "depth_min_m": 0.15
+        },
+        "1280x720_30fps": {
+          "resolution_px": [
+            1280,
+            720
+          ],
+          "output_rate_hz": 30,
+          "depth_min_m": 0.28
+        }
+      },
+      "optics": {
+        "rgb": {
+          "model": "ideal_pinhole",
+          "focal_length_m": 0.004,
+          "horizontal_fov_deg": 69.0
+        },
+        "depth": {
+          "model": "ideal_pinhole",
+          "focal_length_m": 0.00193,
+          "horizontal_fov_deg": 87.0
+        }
+      },
+      "rgb_clipping_range_m": [
+        0.1,
+        200.0
+      ],
+      "depth_range_m": [
+        0.15,
+        20.0
+      ],
+      "intrinsics": null,
+      "hardware_reference": {
+        "stereo_baseline_m": 0.05
+      },
+      "outputs": {
+        "rgb": {
+          "name": "d435_rgb",
+          "prim_name": "g1_rgb",
+          "ros_topic": "/g1/d435/color/image_raw",
+          "camera_info_topic": "/g1/d435/color/camera_info"
+        },
+        "depth": {
+          "name": "d435_depth",
+          "prim_name": "g1_depth",
+          "ros_topic": "/g1/d435/depth/image_rect_raw",
+          "camera_info_topic": "/g1/d435/depth/camera_info"
+        }
+      }
+    },
+    "swivel_zed": {
+      "model": "ZED Mini",
+      "optics": {
+        "model": "ideal_pinhole",
+        "focal_length_m": 0.00306,
+        "horizontal_fov_deg": 102.0
+      },
+      "simulation_mode": "stereo_rgb",
+      "mount_link": "zed_link",
+      "mount_pose_verified": false,
+      "local_pose": { "translation_m": [0.0, 0.0, 0.0], "rotation_wxyz": [1.0, 0.0, 0.0, 0.0] },
+      "active_mode": "672x376_100fps",
+      "supported_modes": {
+        "2208x1242_15fps": {
+          "resolution_px": [
+            2208,
+            1242
+          ],
+          "output_rate_hz": 15
+        },
+        "1920x1080_30fps": {
+          "resolution_px": [
+            1920,
+            1080
+          ],
+          "output_rate_hz": 30
+        },
+        "1280x720_60fps": {
+          "resolution_px": [
+            1280,
+            720
+          ],
+          "output_rate_hz": 60
+        },
+        "672x376_100fps": {
+          "resolution_px": [
+            672,
+            376
+          ],
+          "output_rate_hz": 100
+        }
+      },
+      "intrinsics": null,
+      "rgb_clipping_range_m": [
+        0.1,
+        200.0
+      ],
+      "depth_range_m": [
+        0.1,
+        15.0
+      ],
+      "hardware_reference": {
+        "stereo_baseline_m": 0.063
+      },
+      "enabled": true,
+      "outputs": {
+        "left": {
+          "name": "zed_left",
+          "prim_name": "zed_left",
+          "ros_topic": "/g1/zed/left/image_raw",
+          "camera_info_topic": "/g1/zed/left/camera_info"
+        },
+        "right": {
+          "name": "zed_right",
+          "prim_name": "zed_right",
+          "ros_topic": "/g1/zed/right/image_raw",
+          "camera_info_topic": "/g1/zed/right/camera_info"
+        }
+      }
+    },
+    "mid360": {
+      "model": "Livox MID-360",
+      "simulation_mode": "rotary_coverage_approximation",
+      "mount_link": "mid360_link",
+      "mount_pose_verified": true,
+      "local_pose": { "translation_m": [0.0, 0.0, 0.0], "rotation_wxyz": [0.0, 1.0, 0.0, 0.0] },
+      "range_m": [
+        0.1,
+        40.0
+      ],
+      "elevation_deg": [
+        -7.0,
+        52.0
+      ],
+      "nominal_scan_hz": 10,
+      "reports_per_second": 4000,
+      "vertical_channels": 50,
+      "max_returns": 1,
+      "ray_type": "IDEALIZED",
+      "range_accuracy_m": 0.02,
+      "azimuth_error_std_deg": 0.0,
+      "elevation_error_std_deg": 0.0,
+      "min_reflectance": 0.1,
+      "min_reflection_range_m": 40.0,
+      "output_frame_of_reference": "SENSOR",
+      "aux_output_type": "BASIC",
+      "enabled": true,
+      "outputs": {
+        "points": {
+          "name": "lidar",
+          "prim_name": "g1_lidar",
+          "ros_topic": "/g1/lidar/points"
+        }
+      }
+    }
+  }
+}

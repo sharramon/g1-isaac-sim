@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nvblox Block Life</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --c: #fbeedd; --c-s: #b5651d; --b: #e5f3ea; --b-s: #2f7d4f; --d: #eceff2; --d-s: #5a6b78; --wall: #3d4b57;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --c: #3a2a1b; --c-s: #e9a25f; --b: #1d3327; --b-s: #6cc790; --d: #262f36; --d-s: #9aabb8; --wall: #c9d4dc;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --c: #3a2a1b; --c-s: #e9a25f; --b: #1d3327; --b-s: #6cc790; --d: #262f36; --d-s: #9aabb8; --wall: #c9d4dc;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 6px; }
+  a { color: var(--a-s); }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11px; fill: var(--muted) !important; }
+  .m { font: 600 11.5px ui-monospace, monospace !important; }
+  .empty { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
+  .alloc { fill: var(--a); stroke: var(--a-s); stroke-width: 1.2; }
+  .hot { fill: var(--c); stroke: var(--c-s); stroke-width: 2; }
+  .vox { fill: none; stroke: var(--line); stroke-width: .8; }
+  .pos { fill: var(--b); }
+  .neg { fill: var(--c); }
+  .wall { stroke: var(--wall); stroke-width: 4; fill: none; stroke-linecap: round; }
+  .surf { stroke: var(--c-s); stroke-width: 2.5; fill: none; }
+  .tri { fill: var(--c); stroke: var(--c-s); stroke-width: 1.2; }
+  .ray { stroke: var(--a-s); stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  #h path { fill: var(--muted); }
+  .st { fill: var(--card); stroke: var(--muted); stroke-width: 1.2; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  code { font: 12.5px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<main>
+<h1>What an nvblox block is</h1>
+<p class="sub">A block is a 0.4 m cube of the world. nvblox stores the map in blocks, and its mesh comes out one block at a time. Background: <a href="voxel_tsdf_nvblox.html">voxel_tsdf_nvblox</a> (voxels and TSDF), <a href="map_blocks_walk.html">map_blocks_walk</a> (why blocks are fixed to the world). Next: <a href="map_block_bytes.html">map_block_bytes</a> (how we send one).</p>
+
+<section>
+<h2>World → block → voxels → mesh block (seen from above)</h2>
+<svg viewBox="0 0 1000 330" role="img" aria-label="Left: the world cut into a fixed grid of 0.4 m blocks; only blocks the lidar has seen exist. Middle: one block is 8 by 8 by 8 voxels of 5 cm, each holding a distance to the surface. Right: nvblox turns those distances into triangles for that block.">
+  <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker></defs>
+  <text class="bt" x="10" y="18">1 · The world, cut into a fixed grid</text>
+  <g>
+    <!-- 7x7 grid of 40px blocks from (20,40) -->
+    <rect class="empty" x="20" y="40" width="280" height="280"/>
+    <path class="empty" d="M60,40V320M100,40V320M140,40V320M180,40V320M220,40V320M260,40V320M20,80H300M20,120H300M20,160H300M20,200H300M20,240H300M20,280H300"/>
+    <!-- allocated blocks: every block a ray passed through, up to just behind the wall -->
+    <rect class="alloc" x="60" y="280" width="40" height="40"/><rect class="alloc" x="60" y="240" width="40" height="40"/><rect class="alloc" x="100" y="240" width="40" height="40"/><rect class="alloc" x="100" y="200" width="40" height="40"/><rect class="alloc" x="100" y="160" width="40" height="40"/><rect class="alloc" x="140" y="240" width="40" height="40"/><rect class="alloc" x="140" y="200" width="40" height="40"/><rect class="alloc" x="140" y="160" width="40" height="40"/><rect class="alloc" x="140" y="120" width="40" height="40"/><rect class="alloc" x="180" y="40" width="40" height="40"/><rect class="alloc" x="180" y="80" width="40" height="40"/><rect class="alloc" x="180" y="160" width="40" height="40"/><rect class="alloc" x="180" y="200" width="40" height="40"/>
+    <rect class="hot" x="180" y="120" width="40" height="40"/>
+    <path class="wall" d="M206,40 V240"/>
+    <circle cx="70" cy="290" r="7" style="fill:var(--a-s)"/><text class="s" x="82" y="294">lidar</text>
+    <path class="ray" d="M70,290 L204,136 M70,290 L204,60 M70,290 L204,220"/>
+    <text class="m" x="184" y="34">(4,−3)</text>
+  </g>
+  <text class="s" x="20" y="328">blue = exists: a ray passed through it (air too) · dashed = never seen, no memory · orange = zoomed in</text>
+
+  <path class="ln" d="M222,140 C300,140 300,90 352,90"/>
+
+  <text class="bt" x="360" y="18">2 · One block = 8 × 8 × 8 voxels of 5 cm</text>
+  <g>
+    <rect class="hot" x="360" y="40" width="240" height="240" rx="2"/>
+    <!-- voxel signs: left of surface (free side) green, right (behind) orange -->
+    <rect class="pos" x="360" y="40" width="150" height="240" opacity=".55"/>
+    <rect class="neg" x="510" y="40" width="90" height="240" opacity=".2"/>
+    <path class="vox" d="M390,40V280M420,40V280M450,40V280M480,40V280M510,40V280M540,40V280M570,40V280M360,70H600M360,100H600M360,130H600M360,160H600M360,190H600M360,220H600M360,250H600"/>
+    <path class="surf" d="M518,40 C512,120 524,200 516,280"/>
+    <text class="m" x="366" y="58">+0.2</text><text class="m" x="456" y="58">+0.05</text><text class="m" x="546" y="58">−0.05</text>
+  </g>
+  <text class="s" x="360" y="300">each voxel: distance to the nearest surface (TSDF)</text>
+  <text class="s" x="360" y="316">+ in front, − behind; the surface is where it crosses 0</text>
+
+  <path class="ln" d="M604,160 H662"/>
+
+  <text class="bt" x="670" y="18">3 · Its mesh block</text>
+  <g>
+    <rect class="empty" x="670" y="40" width="240" height="240"/>
+    <polygon class="tri" points="828,40 822,120 834,120"/>
+    <polygon class="tri" points="828,40 834,120 836,40"/>
+    <polygon class="tri" points="822,120 834,200 834,120"/>
+    <polygon class="tri" points="822,120 826,200 834,200"/>
+    <polygon class="tri" points="826,200 834,200 826,280"/>
+    <polygon class="tri" points="834,200 834,280 826,280"/>
+    <text class="s" x="690" y="100">marching cubes:</text>
+    <text class="s" x="690" y="116">triangles where the</text>
+    <text class="s" x="690" y="132">distance crosses 0</text>
+  </g>
+  <text class="s" x="670" y="300">vertices (x y z, metres) + triangles</text>
+  <text class="s" x="670" y="316">(3 corner numbers each): what pack_block gets</text>
+</svg>
+<p class="cap">Our numbers: voxel 5 cm (<code>config/nvblox.yaml</code>: <code>voxel_size: 0.05</code>) × 8 per side = a 0.4 m block. A block's <b>index</b> (e.g. <code>(4, −3, 0)</code>) is its place in the grid; its corner is at <code>index × 0.4 m</code>. The grid never moves, so the same piece of floor is always the same block.</p>
+<p class="cap"><b>Saved per block, not per voxel:</b> a block that exists keeps all 512 voxels, air included (air voxels hold "far from any surface", which is how carving works). Never-seen space has no block. The <b>mesh</b> is the sparse part: a block of pure air has 0 triangles, so it never reaches the packer. Checked in nvblox's <code>projective_integrator_impl.cuh</code>: blocks come from <code>getBlocksInImageViewRaycast</code>, which returns "the blocks traversed in the ray".</p>
+</section>
+
+<section>
+<h2>In memory: a dict of blocks, each block a full array</h2>
+<svg viewBox="0 0 1000 200" role="img" aria-label="Level 1 is a hash map from block index to block, holding only blocks a ray passed through. Level 2: each block is a fixed 8 by 8 by 8 array of voxels, each voxel two floats, distance and weight, 4 KB per block, air included.">
+  <text class="s" x="10" y="16">LEVEL 1 · sparse: <tspan class="m">BlockLayer::blocks_</tspan> (a hash map, like a dict)</text>
+  <rect class="alloc" x="10" y="26" width="300" height="150" rx="8"/>
+  <text class="m" x="24" y="52">(4, −3, 0)  →  block</text>
+  <text class="m" x="24" y="76">(4, −2, 0)  →  block</text>
+  <text class="m" x="24" y="100">(3, −2, 0)  →  block</text>
+  <text class="m" x="24" y="124">…</text>
+  <text class="s" x="24" y="150">only blocks a ray passed through</text>
+  <text class="s" x="24" y="166">never-seen space: no entry, 0 bytes</text>
+  <path class="ln" d="M240,48 C300,48 320,90 368,90"/>
+  <text class="s" x="372" y="16">LEVEL 2 · dense: <tspan class="m">VoxelBlock</tspan> = <tspan class="m">voxels[8][8][8]</tspan></text>
+  <rect class="hot" x="372" y="26" width="300" height="150" rx="8"/>
+  <text x="388" y="54"><tspan class="bt">512 voxels, always all of them</tspan></text>
+  <text class="s" x="388" y="78">no "is this voxel here?" lookup: position → array slot</text>
+  <text class="s" x="388" y="98">air voxels are stored too (distance = "far")</text>
+  <text class="s" x="388" y="118">unseen voxels inside: weight = 0</text>
+  <text class="bt" x="388" y="156">512 × 8 bytes = 4 KB per block</text>
+  <path class="ln" d="M672,100 H728"/>
+  <text class="s" x="734" y="16">ONE VOXEL · <tspan class="m">TsdfVoxel</tspan></text>
+  <rect class="st" x="734" y="26" width="256" height="150" rx="8"/>
+  <text class="m" x="750" y="56">float distance</text><text class="s" x="750" y="74">to the surface (+ front, − behind)</text>
+  <text class="m" x="750" y="106">float weight</text><text class="s" x="750" y="124">how sure (0 = never seen)</text>
+  <text class="bt" x="750" y="160">8 bytes</text>
+</svg>
+<p class="cap">So yes, seen air costs memory, but only at the block level: one 0.4 m cube of air is 4 KB. From nvblox's headers: <code>map/blox.h</code> (<code>voxels[8][8][8]</code>), <code>map/voxels.h</code> (<code>TsdfVoxel</code>), <code>map/layer.h</code> (<code>BlockHash blocks_</code>).</p>
+</section>
+
+<section>
+<h2>The life of one block</h2>
+<svg viewBox="0 0 1000 150" role="img" aria-label="A block is created when a lidar ray first reaches it, its voxels are updated by every scan, nvblox re-meshes it when they change and publishes only those blocks, and when decay empties it, it is sent with no triangles and removed.">
+  <defs><marker id="h2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--muted)"/></marker></defs>
+  <rect class="st" x="10" y="20" width="220" height="80" rx="10"/><text class="bt" x="24" y="46">1 · Born</text><text class="s" x="24" y="66">a lidar ray first passes through it:</text><text class="s" x="24" y="82">nvblox allocates its 512 voxels</text>
+  <rect class="st" x="262" y="20" width="220" height="80" rx="10"/><text class="bt" x="276" y="46">2 · Updated</text><text class="s" x="276" y="66">every scan that passes through it</text><text class="s" x="276" y="82">nudges its voxel distances</text>
+  <rect class="st" x="514" y="20" width="220" height="80" rx="10"/><text class="bt" x="528" y="46">3 · Re-meshed + sent</text><text class="s" x="528" y="66">changed blocks only, ~5×/s, in</text><text class="s" x="528" y="82">/nvblox_node/mesh → mesh_packer</text>
+  <rect class="st" x="766" y="20" width="224" height="80" rx="10"/><text class="bt" x="780" y="46">4 · Gone</text><text class="s" x="780" y="66">decay empties it (out of view ~30 s):</text><text class="s" x="780" y="82">sent once more with 0 triangles</text>
+  <path d="M230,60 H260" style="stroke:var(--muted);stroke-width:1.4;fill:none" marker-end="url(#h2)"/>
+  <path d="M482,60 H512" style="stroke:var(--muted);stroke-width:1.4;fill:none" marker-end="url(#h2)"/>
+  <path d="M734,60 H764" style="stroke:var(--muted);stroke-width:1.4;fill:none" marker-end="url(#h2)"/>
+  <path d="M624,100 C624,130 372,130 372,102" style="stroke:var(--muted);stroke-width:1.4;fill:none;stroke-dasharray:4 3" marker-end="url(#h2)"/>
+  <text class="s" x="430" y="140">steps 2–3 repeat while the robot sees it</text>
+</svg>
+<p class="cap">One mesh message holds a list of blocks: <code>block_size_m</code>, then <code>block_indices[]</code> and <code>blocks[]</code> side by side (each block: vertices, normals, colours, triangles), plus a <code>clear</code> flag. We keep only vertices and triangles.</p>
+</section>
+</main>
+</body>
+</html>

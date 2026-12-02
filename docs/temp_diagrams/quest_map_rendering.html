@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quest Map Rendering</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --b: #e5f3ea; --b-s: #2f7d4f; --c: #fbeedd; --c-s: #b5651d;
+    --d: #eceff2; --d-s: #5a6b78;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+      --d: #262f36; --d-s: #9aabb8;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+    --d: #262f36; --d-s: #9aabb8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .a { fill: var(--a); stroke: var(--a-s); stroke-width: 1.4; }
+  .b { fill: var(--b); stroke: var(--b-s); stroke-width: 1.4; }
+  .c { fill: var(--c); stroke: var(--c-s); stroke-width: 1.4; }
+  .d { fill: var(--d); stroke: var(--d-s); stroke-width: 1.2; stroke-dasharray: 5 3; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  .big { stroke: var(--b-s); stroke-width: 3; fill: none; marker-end: url(#h); }
+  #h path { fill: var(--muted); }
+  ol, ul { margin: 0; padding-left: 20px; font-size: 14.5px; } li { margin: 3px 0; }
+  code { font: 12.5px ui-monospace, monospace; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>From sensors to a 3D map in the Quest</h1>
+<p class="sub">Background only. The decided pipeline now lives in <a href="../architecture/mapping_architecture.html">mapping_architecture.html</a>; decisions in <code>docs/MAPPING_PLAN.md</code>.</p>
+
+<section class="scroll">
+<h2>What fusion needs for every frame: when, and where the sensor was</h2>
+<svg viewBox="0 0 1000 220" role="img" aria-label="Sensor samples on one clock, neck angle looked up at each sample time">
+  <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+  <text class="s" x="10" y="20">one shared clock →</text>
+  <path class="ln" d="M120,16 H980"/>
+  <text class="bt" x="10" y="56">Lidar</text>
+  <text class="bt" x="10" y="96">ZED</text>
+  <text class="bt" x="10" y="136">Neck angle</text>
+  <g fill="var(--a-s)"><circle cx="160" cy="52" r="5"/><circle cx="260" cy="52" r="5"/><circle cx="360" cy="52" r="5"/><circle cx="460" cy="52" r="5"/><circle cx="560" cy="52" r="5"/><circle cx="660" cy="52" r="5"/><circle cx="760" cy="52" r="5"/><circle cx="860" cy="52" r="5"/></g>
+  <g fill="var(--b-s)"><circle cx="210" cy="92" r="5"/><circle cx="420" cy="92" r="5"/><circle cx="630" cy="92" r="5"/><circle cx="840" cy="92" r="5"/></g>
+  <path d="M140,140 C260,140 300,120 400,122 S560,150 700,132 S860,126 960,128" stroke="var(--c-s)" stroke-width="2" fill="none"/>
+  <path d="M420,98 V122" stroke="var(--muted)" stroke-dasharray="3 3"/>
+  <text class="s" x="430" y="114">look up the neck angle at the ZED frame's time</text>
+  <text x="10" y="176">Sensors do <b>not</b> need to fire at the same instant. Each sample needs a stamp on the same clock,</text>
+  <text x="10" y="196">then TF gives "where was the ZED at that time" (neck angle + body pose), interpolated between readings.</text>
+</svg>
+<p class="cap">Sim: every sensor already shares simulation time (<code>/clock</code>). Real robot: four clocks (Jetson, internal PC, MID-360, D435) must be brought onto one.</p>
+</section>
+
+<section class="scroll">
+<h2>Cubes vs room mesh (Quest / HoloLens style)</h2>
+<svg viewBox="0 0 1000 170" role="img" aria-label="Same pipeline, cubes or mesh per block">
+  <rect class="b" x="10" y="20" width="230" height="70" rx="8"/><text class="bt" x="125" y="44" text-anchor="middle">Occupancy grid</text><text class="s" x="125" y="62" text-anchor="middle">"is this cube filled?"</text><text class="s" x="125" y="78" text-anchor="middle">→ draw cubes</text>
+  <rect class="b" x="10" y="96" width="230" height="64" rx="8"/><text class="bt" x="125" y="120" text-anchor="middle">TSDF grid</text><text class="s" x="125" y="138" text-anchor="middle">"how far to the surface?"</text><text class="s" x="125" y="152" text-anchor="middle">→ marching cubes → triangles</text>
+  <path class="ln" d="M240,90 H296"/>
+  <rect class="c" x="300" y="50" width="200" height="80" rx="8"/><text class="bt" x="400" y="76" text-anchor="middle">Changed blocks</text><text class="s" x="400" y="96" text-anchor="middle">same transport either way</text><text class="s" x="400" y="112" text-anchor="middle">cubes or a mesh per block</text>
+  <path class="ln" d="M500,90 H556"/>
+  <rect class="c" x="560" y="50" width="200" height="80" rx="8"/><text class="bt" x="660" y="76" text-anchor="middle">Quest</text><text class="s" x="660" y="96" text-anchor="middle">InstancedMesh, or one</text><text class="s" x="660" y="112" text-anchor="middle">BufferGeometry per block</text>
+  <rect class="d" x="790" y="20" width="200" height="140" rx="8"/><text class="bt" x="890" y="44" text-anchor="middle">Mesh needs</text><text class="s" x="890" y="66" text-anchor="middle">dense depth (D435, ZED)</text><text class="s" x="890" y="84" text-anchor="middle">lidar alone leaves holes</text><text class="s" x="890" y="102" text-anchor="middle">accurate pose, or it smears</text><text class="s" x="890" y="120" text-anchor="middle">nvblox does TSDF + mesh</text><text class="s" x="890" y="138" text-anchor="middle">blocks on the GPU</text>
+</svg>
+<p class="cap">The cube version is the stepping stone: only the block contents change, not the pipeline. Live room mesh in detail, and how Lasertag does it on the Quest: <a href="room_mesh_lasertag.html">room_mesh_lasertag.html</a>.</p>
+</section>
+
+<section>
+<h2>Decisions to make later</h2>
+<ul>
+  <li><b>Map format:</b> raw points (simplest), voxels (easy to update in pieces), or mesh (looks best, most work).</li>
+  <li><b>Update style:</b> the map is in world coordinates, so it does not move when the robot moves. Send the robot pose often (tiny, 20–60 Hz) and only new or changed map blocks (about 1 Hz, tens of KB). Loop closure in SLAM can shift old blocks; resend those.</li>
+  <li><b>Test order:</b> one static scan file → replay recorded scans as growing blocks → live SLAM.</li>
+  <li><b>Budget:</b> the Quest must keep 72–90 fps in VR, so cap how much geometry it draws.</li>
+  <li><b>View:</b> map alone, map with the robot's video, or map on top of the Quest's passthrough.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

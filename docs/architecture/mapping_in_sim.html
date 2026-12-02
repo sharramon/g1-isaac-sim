@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapping in Sim</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --b: #e5f3ea; --b-s: #2f7d4f; --c: #fbeedd; --c-s: #b5651d;
+    --d: #eceff2; --d-s: #5a6b78;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+      --d: #262f36; --d-s: #9aabb8;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+    --d: #262f36; --d-s: #9aabb8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11.5px; fill: var(--muted); }
+  .a { fill: var(--a); stroke: var(--a-s); stroke-width: 1.4; }
+  .b { fill: var(--b); stroke: var(--b-s); stroke-width: 1.4; }
+  .c { fill: var(--c); stroke: var(--c-s); stroke-width: 1.4; }
+  .d { fill: var(--d); stroke: var(--d-s); stroke-width: 1.2; stroke-dasharray: 5 3; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  #h path { fill: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: 12.5px ui-monospace, monospace; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .ok { color: var(--b-s<main>
+<h1>Chunk 2 · Mapping in sim</h1>
+<p class="sub">Walking the sim robot grows a mesh of the warehouse. <b>Built 2026-11-28:</b> lidar → nvblox mesh with the true pose, one command; and the mesh on to the Quest, life-size (checked without a headset; not yet tried in it). How to run it and why each setting: <a href="../MAPPING_SETUP.md">MAPPING_SETUP.md</a>. Decisions: <a href="../MAPPING_PLAN.md">MAPPING_PLAN.md</a>. Roadmap: <a href="roadmap_sim_to_robot.html">roadmap_sim_to_robot.html</a>. Every step and its scripts: <a href="map_to_quest_build.html">map_to_quest_build.html</a>.</p>
+
+<section>
+<h2>Run it</h2>
+<pre>docker compose -f compose_mapping.yaml up -d     # after Isaac Sim + Scripts/Launch/start_all.py
+docker compose -f compose_mapping.yaml down      # run on its own</pre>
+<p class="cap">Image <code>isaac-test/mapping:humble</code> (<code>tools/mapping/Dockerfile</code>: NVIDIA's Isaac ROS dev image + nvblox). Restart nvblox to clear the map; restart the converter and nvblox after Isaac Sim restarts.</p>
+</section>
+
+<section class="scroll">
+<h2>The pipeline: every arrow is a ROS 2 topic</h2>
+<svg viewBox="0 0 1000 290" role="img" aria-label="Isaac Sim publishes lidar slices, tf and clock. The lidar organizer turns slices into one 50 by 400 grid per turn. nvblox builds a 5 cm TSDF and mesh using tf. RViz shows the mesh. Later: depth camera, a pose source, and the Quest.">
+  <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+  <rect class="a" x="10" y="20" width="200" height="170" rx="10"/>
+  <text class="bt" x="25" y="45">Isaac Sim</text>
+  <text class="s" x="25" y="68">/g1/lidar/points</text>
+  <text class="s" x="25" y="84">  half-turn slices, ~23 Hz</text>
+  <text class="s" x="25" y="104">/tf  World → g1_lidar (true pose)</text>
+  <text class="s" x="25" y="124">/clock</text>
+  <text class="s" x="25" y="150">MID-360 mounted upside down,</text>
+  <text class="s" x="25" y="166">as on the G1: −52° … +7°</text>
+
+  <rect class="c" x="260" y="20" width="200" height="170" rx="10"/>
+  <text class="bt" x="275" y="45">lidar_organizer</text>
+  <text class="s" x="275" y="66">tools/lidar_organizer/node.py</text>
+  <text class="s" x="275" y="90">collect one turn (100 ms)</text>
+  <text class="s" x="275" y="108">deskew older slices via /tf</text>
+  <text class="s" x="275" y="126">bin into 50 × 400 grid</text>
+  <text class="s" x="275" y="144">empty cells = NaN</text>
+  <text class="s" x="275" y="172">→ /g1/lidar/organized</text>
+
+  <rect class="c" x="510" y="20" width="230" height="170" rx="10"/>
+  <text class="bt" x="525" y="45">nvblox (GPU)</text>
+  <text class="s" x="525" y="66">run_nvblox.py + config/nvblox.yaml</text>
+  <text class="s" x="525" y="90">5 cm TSDF, static_tsdf</text>
+  <text class="s" x="525" y="108">reads /tf itself at scan time</text>
+  <text class="s" x="525" y="126">mesh of changed blocks, 5 Hz</text>
+  <text class="s" x="525" y="144">no decay within lidar range</text>
+  <text class="s" x="525" y="172">→ /nvblox_node/mesh</text>
+
+  <rect class="b" x="790" y="20" width="200" height="80" rx="10"/>
+  <text class="bt" x="805" y="45">nvblox_rviz</text>
+  <text class="s" x="805" y="66">config/nvblox.rviz</text>
+  <text class="s" x="805" y="84">mesh + lidar; draws on CPU</text>
+
+  <rect class="b" x="790" y="120" width="200" height="70" rx="10"/>
+  <text class="bt" x="805" y="145">mesh_packer → Quest</text>
+  <text class="s" x="805" y="166">via sim_neck_agent + neck_hub</text>
+
+  <rect class="d" x="10" y="215" width="200" height="60" rx="10"/>
+  <text class="bt" x="25" y="238">D435 depth (later)</text>
+  <text class="s" x="25" y="258">fine detail in front of the feet</text>
+  <rect class="d" x="260" y="215" width="200" height="60" rx="10"/>
+  <text class="bt" x="275" y="238">Pose source (later)</text>
+  <text class="s" x="275" y="258">mock drift, then FAST-LIO2</text>
+
+  <path class="ln" d="M210,75 H258"/>
+  <path class="ln" d="M460,105 H508"/>
+  <path class="ln" d="M740,60 H788"/>
+  <path class="ln" d="M740,155 H788"/>
+  <path class="ln" d="M210,108 C235,108 235,200 360,200 C470,200 480,150 508,150"/>
+  <text class="s" x="330" y="212">/tf</text>
+</svg>
+<p class="cap">Every box only reads topics, so the same chain later runs on the real robot's topics. A pose source would replace the true <code>/tf</code> without changing anything after it.</p>
+</section>
+
+<section class="scroll">
+<h2>Why the converter sends full turns</h2>
+<svg viewBox="0 0 1000 170" role="img" aria-label="Half-turn slices sent alone erase each other's side in nvblox; merged full turns map every direction">
+  <defs><marker id="h3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+  <rect class="d" x="10" y="15" width="470" height="140" rx="10"/>
+  <text class="bt" x="25" y="40">Before: one grid per slice</text>
+  <text class="s" x="25" y="62">each slice covers about half a turn, the rest NaN</text>
+  <text class="s" x="25" y="80">nvblox treats every message as a full turn,</text>
+  <text class="s" x="25" y="98">so each slice's empty half erased the other side</text>
+  <text class="s" x="25" y="124">measured: a ~120° wedge behind the robot never mapped</text>
+  <rect class="b" x="520" y="15" width="470" height="140" rx="10"/>
+  <text class="bt" x="535" y="40">Now: one grid per full turn</text>
+  <text class="s" x="535" y="62">TurnCollector gathers slices for 1 / nominal_scan_hz</text>
+  <text class="s" x="535" y="80">older slices moved into the newest lidar frame (deskew)</text>
+  <text class="s" x="535" y="98">a turn with a missing transform is skipped, not smeared</text>
+  <text class="s" x="535" y="124">measured: ≥ 380 of 400 columns per grid; all directions mapped</text>
+</svg>
+<p class="cap">Grid size from <code>config/g1_sensors.json</code> → <code>mid360</code>: rows = <code>vertical_channels</code> (50), columns = <code>reports_per_second</code> ÷ <code>nominal_scan_hz</code> (400). Row 0 = lowest beam, column 0 = −180°. Tests: <code>tests/check_lidar_organizer.py</code> (21).</p>
+</section>
+
+<section>
+<h2>How the map behaves</h2>
+<table>
+<tr><th>Behaviour</th><th>Why</th><th>Setting</th></tr>
+<tr><td><b>Fills in and refines</b> with every scan</td><td>each voxel keeps a weighted average of signed distances; the mesh is drawn where the sign flips. <a href="../temp_diagrams/tsdf_carving.html">tsdf_carving.html</a></td><td><code>max_weight</code> 5 keeps it able to change</td></tr>
+<tr><td><b>Things that leave in view disappear</b> within a scan or two</td><td>carving: beams now pass where they were</td><td>always on</td></tr>
+<tr><td><b>Blind spots keep what was seen</b>: body (~1 m around), head pillars (±40–50°, partial to ±30–60°)</td><td>no beams reach them; the default decay erased them in ~30 s</td><td><code>static_mapper.exclude_last_view_from_decay: true</code></td></tr>
+<tr><td><b>Keeps the whole map</b> in the warehouse</td><td>default clearing deleted everything past 5 m once a second</td><td><code>map_clearing_radius_m: 50</code> around <code>g1_lidar</code></td></tr>
+<tr><td><b>Mesh reaches ~3.3 m</b>, far floor erodes</td><td>beam rings are ~20 cm apart there; partly a sim artifact (the real MID-360 fills gaps over time)</td><td><code>voxel_size: 0.05</code>; a 10 cm far tier is an open option</td></tr>
+<tr><td>Something that leaves while hidden in a blind spot stays</td><td>no beams there, no decay in range</td><td>accepted trade</td></tr>
+</table>
+<p class="cap">Measured after a short walk: 802 blocks, 72k triangles; nvblox sends ~2 MB/s of mesh messages, so the Quest needs a packer (<a href="../temp_diagrams/quest_mesh_path.html">quest_mesh_path.html</a>).</p>
+</section>
+
+<section>
+<h2>Planned vs built</h2>
+<table>
+<tr><th>Planned (2026-11-22/26)</th><th>Built (2026-11-28)</th></tr>
+<tr><td>Grid A, 10 cm, the room</td><td>one 5 cm map; good to ~3.3 m with our lidar. A second, coarser nvblox for range is optional</td></tr>
+<tr><td>Grid B, 2 cm fine box from D435 depth</td><td>not started; depth adds detail in front of the feet only</td></tr>
+<tr><td>Detail by distance + budget picker at mesh time</td><td>on the Quest instead: nearest 3.2 m chunks first up to 100k triangles, edges and map fade with distance</td></tr>
+<tr><td>Converter: 10 Hz scan, organised grid (e.g. 1800 × 64)</td><td>one grid per turn, 400 × 50 from config, deskewed</td></tr>
+<tr><td>Own numpy mapper as fallback</td><td>not needed so far</td></tr>
+</table>
+</section>
+
+<section>
+<h2>Phases</h2>
+<table>
+<tr><th>#</th><th>Do</th><th>Status</th></tr>
+<tr><td>1</td><td><b>OctoMap</b> on <code>/g1/lidar/points</code> + <code>/tf</code>: plumbing test</td><td class="ok">Passed 2026-11-26</td></tr>
+<tr><td>2b</td><td><b>Lidar converter + nvblox</b>: full-turn grids, 5 cm mesh in RViz</td><td class="ok">Done 2026-11-28</td></tr>
+<tr><td>—</td><td><b>One command</b>: <code>compose_mapping.yaml</code></td><td class="ok">Done 2026-11-28</td></tr>
+<tr><td>2a</td><td><b>D435 depth</b> into nvblox (fine detail in front)</td><td>Later</td></tr>
+<tr><td>3</td><td><b>Mock odometry</b>: pose with slow drift (~0.2–0.4 %); how much smear after a loop</td><td>Later</td></tr>
+<tr><td>4</td><td><b>Quest</b>: packer, map channel, page drawing, placement, budget (<a href="../MAPPING_SETUP.md">MAPPING_SETUP.md</a> → "The map on the Quest 3")</td><td class="ok">Built 2026-11-28; headset test next</td></tr>
+</table>
+<p class="cap">Along the way: the sim lidar was mounted upright; the G1's is upside down (<a href="../temp_diagrams/lidar_missing_rows.html">lidar_missing_rows.html</a>), fixed in <code>g1_sensors.json</code>. <code>Scripts/Launch/stop_all.py</code> undoes <code>start_all</code>; restart Isaac Sim for a fully clean start.</p>
+</section>
+</main>er voxels and per-voxel confidence. The sim depth has no noise, so add some before trusting sim accuracy. Background: <a href="../temp_diagrams/voxel_tsdf_nvblox.html">voxel_tsdf_nvblox.html</a>.</p>
+</section>
+</main>
+</body>
+</html>

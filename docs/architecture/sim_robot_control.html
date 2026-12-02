@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Body Control</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --b: #e5f3ea; --b-s: #2f7d4f; --c: #fbeedd; --c-s: #b5651d;
+    --d: #eceff2; --d-s: #5a6b78;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+      --d: #262f36; --d-s: #9aabb8;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+    --d: #262f36; --d-s: #9aabb8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .m { font-family: ui-monospace, monospace; font-size: 11.5px; }
+  .a { fill: var(--a); stroke: var(--a-s); stroke-width: 1.4; }
+  .b { fill: var(--b); stroke: var(--b-s); stroke-width: 1.4; }
+  .c { fill: var(--c); stroke: var(--c-s); stroke-width: 1.4; }
+  .d { fill: var(--d); stroke: var(--d-s); stroke-width: 1.2; stroke-dasharray: 5 3; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  .dl { stroke: var(--muted); stroke-width: 1.2; fill: none; stroke-dasharray: 4 3; marker-end: url(#h); }
+  .div { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+  #h path { fill: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .tw { overflow-x: auto; }
+  code { font: 12.5px ui-monospace, monospace; }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 6px 0 0; }
+  ul { margin: 6px 0; padding-left: 20px; font-size: 14.5px; } li { margin: 3px 0; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  a { color: var(--a-s); }
+</style>
+</head>
+<body>
+<main>
+<h1>Robot body: walking and the neck (roadmap chunk B)</h1>
+<p class="sub">The parts of the robot that move: the legs and body (Unitree's walking) and the 2-servo neck that carries the ZED. Separate from the sensors, which only ride along. Roadmap: <a href="roadmap_sim_to_robot.html">roadmap_sim_to_robot.html</a>. Sensors: <a href="sensor_checks.html">sensor_checks.html</a>.</p>
+
+<section class="scroll">
+<h2>Two controllers, each with a sim and a real side</h2>
+<svg viewBox="0 0 1000 330" role="img" aria-label="Walking: commands from the keyboard or DDS go to the balance policy, which sets joint targets on the PhysX articulation in the sim, or Unitree's controller on the real robot. Neck: arrow keys or a ROS 2 topic (Quest later, through the topic) send a PoseCommand to the watchdog; a rate-limited driver turns two USD Xforms in the sim, or neck_agent drives two Dynamixel servos on the robot.">
+  <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+  <text class="bt" x="330" y="20" text-anchor="middle">In the sim</text>
+  <text class="bt" x="860" y="20" text-anchor="middle">On the robot</text>
+  <line class="div" x1="730" y1="8" x2="730" y2="320"/>
+
+  <!-- walking lane -->
+  <text class="bt" x="10" y="52">Walking</text>
+  <rect class="b" x="10" y="62" width="170" height="80" rx="10"/>
+  <text class="bt" x="95" y="84" text-anchor="middle">Commands</text>
+  <text class="s" x="95" y="104" text-anchor="middle">keyboard WASD/QE</text>
+  <text class="s" x="95" y="120" text-anchor="middle">or DDS (domain 1)</text>
+  <path class="ln" d="M180,102 H218"/>
+  <rect class="b" x="220" y="62" width="220" height="80" rx="10"/>
+  <text class="bt" x="330" y="84" text-anchor="middle">Balance policy (ONNX)</text>
+  <text class="m" x="330" y="104" text-anchor="middle">main.start_main()</text>
+  <text class="s" x="330" y="122" text-anchor="middle">50 Hz inference, 200 Hz physics</text>
+  <path class="ln" d="M440,102 H478"/>
+  <rect class="a" x="480" y="62" width="230" height="80" rx="10"/>
+  <text class="bt" x="595" y="84" text-anchor="middle">PhysX articulation</text>
+  <text class="s" x="595" y="104" text-anchor="middle">joint targets, real physics</text>
+  <text class="s" x="595" y="122" text-anchor="middle">falls over without the policy</text>
+  <rect class="d" x="750" y="62" width="230" height="80" rx="10"/>
+  <text class="bt" x="865" y="84" text-anchor="middle">G1 walking</text>
+  <text class="s" x="865" y="104" text-anchor="middle">Unitree DDS, domain 1</text>
+  <text class="s" x="865" y="122" text-anchor="middle">G1_teleoperation_robot</text>
+  <text class="s" x="330" y="160" text-anchor="middle">built · docs/CONTROLLER_MODULES.md · DDS_FLOW.html</text>
+
+  <!-- neck lane -->
+  <text class="bt" x="10" y="200">Neck</text>
+  <rect class="b" x="10" y="210" width="170" height="90" rx="10"/>
+  <text class="bt" x="95" y="232" text-anchor="middle">Target</text>
+  <text class="s" x="95" y="252" text-anchor="middle">arrow keys ✓</text>
+  <text class="s" x="95" y="268" text-anchor="middle">ROS 2 /g1/neck/target ✓</text>
+  <text class="s" x="95" y="284" text-anchor="middle">Quest next, via the topic</text>
+  <path class="ln" d="M180,255 H218"/>
+  <rect class="c" x="220" y="210" width="220" height="90" rx="10"/>
+  <text class="bt" x="330" y="232" text-anchor="middle">Watchdog + SimNeckDriver</text>
+  <text class="m" x="330" y="252" text-anchor="middle">on_pose(PoseCommand)</text>
+  <text class="s" x="330" y="270" text-anchor="middle">clamp · step ≤ 300°/s per frame</text>
+  <text class="s" x="330" y="286" text-anchor="middle">built · Scripts/Neck/</text>
+  <path class="ln" d="M440,255 H478"/>
+  <rect class="a" x="480" y="210" width="230" height="90" rx="10"/>
+  <text class="bt" x="595" y="232" text-anchor="middle">Two USD Xforms</text>
+  <text class="m" x="595" y="252" text-anchor="middle">neck_yaw · neck_pitch</text>
+  <text class="s" x="595" y="270" text-anchor="middle">kinematic, no physics joints</text>
+  <text class="s" x="595" y="286" text-anchor="middle">ZED follows as a child</text>
+  <rect class="d" x="750" y="210" width="230" height="90" rx="10"/>
+  <text class="bt" x="865" y="232" text-anchor="middle">neck_agent (Jetson)</text>
+  <text class="s" x="865" y="252" text-anchor="middle">radians → Dynamixel ticks</text>
+  <text class="s" x="865" y="268" text-anchor="middle">IDs yaw 0, pitch 1 · 100 Hz</text>
+  <text class="s" x="865" y="284" text-anchor="middle">same 24-byte yaw/pitch packet</text>
+</svg>
+<p class="cap">The input side is what carries over. Walking commands already arrive over DDS, as they will on the robot. The neck's watchdog takes the same <code>PoseCommand</code> (radians, armed flag) as the robot's (yaw + = look left, pitch + = look up), so the Quest path can feed it later without changes.</p>
+</section>
+
+<section class="scroll">
+<h2>The sim neck: many inputs, one contract</h2>
+<svg viewBox="0 0 1000 300" role="img" aria-label="Arrow keys (a velocity) and the /g1/neck/target topic (target angles, from ros2 topic pub or later sim_neck_agent) each have an input class that converts them into a target PoseCommand. neck.start(source) picks one from the INPUTS table. The Watchdog decides track, hold or centre; SimNeckDriver turns the two USD Xforms and the ZED follows.">
+  <defs><marker id="h2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+  <style>.l2{stroke:var(--muted);stroke-width:1.4;fill:none;marker-end:url(#h2)}</style>
+  <text class="s" x="80" y="16" text-anchor="middle">what arrives</text>
+  <text class="s" x="290" y="16" text-anchor="middle">input class converts it</text>
+  <text class="s" x="505" y="16" text-anchor="middle">one contract</text>
+  <text class="s" x="800" y="16" text-anchor="middle">unchanged, robot copies + USD</text>
+
+  <rect class="b" x="10" y="30" width="140" height="56" rx="10"/>
+  <text class="bt" x="80" y="52" text-anchor="middle">arrow keys</text>
+  <text class="s" x="80" y="70" text-anchor="middle">= velocity</text>
+  <path class="l2" d="M150,58 H198"/>
+  <rect class="c" x="200" y="30" width="180" height="56" rx="10"/>
+  <text class="bt" x="290" y="52" text-anchor="middle">NeckKeyboard "keys"</text>
+  <text class="s" x="290" y="70" text-anchor="middle">integrate: target += v·dt</text>
+
+  <rect class="b" x="10" y="106" width="140" height="56" rx="10"/>
+  <text class="bt" x="80" y="128" text-anchor="middle">/g1/neck/target</text>
+  <text class="s" x="80" y="146" text-anchor="middle">= target angles</text>
+  <path class="l2" d="M150,134 H198"/>
+  <rect class="c" x="200" y="106" width="180" height="56" rx="10"/>
+  <text class="bt" x="290" y="128" text-anchor="middle">NeckRos2 "ros2_target"</text>
+  <text class="s" x="290" y="146" text-anchor="middle">clamp · silence → link down</text>
+  <text class="s" x="10" y="180">from: ros2 topic pub,</text>
+  <text class="s" x="10" y="195">later sim_neck_agent</text>
+
+  <rect class="d" x="200" y="196" width="180" height="46" rx="10"/>
+  <text class="s" x="290" y="216" text-anchor="middle">future input: one class + one</text>
+  <text class="s" x="290" y="231" text-anchor="middle">line in INPUTS, nothing else</text>
+
+  <rect class="a" x="430" y="70" width="150" height="70" rx="10"/>
+  <text class="bt" x="505" y="96" text-anchor="middle">target</text>
+  <text class="m" x="505" y="116" text-anchor="middle">PoseCommand</text>
+  <text class="s" x="505" y="132" text-anchor="middle">yaw, pitch (rad)</text>
+  <path class="l2" d="M380,58 L428,88"/><path class="l2" d="M380,134 L428,118"/>
+
+  <rect class="a" x="620" y="40" width="170" height="130" rx="10"/>
+  <text class="bt" x="705" y="64" text-anchor="middle">Watchdog</text>
+  <text class="s" x="705" y="88" text-anchor="middle">fresh pose → TRACK</text>
+  <text class="s" x="705" y="106" text-anchor="middle">none for 0.25 s → HOLD</text>
+  <text class="s" x="705" y="124" text-anchor="middle">link down 2 s → CENTER</text>
+  <text class="m" x="705" y="152" text-anchor="middle">on_pose · on_link</text>
+  <path class="l2" d="M580,105 H618"/>
+
+  <rect class="c" x="830" y="40" width="160" height="56" rx="10"/>
+  <text class="bt" x="910" y="62" text-anchor="middle">SimNeckDriver</text>
+  <text class="s" x="910" y="80" text-anchor="middle">≤ 300°/s, 30°/s centring</text>
+  <rect class="a" x="830" y="114" width="160" height="56" rx="10"/>
+  <text class="bt" x="910" y="136" text-anchor="middle">USD neck Xforms</text>
+  <text class="s" x="910" y="154" text-anchor="middle">ZED is a child, follows</text>
+  <path class="l2" d="M790,68 H828"/><path class="l2" d="M910,96 V112"/>
+
+  <rect class="b" x="430" y="200" width="560" height="56" rx="10"/>
+  <text class="bt" x="444" y="222">neck.start(source="keys" | "ros2_target")  ·  neck.py</text>
+  <text class="s" x="444" y="242">INPUTS table picks one input; builds Watchdog + driver around it. neck.stop() releases both.</text>
+  <text class="s" x="10" y="288">Name an input by what its data means, not its transport: a ROS velocity topic would be a new class, not a mode of NeckRos2.</text>
+</svg>
+<p class="cap">Orange: sim stand-ins (input classes, driver). Blue: robot copies and USD. Code: <code>Scripts/Neck/</code>; tests: <code>tests/check_neck.py</code> (18, no Isaac needed).</p>
+</section>
+
+<section class="scroll">
+<h2>The neck path: keys to the Quest</h2>
+<svg viewBox="0 0 1000 120" role="img" aria-label="Four stages: arrow keys done 2026-11-24, ROS 2 topic done 2026-11-26, sim_neck_agent next, Quest later.">
+  <defs><marker id="h3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+  <style>.l3{stroke:var(--muted);stroke-width:1.4;fill:none;marker-end:url(#h3)}</style>
+  <rect class="b" x="10" y="20" width="220" height="70" rx="10"/>
+  <text class="bt" x="120" y="44" text-anchor="middle">Arrow keys ✓</text>
+  <text class="s" x="120" y="64" text-anchor="middle">Watchdog + driver, in Kit</text>
+  <text class="s" x="120" y="80" text-anchor="middle">2026-11-24</text>
+  <rect class="b" x="260" y="20" width="220" height="70" rx="10"/>
+  <text class="bt" x="370" y="44" text-anchor="middle">ROS 2 topic ✓</text>
+  <text class="s" x="370" y="64" text-anchor="middle">any outside program can steer</text>
+  <text class="s" x="370" y="80" text-anchor="middle">2026-11-26</text>
+  <rect class="c" x="510" y="20" width="220" height="70" rx="10"/>
+  <text class="bt" x="620" y="44" text-anchor="middle">sim_neck_agent ✓</text>
+  <text class="s" x="620" y="64" text-anchor="middle">plays the robot: pose → topic,</text>
+  <text class="s" x="620" y="80" text-anchor="middle">sim ZED → WebRTC video</text>
+  <rect class="d" x="760" y="20" width="230" height="70" rx="10"/>
+  <text class="bt" x="875" y="44" text-anchor="middle">Quest ← next</text>
+  <text class="s" x="875" y="64" text-anchor="middle">head turns the sim neck,</text>
+  <text class="s" x="875" y="80" text-anchor="middle">sim ZED in stereo</text>
+  <path class="l3" d="M230,55 H258"/><path class="l3" d="M480,55 H508"/><path class="l3" d="M730,55 H758"/>
+  <text class="s" x="500" y="112" text-anchor="middle">Each stage is testable before the next exists. Plan and details: ../temp_diagrams/next_steps.html</text>
+</svg>
+</section>
+
+<section class="scroll">
+<h2>Step 4: sim_neck_agent plays the robot for the Quest</h2>
+<p class="cap" style="margin:0 0 8px">The PC's <code>neck_server</code> is a hub with two WebRTC legs. In the sim only the robot end of leg 2 is swapped; Quest page, <code>neck_server</code> and the protocol stay unchanged.</p>
+<svg viewBox="0 0 1000 400" role="img" aria-label="Real: Quest to neck_server over WebRTC leg 1, neck_server to neck_agent on the Jetson over leg 2; pose goes right to the Watchdog and Dynamixels, ZED video comes back as H.264. Sim: same Quest and neck_server; sim_neck_agent replaces neck_agent, publishes pose on /g1/neck/target to Isaac Sim where NeckRos2 feeds the same Watchdog, and turns /g1/zed/left and right into one side-by-side H.264 stream.">
+  <defs>
+    <marker id="h4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker>
+    <marker id="hv4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-s)"/></marker>
+  </defs>
+  <style>.l4{stroke:var(--muted);stroke-width:1.4;fill:none;marker-end:url(#h4)} .v4{stroke:var(--c-s);stroke-width:1.4;fill:none;stroke-dasharray:5 3;marker-end:url(#hv4)}</style>
+  <text class="s" x="200" y="16" text-anchor="middle">WebRTC leg 1</text>
+  <text class="s" x="410" y="16" text-anchor="middle">WebRTC leg 2</text>
+
+  <!-- REAL -->
+  <text class="bt" x="10" y="44">Real robot (exists)</text>
+  <rect class="b" x="10" y="54" width="120" height="90" rx="9"/>
+  <text class="bt" x="70" y="94" text-anchor="middle">Quest</text><text class="s" x="70" y="112" text-anchor="middle">browser page</text>
+  <rect class="b" x="270" y="54" width="170" height="90" rx="9"/>
+  <text class="bt" x="355" y="78" text-anchor="middle">neck_server (PC hub)</text>
+  <text class="s" x="355" y="98" text-anchor="middle">pose_gate: quat → yaw/pitch</text>
+  <text class="s" x="355" y="114" text-anchor="middle">media_relay: H.264 through</text>
+  <text class="s" x="355" y="130" text-anchor="middle">wss :8443 signaling</text>
+  <rect class="d" x="580" y="54" width="410" height="90" rx="9"/>
+  <text class="bt" x="595" y="78">neck_agent (Jetson)</text>
+  <text class="s" x="595" y="100">pose → Watchdog → driver → 2 Dynamixels</text>
+  <text class="s" x="595" y="122">ZED (USB) → hardware H.264 → webrtcbin</text>
+  <path class="l4" d="M130,82 H268"/><text class="s" x="200" y="76" text-anchor="middle">head pose</text>
+  <path class="v4" d="M268,122 H132"/><text class="s" x="200" y="136" text-anchor="middle">video</text>
+  <path class="l4" d="M440,82 H578"/><text class="s" x="510" y="76" text-anchor="middle">yaw, pitch</text>
+  <path class="v4" d="M578,122 H442"/><text class="s" x="510" y="136" text-anchor="middle">H.264</text>
+
+  <!-- SIM -->
+  <text class="bt" x="10" y="194">Sim (step 4)</text>
+  <rect class="b" x="10" y="204" width="120" height="110" rx="9"/>
+  <text class="bt" x="70" y="250" text-anchor="middle">Quest</text><text class="s" x="70" y="268" text-anchor="middle">same page</text>
+  <text class="s" x="70" y="284" text-anchor="middle">(test: desktop browser)</text>
+  <rect class="b" x="270" y="204" width="170" height="110" rx="9"/>
+  <text class="bt" x="355" y="250" text-anchor="middle">neck_server</text>
+  <text class="s" x="355" y="268" text-anchor="middle">unchanged</text>
+  <rect class="c" x="580" y="204" width="190" height="110" rx="9"/>
+  <text class="bt" x="675" y="226" text-anchor="middle">sim_neck_agent</text>
+  <text class="s" x="675" y="244" text-anchor="middle">own process, from fake_robot.py</text>
+  <text class="s" x="675" y="266" text-anchor="middle">pose → JointState publish</text>
+  <text class="s" x="675" y="284" text-anchor="middle">L + R → side-by-side</text>
+  <text class="s" x="675" y="300" text-anchor="middle">→ H.264 (aiortc)</text>
+  <rect class="a" x="830" y="204" width="160" height="110" rx="9"/>
+  <text class="bt" x="910" y="226" text-anchor="middle">Isaac Sim</text>
+  <text class="s" x="910" y="248" text-anchor="middle">NeckRos2 → Watchdog</text>
+  <text class="s" x="910" y="264" text-anchor="middle">→ SimNeckDriver ✓</text>
+  <text class="s" x="910" y="290" text-anchor="middle">ZED cameras publish ✓</text>
+  <path class="l4" d="M130,240 H268"/><text class="s" x="200" y="234" text-anchor="middle">head pose</text>
+  <path class="v4" d="M268,290 H132"/><text class="s" x="200" y="304" text-anchor="middle">video</text>
+  <path class="l4" d="M440,240 H578"/><text class="s" x="510" y="234" text-anchor="middle">yaw, pitch</text>
+  <path class="v4" d="M578,290 H442"/><text class="s" x="510" y="304" text-anchor="middle">H.264</text>
+  <path class="l4" d="M770,240 H828"/><text class="m" x="800" y="198" text-anchor="middle">/g1/neck/target →</text>
+  <path class="v4" d="M828,290 H772"/><text class="m" x="800" y="328" text-anchor="middle">← /g1/zed/*</text>
+  <text class="s" x="800" y="344" text-anchor="middle">ROS 2, one PC</text>
+
+  <text class="s" x="10" y="370">Orange box: the only new program. Its two jobs mirror neck_agent's: pose in → neck moves; camera → H.264 out.</text>
+  <text class="s" x="10" y="388">Dashed orange arrows: video. Everything to the right of sim_neck_agent is already built and tested (step 3).</text>
+</svg>
+<p class="cap">Real legs in detail: <a href="../temp_diagrams/neck_camera_webrtc.html">neck_camera_webrtc.html</a> · plan: <a href="../temp_diagrams/next_steps.html">next_steps.html</a> step 4.</p>
+</section>
+
+<section>
+<h2>Hard-coded neck values</h2>
+<div class="tw"><table>
+<tr><th>Value</th><th>Where</th><th>Source</th></tr>
+<tr><td>limits: yaw ±1.4 rad, pitch −0.6 … 0.8 rad</td><td><code>Scripts/Neck/neck.py:13–14</code></td><td><code>fake_robot.py</code>; placeholder until the robot's real limits are known</td></tr>
+<tr><td>speeds: track 300°/s, centring 30°/s</td><td><code>neck.py:10–11</code></td><td>robot <code>config.yaml</code></td></tr>
+<tr><td>timeouts: hold after 250 ms, centre after 2 s</td><td><code>Scripts/Neck/protocol.py:14–15</code></td><td>shared <code>constants.json</code></td></tr>
+<tr><td>keyboard speed 60°/s</td><td><code>neck.py:19</code></td><td>chosen; <code>neck.start(speed_deg_s=…)</code></td></tr>
+<tr><td>ROS link timeout 0.25 s, topic <code>/g1/neck/target</code></td><td><code>neck.py:30</code>, <code>neck_ros2.py:9</code></td><td>reuses the hold timeout</td></tr>
+<tr><td>neck geometry: yaw (0.10, 0, 0.44), pitch (0, 0, 0.03), zed_link (0, 0, 0.03) m</td><td><code>Scenes/full_warehouse.usd</code></td><td>fitted by eye (<a href="../SENSOR_DATA.md#mount-positions-on-the-robot">SENSOR_DATA.md</a>)</td></tr>
+</table></div>
+</section>
+
+</main>
+</body>
+</html>

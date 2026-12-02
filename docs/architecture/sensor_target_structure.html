@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensor Target Structure</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --good: #2f7d4f; --good-bg: #e5f3ea; --weak: #b5651d; --weak-bg: #fbeedd;
+    --plain: #5a6b78; --plain-bg: #eceff2; --accent: #1f5f8f; --accent-bg: #e3eef7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --good: #6cc790; --good-bg: #1d3327; --weak: #e9a25f; --weak-bg: #3a2a1b;
+      --plain: #9aabb8; --plain-bg: #262f36; --accent: #7db7e3; --accent-bg: #1c2d3b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 28px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  h3 { font-size: 15px; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin: 18px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 700px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .title { font-weight: 700; }
+  svg .mono { font-family: ui-monospace, monospace; font-size: 12px; }
+  .good { fill: var(--good-bg); stroke: var(--good); stroke-width: 1.5; }
+  .weak { fill: var(--weak-bg); stroke: var(--weak); stroke-width: 1.5; stroke-dasharray: 5 3; }
+  .plain { fill: var(--plain-bg); stroke: var(--plain); stroke-width: 1.2; }
+  .accent { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; }
+  .hook { fill: var(--weak-bg); stroke: var(--weak); stroke-width: 1.5; }
+  .iface { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#head); }
+  .back { stroke: var(--muted); stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; marker-end: url(#head); }
+  .inherit { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#tri); }
+  .has { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-start: url(#dia); }
+  .lane { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+  .band { fill: var(--plain-bg); opacity: .6; }
+  #head path { fill: var(--muted); }
+  #tri path { fill: var(--card); stroke: var(--muted); stroke-width: 1.2; }
+  #dia path { fill: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .caption { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+  @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
+  ul { margin: 0; padding-left: 20px; font-size: 14px; } li { margin: 4px 0; }
+  pre { overflow: auto; padding: 14px; background: var(--plain-bg); border: 1px solid var(--line); border-radius: 8px; font: 13px/1.55 ui-monospace, monospace; margin: 0; }
+  .table-wrap { overflow-x: auto; margin-top: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  a { color: var(--accent); }
+  td code { font: 12.5px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sensor classes: the decided structure</h1>
+  <p class="sub">What we are building in Scripts/Sensors. Decision and progress: <a href="../SENSOR_REFACTOR.md">SENSOR_REFACTOR.md</a>. Why this option: <a href="../temp_diagrams/base_class_vs_composition.html">base_class_vs_composition.html</a>.</p>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto"><path d="M1,1 L11,6 L1,11 z"/></marker>
+      <marker id="dia" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="12" markerHeight="9" orient="auto"><path d="M1,5 L7,1 L13,5 L7,9 z"/></marker>
+    </defs>
+  </svg>
+
+  <section>
+    <h2>In plain English: who does what, and when</h2>
+    <div class="scroll">
+    <svg viewBox="0 0 960 330" role="img" aria-label="Timeline: the child acts once at start, the readers act every frame, the base coordinates throughout">
+      <!-- time axis -->
+      <text class="small title" x="200" y="20" text-anchor="middle">START</text>
+      <text class="small title" x="560" y="20" text-anchor="middle">SIM PLAYING: every frame</text>
+      <text class="small title" x="895" y="20" text-anchor="middle">CLOSE</text>
+      <line x1="150" y1="30" x2="950" y2="30" stroke="var(--line)" stroke-width="1.5"/>
+      <line x1="260" y1="24" x2="260" y2="300" stroke="var(--line)" stroke-dasharray="3 4"/>
+      <line x1="850" y1="24" x2="850" y2="300" stroke="var(--line)" stroke-dasharray="3 4"/>
+
+      <!-- base row -->
+      <text class="title" x="10" y="72">Base</text>
+      <text class="small" x="10" y="90">the manager</text>
+      <rect class="accent" x="150" y="50" width="800" height="50" rx="8"/>
+      <text x="550" y="80" text-anchor="middle">runs the steps in order · turns each camera on at start, off at close</text>
+
+      <!-- child row -->
+      <text class="title" x="10" y="152">Child</text>
+      <text class="small" x="10" y="170">the specialist</text>
+      <rect class="hook" x="150" y="130" width="105" height="50" rx="8"/>
+      <text x="202" y="152" text-anchor="middle">places</text>
+      <text x="202" y="170" text-anchor="middle">sensor</text>
+      <text class="small" x="555" y="160" text-anchor="middle">nothing: its job is done</text>
+      <text class="small" x="202" y="198" text-anchor="middle">once · into the scene</text>
+
+      <!-- readers row -->
+      <text class="title" x="10" y="232">Readers</text>
+      <text class="small" x="10" y="250">the worker</text>
+      <rect class="good" x="150" y="210" width="105" height="50" rx="8"/>
+      <text x="202" y="232" text-anchor="middle">plugs into</text>
+      <text x="202" y="250" text-anchor="middle">camera</text>
+      <g>
+        <rect class="good" x="275" y="215" width="60" height="40" rx="5"/><text class="small" x="305" y="240" text-anchor="middle">frame</text>
+        <rect class="good" x="345" y="215" width="60" height="40" rx="5"/><text class="small" x="375" y="240" text-anchor="middle">frame</text>
+        <rect class="good" x="415" y="215" width="60" height="40" rx="5"/><text class="small" x="445" y="240" text-anchor="middle">frame</text>
+        <rect class="good" x="485" y="215" width="60" height="40" rx="5"/><text class="small" x="515" y="240" text-anchor="middle">frame</text>
+        <rect class="good" x="555" y="215" width="60" height="40" rx="5"/><text class="small" x="585" y="240" text-anchor="middle">frame</text>
+        <rect class="good" x="625" y="215" width="60" height="40" rx="5"/><text class="small" x="655" y="240" text-anchor="middle">frame</text>
+        <rect class="good" x="695" y="215" width="60" height="40" rx="5"/><text class="small" x="725" y="240" text-anchor="middle">frame</text>
+        <text x="795" y="240" text-anchor="middle">…</text>
+      </g>
+      <rect class="good" x="860" y="210" width="90" height="50" rx="8"/>
+      <text x="905" y="232" text-anchor="middle">un-</text>
+      <text x="905" y="250" text-anchor="middle">plugs</text>
+      <text class="small" x="560" y="280" text-anchor="middle">live · grabs new data and its time from the renderer, every frame</text>
+      <text class="small" x="550" y="314" text-anchor="middle">Afterwards the sensor stays in the scene (harmless). Readers unplug first, then the base turns the camera off (destroys the render product), or it keeps using the GPU.</text>
+    </svg>
+    </div>
+    <div class="legend"><span style="color:var(--weak)">orange = child</span><span style="color:var(--accent)">blue = base</span><span style="color:var(--good)">green = readers</span></div>
+  </section>
+
+  <section>
+    <h2>1 · Classes: interface + one thin base + composed readers</h2>
+    <div class="scroll">
+    <svg viewBox="0 0 960 470" role="img" aria-label="Class diagram of the recommended design">
+      <text class="small title" x="415" y="14" text-anchor="middle">SCENE SIDE: knows settings and USD</text>
+      <text class="small title" x="815" y="14" text-anchor="middle">DATA SIDE: knows Replicator</text>
+
+      <rect class="iface" x="10" y="24" width="200" height="90" rx="8"/>
+      <text class="mono title" x="110" y="48" text-anchor="middle">Sensor (Protocol)</text>
+      <text class="mono small" x="110" y="72" text-anchor="middle">validate · start</text>
+      <text class="mono small" x="110" y="90" text-anchor="middle">read · close · products</text>
+      <text class="small" x="110" y="134" text-anchor="middle">a promise, no code;</text>
+      <text class="small" x="110" y="150" text-anchor="middle">SensorManager only uses this</text>
+      <path class="arrow" d="M250,70 L214,70" stroke-dasharray="4 3"/>
+
+      <rect class="accent" x="250" y="24" width="330" height="236" rx="8"/>
+      <text class="mono title" x="415" y="48" text-anchor="middle">SensorBase</text>
+      <line x1="250" y1="58" x2="580" y2="58" stroke="var(--accent)"/>
+      <text class="mono" x="264" y="80">READERS = RenderReaders</text>
+      <text class="mono" x="264" y="100">settings · outputs · readers · products</text>
+      <line x1="250" y1="112" x2="580" y2="112" stroke="var(--accent)"/>
+      <text class="mono" x="264" y="134">validate()  find mount, build paths</text>
+      <text class="mono" x="264" y="156">start()     prims, products, annotators</text>
+      <text class="mono" x="264" y="178">create_products() · read() · close()</text>
+      <text class="small" x="264" y="194">default product creation; read forwards to readers</text>
+      <rect class="hook" x="258" y="206" width="314" height="44" rx="4"/>
+      <text class="mono" x="415" y="224" text-anchor="middle">hooks: author_prims(stage)</text>
+      <text class="mono" x="415" y="242" text-anchor="middle">product_options(output) · annotator_name(output)</text>
+
+      <rect class="iface" x="680" y="24" width="270" height="110" rx="8"/>
+      <text class="mono title" x="815" y="48" text-anchor="middle">Readers (Protocol)</text>
+      <text class="mono small" x="815" y="72" text-anchor="middle">attach_annotators(products, names)</text>
+      <text class="mono small" x="815" y="90" text-anchor="middle">read() → {name: Sample}</text>
+      <text class="mono small" x="815" y="108" text-anchor="middle">close()  · no products</text>
+      <path class="has" d="M582,100 L676,80"/>
+      <text class="small" x="630" y="80" text-anchor="middle">has one</text>
+
+      <rect class="good" x="660" y="170" width="140" height="90" rx="6"/>
+      <text class="mono" x="730" y="194" text-anchor="middle">RenderReaders</text>
+      <text class="small" x="730" y="214" text-anchor="middle">CPU annotator</text>
+      <text class="small" x="730" y="230" text-anchor="middle">per product</text>
+      <text class="small" x="730" y="246" text-anchor="middle">today's SensorReaders</text>
+      <rect class="plain" x="815" y="170" width="140" height="90" rx="6" stroke-dasharray="5 3"/>
+      <text class="mono" x="885" y="194" text-anchor="middle">PhysicsReaders</text>
+      <text class="small" x="885" y="214" text-anchor="middle">IMU / contact</text>
+      <text class="small" x="885" y="230" text-anchor="middle">reads physics</text>
+      <text class="small" x="885" y="246" text-anchor="middle">later</text>
+      <path class="arrow" d="M730,166 L780,138" stroke-dasharray="4 3"/>
+      <path class="arrow" d="M885,166 L850,138" stroke-dasharray="4 3"/>
+
+      <rect class="good" x="40" y="330" width="200" height="80" rx="6"/>
+      <text class="mono title" x="140" y="354" text-anchor="middle">RgbDepthSensor</text>
+      <text class="mono small" x="140" y="376" text-anchor="middle">author: 2 cameras</text>
+      <text class="mono small" x="140" y="394" text-anchor="middle">annotators: rgb, depth</text>
+      <rect class="good" x="255" y="330" width="200" height="80" rx="6"/>
+      <text class="mono title" x="355" y="354" text-anchor="middle">StereoRgbSensor</text>
+      <text class="mono small" x="355" y="376" text-anchor="middle">author: 2 cams ± baseline</text>
+      <text class="mono small" x="355" y="394" text-anchor="middle">annotators: rgb, rgb</text>
+      <rect class="good" x="470" y="330" width="200" height="80" rx="6"/>
+      <text class="mono title" x="570" y="354" text-anchor="middle">RotaryLidarSensor</text>
+      <text class="mono small" x="570" y="376" text-anchor="middle">author: OmniLidar</text>
+      <text class="mono small" x="570" y="394" text-anchor="middle">point cloud + render_vars</text>
+      <rect class="plain" x="685" y="330" width="200" height="80" rx="6" stroke-dasharray="5 3"/>
+      <text class="mono title" x="785" y="354" text-anchor="middle">ImuSensor (later)</text>
+      <text class="mono small" x="785" y="376" text-anchor="middle">create_products: no-op</text>
+      <text class="mono small" x="785" y="394" text-anchor="middle">author: IMU prim</text>
+      <path class="inherit" d="M140,326 L320,264"/>
+      <path class="inherit" d="M355,326 L390,264"/>
+      <path class="inherit" d="M570,326 L450,264"/>
+      <path class="inherit" d="M785,326 L540,264"/>
+
+      <text class="small" x="480" y="440" text-anchor="middle">New record: Sample(time, data) is what read() returns (phase 3). Annotator names are plain strings from each child</text>
+      <text class="small" x="480" y="458" text-anchor="middle">sensor_usd.py functions stay as plain helpers that subclasses call</text>
+    </svg>
+    </div>
+    <div class="legend"><span>- - ▶ matches an interface</span><span>—▷ inherits from</span><span>◆— holds / owns</span><span style="color:var(--weak)">orange = hook a subclass fills</span></div>
+    <p class="caption">Inheritance answers "where do d435's methods come from?" Composition answers "who does the reading?" The base turns each camera on (render product), then hands the products to the readers to plug annotators into. The child never calls either; it only answers hooks.</p>
+  </section>
+
+  <section>
+    <h2>2 · What runs when the manager calls each method</h2>
+    <div class="scroll">
+    <svg viewBox="0 0 960 520" role="img" aria-label="Sequence diagram of validate, start and read">
+      <rect class="plain" x="20" y="10" width="120" height="34" rx="6"/><text class="mono" x="80" y="32" text-anchor="middle">SensorManager</text>
+      <rect class="accent" x="190" y="10" width="120" height="34" rx="6"/><text class="mono" x="250" y="32" text-anchor="middle">SensorBase</text>
+      <rect class="good" x="360" y="10" width="140" height="34" rx="6"/><text class="mono" x="430" y="32" text-anchor="middle">RgbDepthSensor</text>
+      <rect class="plain" x="550" y="10" width="120" height="34" rx="6"/><text class="mono" x="610" y="32" text-anchor="middle">sensor_usd</text>
+      <rect class="good" x="710" y="10" width="120" height="34" rx="6"/><text class="mono" x="770" y="32" text-anchor="middle">RenderReaders</text>
+      <rect class="plain" x="850" y="10" width="100" height="34" rx="6"/><text class="mono" x="900" y="32" text-anchor="middle">Replicator</text>
+
+      <rect class="band" x="10" y="56" width="940" height="88" rx="4"/><text class="small title" x="16" y="72">validate</text>
+      <rect class="band" x="10" y="156" width="940" height="208" rx="4"/><text class="small title" x="16" y="172">start</text>
+      <rect class="band" x="10" y="376" width="940" height="134" rx="4"/><text class="small title" x="16" y="392">read</text>
+
+      <line class="lane" x1="80" y1="44" x2="80" y2="512"/>
+      <line class="lane" x1="250" y1="44" x2="250" y2="512"/>
+      <line class="lane" x1="430" y1="44" x2="430" y2="512"/>
+      <line class="lane" x1="610" y1="44" x2="610" y2="512"/>
+      <line class="lane" x1="770" y1="44" x2="770" y2="512"/>
+      <line class="lane" x1="900" y1="44" x2="900" y2="512"/>
+
+      <path class="arrow" d="M80,92 L246,92"/><text class="mono small" x="165" y="86" text-anchor="middle">validate()</text>
+      <path class="arrow" d="M250,112 L606,112"/><text class="mono small" x="430" y="106" text-anchor="middle">prepare_outputs(stage, robot, settings)</text>
+      <path class="back" d="M610,132 L254,132"/><text class="small" x="430" y="128" text-anchor="middle">self.outputs = {name: SensorOutput}</text>
+
+      <path class="arrow" d="M80,192 L246,192"/><text class="mono small" x="165" y="186" text-anchor="middle">start()</text>
+      <path class="arrow" d="M250,216 L426,216"/><text class="mono small" x="340" y="210" text-anchor="middle">author_prims(stage)</text>
+      <rect class="hook" x="362" y="222" width="136" height="16" rx="3"/><text class="small" x="430" y="234" text-anchor="middle">hook</text>
+      <path class="arrow" d="M430,248 L606,248"/><text class="mono small" x="520" y="244" text-anchor="middle">configure_camera() ×2</text>
+      <path class="arrow" d="M250,272 L896,272"/><text class="mono small" x="700" y="266" text-anchor="middle">create_products() → render_product() ×2</text>
+      <path class="arrow" d="M250,294 L426,294"/><text class="mono small" x="340" y="288" text-anchor="middle">annotator_name() ×2</text>
+      <path class="back" d="M430,312 L254,312"/><text class="small" x="340" y="308" text-anchor="middle">"rgb", "distance_to_image_plane"</text>
+      <path class="arrow" d="M250,332 L766,332"/><text class="mono small" x="510" y="326" text-anchor="middle">readers.attach_annotators(products, names)</text>
+      <path class="arrow" d="M770,352 L896,352"/><text class="small" x="835" y="348" text-anchor="middle">annotator only</text>
+
+      <path class="arrow" d="M80,412 L246,412"/><text class="mono small" x="165" y="406" text-anchor="middle">read()</text>
+      <path class="arrow" d="M250,436 L766,436"/><text class="mono small" x="510" y="430" text-anchor="middle">readers.read()</text>
+      <path class="arrow" d="M770,458 L896,458"/><text class="small" x="835" y="452" text-anchor="middle">get_data()</text>
+      <path class="back" d="M770,486 L84,486"/><text class="small" x="430" y="480" text-anchor="middle">{name: Sample(time=sim_time, data=array)}</text>
+    </svg>
+    </div>
+    <p class="caption">The subclass is only called through hooks (author_prims, product_options inside create_products, annotator_name). It never calls the readers or Replicator directly.</p>
+  </section>
+
+  <section>
+    <h2>3 · From today's code to the new shape</h2>
+    <div class="two" style="margin-top:0">
+      <div>
+        <h3>sensor_base.py (shape only)</h3>
+<pre><code>class SensorBase:
+    READERS = RenderReaders      # subclass may swap
+
+    def __init__(self, settings):
+        self.settings = settings
+        self.outputs = {}
+        self.readers = self.READERS()
+        self.products = {}       # owned here
+    def validate(self, stage, robot): ...
+
+    def start(self, stage, robot, *,
+              attach_readers=True):
+        self.author_prims(stage)
+        if attach_readers:
+            self.create_products()
+            ...                  # readers plug in
+
+    def read(self): ...
+    def close(self): ...         # readers, then products
+
+    def author_prims(self, stage):   # hook
+        raise NotImplementedError
+    def create_products(self): ...   # default
+    def product_options(self, output):  # hook
+        return {}
+    def annotator_name(self, output):  # hook
+        raise NotImplementedError</code></pre>
+      </div>
+      <div>
+        <h3>rgb_depth_sensor.py · sensor_readers.py</h3>
+<pre><code>class RgbDepthSensor(SensorBase):
+    def author_prims(self, stage):
+        ...   # today's start() loop
+    def annotator_name(self, output):
+        ...   # "rgb" or "distance_to_image_plane"
+# RotaryLidarSensor also overrides
+# product_options() -> render_vars
+
+@dataclass(frozen=True)
+class Sample:
+    time: float
+    data: object
+
+class RenderReaders:
+    def attach_annotators(self, products,
+                          annotator_names): ...
+    def read(self) -> dict: ...
+    def close(self): ...</code></pre>
+      </div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Today</th><th>Moves to</th></tr>
+      <tr><td>Identical <code>__init__ / products / validate / read / close</code> in 3 files</td><td><code>SensorBase</code>, written once</td></tr>
+      <tr><td>Render-product create and destroy, <code>sensor_readers.py:22-25, 43-48</code></td><td><code>SensorBase.create_products()</code> and <code>close()</code></td></tr>
+      <tr><td><code>start()</code> body in each sensor, minus the reader attach</td><td>Each subclass's <code>author_prims()</code></td></tr>
+      <tr><td><code>annotator_names</code>, <code>sensor_readers.py:12-16</code></td><td>Each subclass's <code>annotator_name()</code></td></tr>
+      <tr><td>Lidar <code>render_vars</code>, <code>sensor_readers.py:19-21</code></td><td><code>RotaryLidarSensor.product_options()</code></td></tr>
+      <tr><td><code>SensorReaders</code></td><td><code>RenderReaders</code>; <code>read()</code> returns <code>Sample</code></td></tr>
+      <tr><td><code>Sensor</code> Protocol, <code>SensorManager</code>, <code>sensor_usd.py</code></td><td>Unchanged</td></tr>
+    </table></div>
+    <p class="caption">Bodies are yours to write. Open decision: render_product still needs a size for the lidar; should product_options() carry it? Convert RgbDepthSensor first, run tests/check_sensor_lifecycle.py, then the other two.</p>
+  </section>
+
+  <section>
+    <h2>4 · Adding a new camera or a new behaviour</h2>
+    <div class="scroll">
+    <svg viewBox="0 0 960 300" role="img" aria-label="Where new cameras and device-specific behaviour go">
+      <rect class="accent" x="380" y="14" width="200" height="34" rx="6"/>
+      <text class="mono title" x="480" y="36" text-anchor="middle">SensorBase</text>
+      <path class="inherit" d="M480,90 L480,52"/>
+      <rect class="good" x="380" y="90" width="200" height="34" rx="6"/>
+      <text class="mono" x="480" y="112" text-anchor="middle">RgbDepthSensor (type)</text>
+
+      <text class="small title" x="140" y="160" text-anchor="middle">NEW CAMERA, SAME TYPE</text>
+      <path class="back" d="M380,118 L190,176"/>
+      <rect class="plain" x="40" y="176" width="200" height="34" rx="6"/>
+      <text class="mono" x="140" y="198" text-anchor="middle">d455 settings (JSON)</text>
+      <text class="small" x="140" y="232" text-anchor="middle">no new class; numbers only</text>
+
+      <text class="small title" x="480" y="160" text-anchor="middle">CHANGES DATA AFTER CAPTURE</text>
+      <path class="has" d="M480,124 L480,176"/>
+      <rect class="plain" x="380" y="176" width="200" height="34" rx="6"/>
+      <text class="mono" x="480" y="198" text-anchor="middle">noise model (held)</text>
+      <text class="small" x="480" y="232" text-anchor="middle">composition: run in read(),</text>
+      <text class="small" x="480" y="248" text-anchor="middle">chosen in settings, any camera</text>
+
+      <text class="small title" x="820" y="160" text-anchor="middle">CHANGES SCENE SETUP, ONE DEVICE</text>
+      <path class="inherit" d="M820,176 L585,118"/>
+      <rect class="hook" x="720" y="176" width="200" height="34" rx="6"/>
+      <text class="mono" x="820" y="198" text-anchor="middle">D435Sensor (thin)</text>
+      <text class="small" x="820" y="232" text-anchor="middle">subclass: override one hook,</text>
+      <text class="small" x="820" y="248" text-anchor="middle">e.g. author_prims</text>
+    </svg>
+    </div>
+    <p class="caption">Example: the MID-360 scan pattern sets where the beams point on the lidar prim, so it is scene setup, not after-capture data. Background: <a href="../temp_diagrams/sensor_class_levels.html">sensor_class_levels.html</a>.</p>
+  </section>
+</main>
+</body>
+</html>

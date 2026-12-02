@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensor Class Levels</title>
+<style>
+  :root { --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc; --accent: #1f5f8f; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d; --accent: #7db7e3; }
+  }
+  :root[data-theme="dark"] { --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d; --accent: #7db7e3; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 760px; margin: auto; padding: 24px 16px 40px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  li { margin: 4px 0; } a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<h1>How many class levels?</h1>
+<section>
+<p><strong>Decided 2026-11-21.</strong> The diagram now lives in
+<a href="../architecture/sensor_target_structure.html">sensor_target_structure.html</a>, section 4.</p>
+<p>Options weighed:</p>
+<ul>
+  <li><strong>Base → specific device</strong>: rejected. D435 and D455 would copy the same code, and every new camera would need new code.</li>
+  <li><strong>Base → type</strong>: kept. A new camera is new settings.</li>
+  <li><strong>Deep inheritance for behaviour</strong> (<code>D435Noisy</code>, <code>D455Noisy</code>…): rejected. Classes multiply as device × behaviour.</li>
+  <li><strong>Composition</strong> for after-capture behaviour (noise, dropout, delay), and a <strong>thin subclass</strong> only for one device's scene setup: adopted.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

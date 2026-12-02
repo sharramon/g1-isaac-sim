@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map Blocks Walk</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --wall: #1d2b36; --robot: #b5651d; --draw: #2f7d4f; --keep: #e9b949; --gone: #c0392b; --dense: #1f5f8f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --wall: #e2e9ee; --robot: #e9a25f; --draw: #6cc790; --keep: #e9c46a; --gone: #ef7f72; --dense: #7db7e3;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --wall: #e2e9ee; --robot: #e9a25f; --draw: #6cc790; --keep: #e9c46a; --gone: #ef7f72; --dense: #7db7e3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1100px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 14px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .row { grid-template-columns: 1fr; } }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  canvas { width: 100%; height: auto; display: block; border-radius: 8px; background: var(--bg); }
+  .stats { font: 13px ui-monospace, monospace; color: var(--ink); margin: 8px 0 0; white-space: pre; }
+  .cap { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+  .key span { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin: 0 4px 0 10px; }
+  .ctrl { margin: 10px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+  button { font: inherit; padding: 4px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+<h1>What the map holds as the robot walks</h1>
+<p class="sub">Top-down view of a 60 × 30 m warehouse, one 3.2 m block per square, walls only (the floor layer is left out to keep it readable). Left: our design. Right: one big grid centred on the robot.</p>
+<div class="ctrl"><button id="play">Pause</button><label>speed <input id="speed" type="range" min="1" max="8" value="3"></label>
+<span class="key"><span style="background:var(--draw)"></span>block drawn (&lt; 10 m)<span style="background:var(--keep)"></span>kept, not drawn (10–15 m)<span style="background:var(--gone);opacity:.5"></span>just deleted (&gt; 15 m)<span style="background:var(--dense);opacity:.35"></span>allocated, mostly air</span></div>
+<div class="row">
+<section>
+<h2>Blocks fixed to the world (our design)</h2>
+<canvas id="cA" width="600" height="330"></canvas>
+<div class="stats" id="sA"></div>
+</section>
+<section>
+<h2>One big grid centred on the robot (40 × 40 m)</h2>
+<canvas id="cB" width="600" height="330"></canvas>
+<div class="stats" id="sB"></div>
+</section>
+</div>
+
+<section style="margin-top:14px">
+<h2>So why not one big grid centred on the robot?</h2>
+<table>
+<tr><th></th><th>Blocks fixed to the world</th><th>Big grid centred on the robot</th></tr>
+<tr><td>Memory</td><td>only blocks with surfaces: grows with what's <i>there</i></td><td>the whole box, always, most of it air: grows with box size³ (40 m ≈ 51 MB, 100 m ≈ 320 MB at 10 cm)</td></tr>
+<tr><td>Walking</td><td>nothing moves; blocks are created ahead and deleted behind</td><td>the data must scroll with you (a "ring buffer" avoids copying, but the edge cells must still be cleared)</td></tr>
+<tr><td>Meshing / sending</td><td>blocks are already the unit to re-mesh and send</td><td>you'd cut it into blocks anyway</td></tr>
+<tr><td>Finer voxels</td><td>cost only where surfaces are</td><td>2 cm everywhere = 125× the memory</td></tr>
+</table>
+<p class="cap">Your instinct isn't wrong: a robot-centred rolling grid is a real design (2D costmaps for navigation work that way), and at 10 cm over 20 m it would only be ~13 MB. Blocks win once the area gets big or the voxels get fine, which is why voxblox and nvblox use them. The fine box (2 cm, 2 m) <i>is</i> a robot-centred grid: small enough that it doesn't matter.</p>
+</section>
+</main>
+<script>
+(() => {
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const W = 60, H = 30, B = 3.2;                       // warehouse metres, block size
+  const S = 600 / W;                                   // px per metre
+  const walls = [                                      // [x1, y1, x2, y2] metres
+    [0, 0, 60, 0], [60, 0, 60, 30], [60, 30, 0, 30], [0, 30, 0, 0],
+    [8, 6, 8, 24], [16, 6, 16, 24], [24, 6, 24, 24], [36, 6, 36, 24], [44, 6, 44, 24], [52, 6, 52, 24],
+  ];
+  const path = [[4, 3], [56, 3], [56, 27], [30, 27], [30, 3], [4, 3]];   // loop the robot walks
+  const SEE = 12, DRAW = 10, DROP = 15;               // lidar reach, draw, delete (m)
+  const BIG = 40, VOX = 0.1, BYTES = 8, ZV = 40;      // centred grid: 40 m box, 10 cm, 8 B, 4 m tall
+
+  // blocks that contain a wall (only these can ever exist)
+  const surf = new Set();
+  for (const [x1, y1, x2, y2] of walls) {
+    const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 0.5);
+    for (let i = 0; i <= n; i++) {
+      const x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n;
+      surf.add(`${Math.floor(Math.min(x, W - 0.01) / B)},${Math.floor(Math.min(y, H - 0.01) / B)}`);
+    }
+  }
+  const centre = (k) => { const [i, j] = k.split(",").map(Number); return [(i + 0.5) * B, (j + 0.5) * B]; };
+
+  const lens = []; let total = 0;
+  for (let i = 0; i < path.length - 1; i++) { const d = Math.hypot(path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1]); lens.push(d); total += d; }
+  const at = (s) => { s %= total; for (let i = 0; i < lens.length; i++) { if (s <= lens[i]) { const f = s / lens[i]; return [path[i][0] + (path[i + 1][0] - path[i][0]) * f, path[i][1] + (path[i + 1][1] - path[i][1]) * f]; } s -= lens[i]; } return path[0]; };
+
+  const grid = new Map();                              // key -> created time
+  const gone = new Map();                              // key -> time deleted (fades)
+  let s = 0, t = 0, playing = true, created = 0, deleted = 0, rebuilt = 0, lastCell = null, scrolls = 0;
+  const everSeen = new Set();
+  const cA = document.getElementById("cA").getContext("2d"), cB = document.getElementById("cB").getContext("2d");
+  document.getElementById("play").onclick = (e) => { playing = !playing; e.target.textContent = playing ? "Pause" : "Play"; };
+  const speed = document.getElementById("speed");
+
+  function base(c) {
+    c.clearRect(0, 0, 600, 330);
+    c.save(); c.translate(0, 15);
+    c.strokeStyle = css("--line"); c.lineWidth = 1;
+    for (let x = 0; x <= W; x += B) { c.beginPath(); c.moveTo(x * S, 0); c.lineTo(x * S, H * S); c.stroke(); }
+    for (let y = 0; y <= H; y += B) { c.beginPath(); c.moveTo(0, y * S); c.lineTo(W * S, y * S); c.stroke(); }
+    return c;
+  }
+  function wallsAndRobot(c, p) {
+    c.strokeStyle = css("--wall"); c.lineWidth = 2.5;
+    for (const [x1, y1, x2, y2] of walls) { c.beginPath(); c.moveTo(x1 * S, y1 * S); c.lineTo(x2 * S, y2 * S); c.stroke(); }
+    c.strokeStyle = css("--robot"); c.setLineDash([4, 4]); c.lineWidth = 1;
+    c.beginPath(); c.arc(p[0] * S, p[1] * S, SEE * S, 0, 7); c.stroke(); c.setLineDash([]);
+    c.fillStyle = css("--robot"); c.beginPath(); c.arc(p[0] * S, p[1] * S, 6, 0, 7); c.fill();
+    c.restore();
+  }
+  function cell(c, k, color, alpha) {
+    const [i, j] = k.split(",").map(Number);
+    c.globalAlpha = alpha; c.fillStyle = color; c.fillRect(i * B * S + 1, j * B * S + 1, B * S - 2, B * S - 2); c.globalAlpha = 1;
+  }
+
+  function step(dt) {
+    s += dt * 1.2 * Number(speed.value); t += dt;
+    const p = at(s);
+    for (const k of surf) {                           // lidar reaches a surface block → create it
+      const [cx, cy] = centre(k), d = Math.hypot(cx - p[0], cy - p[1]);
+      if (d < SEE && !grid.has(k)) { grid.set(k, t); created++; if (everSeen.has(k)) rebuilt++; everSeen.add(k); }
+    }
+    for (const k of [...grid.keys()]) {               // slow loop: delete far blocks
+      const [cx, cy] = centre(k);
+      if (Math.hypot(cx - p[0], cy - p[1]) > DROP) { grid.delete(k); gone.set(k, t); deleted++; }
+    }
+    const cellNow = `${Math.floor(p[0] / VOX)},${Math.floor(p[1] / VOX)}`;
+    if (cellNow !== lastCell) { if (lastCell) scrolls++; lastCell = cellNow; }
+    return p;
+  }
+
+  function draw(p) {
+    // A: world-fixed blocks
+    const a = base(cA);
+    for (const [k, tg] of gone) { const age = t - tg; if (age > 1.5) gone.delete(k); else cell(a, k, css("--gone"), 0.5 * (1 - age / 1.5)); }
+    for (const k of grid.keys()) { const [cx, cy] = centre(k); const d = Math.hypot(cx - p[0], cy - p[1]); cell(a, k, d < DRAW ? css("--draw") : css("--keep"), 0.75); }
+    wallsAndRobot(a, p);
+    const mbA = grid.size * 32 * 32 * 32 * BYTES / 1e6;
+    document.getElementById("sA").textContent =
+      `blocks in memory  ${String(grid.size).padStart(3)}   (~${mbA.toFixed(1)} MB at 256 KB each)\n` +
+      `created ${created}   deleted ${deleted}   rebuilt on return ${rebuilt}`;
+
+    // B: one big grid centred on the robot
+    const b = base(cB);
+    b.globalAlpha = 0.28; b.fillStyle = css("--dense");
+    b.fillRect((p[0] - BIG / 2) * S, (p[1] - BIG / 2) * S, BIG * S, BIG * S); b.globalAlpha = 1;
+    for (const k of surf) { const [cx, cy] = centre(k); if (Math.abs(cx - p[0]) < BIG / 2 && Math.abs(cy - p[1]) < BIG / 2 && Math.hypot(cx - p[0], cy - p[1]) < SEE + 6) cell(b, k, css("--draw"), 0.45); }
+    b.strokeStyle = css("--dense"); b.lineWidth = 2; b.strokeRect((p[0] - BIG / 2) * S, (p[1] - BIG / 2) * S, BIG * S, BIG * S);
+    wallsAndRobot(b, p);
+    const n = (BIG / VOX) ** 2 * ZV, mbB = n * BYTES / 1e6;
+    document.getElementById("sB").textContent =
+      `allocated  ${(n / 1e6).toFixed(1)} M voxels  = ${mbB.toFixed(0)} MB, always (mostly air)\n` +
+      `scrolled one voxel row ${scrolls} times (edge cells cleared each time)`;
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.05); last = now;
+    let p = at(s);
+    if (playing) p = step(dt);
+    draw(p);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

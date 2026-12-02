@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lidar Missing Rows</title>
+<style>
+:root{--bg:#fafaf8;--fg:#1d1d1f;--mut:#6b6b70;--bd:#c9c9cf;--hit:#2e8b47;--thin:#c08a2c;--miss:#c4551f;--geo:#8a8a92;--box:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--fg:#ececef;--mut:#a0a0a8;--bd:#44444c;--hit:#5fcf7d;--thin:#e0b25a;--miss:#f08a5a;--geo:#9a9aa3;--box:#222226}}
+:root[data-theme="dark"]{--bg:#17171a;--fg:#ececef;--mut:#a0a0a8;--bd:#44444c;--hit:#5fcf7d;--thin:#e0b25a;--miss:#f08a5a;--geo:#9a9aa3;--box:#222226}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif;margin:0;padding:16px}
+main{max-width:980px;margin:auto}h1{font-size:22px;margin:4px 0}h2{font-size:17px;margin:22px 0 6px}
+p.cap{color:var(--mut);margin:4px 0 12px}svg{width:100%;height:auto;display:block}
+svg text{fill:var(--fg);font:13px system-ui,sans-serif}svg .s{font-size:11.5px;fill:var(--mut)}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--bd);padding:5px 8px;text-align:left}th{color:var(--mut)}
+code{font-size:13px}
+</style>
+</head>
+<body><main>
+<h1>Why only 12 of 50 lidar rows hit</h1>
+<p><b>Update:</b> Unitree's drawing (<code>docs/images/g1_lidar.png</code>) shows the G1's MID-360 <b>upside down</b>: its fan runs from 7° above level to 52° below, tilted 2.3°. Our sim mounts it upright (<code>local_pose: null</code>), so most of its beams point at the ceiling instead of the floor. Fix the mount first; the missing upper rows below then mostly stop mattering.</p>
+<p><b>Resolved 2026-11-27:</b> with the mount flipped in <code>config/g1_sensors.json</code>, 49 of 50 rows hit live, and the nearest point is 0.46 m instead of 5.2 m. The few sparse rows are the beams aimed just above level, at far walls. Below is the original investigation.</p>
+<p class="cap">Side view, to scale: 1 m = 20 px across, 30 px up. The lidar is 1.3 m above the floor and the ceiling is at 9 m. Every beam above about 4° should hit a wall, a rack or the ceiling within the 40 m range, but almost none come back.</p>
+
+<svg viewBox="0 0 900 330" role="img" aria-label="Side view of lidar beams in the warehouse">
+<!-- floor y=300 (z=0), z scale 30px/m, x scale 20px/m, lidar at x=60, z=1.3 -->
+<line x1="40" y1="300" x2="880" y2="300" stroke="var(--geo)" stroke-width="2"/>
+<text x="44" y="318" class="s">floor</text>
+<line x1="40" y1="30" x2="880" y2="30" stroke="var(--geo)" stroke-width="3"/>
+<text x="44" y="24" class="s">ceiling 9.0 m (SM_CeilingA ×72, lamps, beams at 8.8 m)</text>
+<rect x="460" y="120" width="14" height="180" fill="var(--geo)" opacity=".5"/>
+<text x="478" y="132" class="s">racks to 6 m, walls to 9 m</text>
+<circle cx="60" cy="261" r="6" fill="var(--fg)"/>
+<text x="20" y="252" class="s">lidar 1.3 m</text>
+<!-- row 0 -7deg: reaches floor at 10.6 m -> x=60+212=272, y=300 -->
+<line x1="60" y1="261" x2="272" y2="300" stroke="var(--hit)" stroke-width="2.5"/>
+<!-- row 8 +2.6deg to 20 m: z=1.3+0.91=2.21 -> y=233.7; x=460 -->
+<line x1="60" y1="261" x2="460" y2="234" stroke="var(--hit)" stroke-width="2.5"/>
+<text x="290" y="290" class="s" style="fill:var(--hit)">rows 0–8 (−7° to +2.6°): ~30k hits each</text>
+<!-- row 11 6.2deg to 20m: z=1.3+2.17=3.47 -> y=196 -->
+<line x1="60" y1="261" x2="460" y2="196" stroke="var(--thin)" stroke-width="1.5"/>
+<text x="300" y="196" class="s" style="fill:var(--thin)">rows 9–11: ~3k (10× fewer)</text>
+<!-- row 25 ~23deg: to ceiling 7.7 m up -> horizontal 18.1 m -> x=422, y=30 -->
+<line x1="60" y1="261" x2="422" y2="30" stroke="var(--miss)" stroke-width="1.5" stroke-dasharray="6 5"/>
+<!-- row 49 52deg: horizontal 6.0 m -> x=180 -->
+<line x1="60" y1="261" x2="180" y2="30" stroke="var(--miss)" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="196" y="80" class="s" style="fill:var(--miss)">rows 12–49 (up to 52°): no hits at all,</text>
+<text x="196" y="96" class="s" style="fill:var(--miss)">but the ceiling is only 10–40 m away</text>
+</svg>
+
+<h2>What the recorded bag shows</h2>
+<p class="cap">From 250 slices of <code>experiments/odom/bags/line1</code> (296k points).</p>
+<div class="tbl"><table>
+<tr><th>Fact</th><th>Value</th><th>Suggests</th></tr>
+<tr><td>Highest point</td><td>3.5 m above the lidar (about 4.8 m above the floor)</td><td>nothing above about 5 m returns, though walls and racks go higher</td></tr>
+<tr><td>Rows 0–8 → 9</td><td>28k → 3.6k hits</td><td>a sharp cut, not a slow fade</td></tr>
+<tr><td>Closest point</td><td>5.2 m</td><td>odd: nothing nearer, though racks and boxes are close</td></tr>
+<tr><td>Config</td><td>50 emitters, −7° to 52°, range 0.1–40 m</td><td>all 50 beams are asked for</td></tr>
+</table></div>
+
+<h2>Two explanations, one test</h2>
+<div class="tbl"><table>
+<tr><th>If…</th><th>then tilting the lidar up 20° would…</th></tr>
+<tr><td>the upper beams don't return (a sensor or render setting)</td><td>still give hits only in rows 0–11</td></tr>
+<tr><td>the upper geometry isn't seen (ceiling or upper walls missing for RTX)</td><td>move the hits to higher rows, and still nothing above about 5 m</td></tr>
+</table></div>
+</main></body>
+</html>

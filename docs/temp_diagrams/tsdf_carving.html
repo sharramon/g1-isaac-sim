@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSDF Carving</title>
+<style>
+:root{--bg:#fafaf8;--fg:#1d1d1f;--mut:#6b6b70;--bd:#c9c9cf;--pos:#4a72c4;--neg:#c4551f;--sur:#2e8b47;--ray:#8a8a92}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--fg:#ececef;--mut:#a0a0a8;--bd:#44444c;--pos:#7fa3ec;--neg:#f08a5a;--sur:#5fcf7d;--ray:#9a9aa3}}
+:root[data-theme="dark"]{--bg:#17171a;--fg:#ececef;--mut:#a0a0a8;--bd:#44444c;--pos:#7fa3ec;--neg:#f08a5a;--sur:#5fcf7d;--ray:#9a9aa3}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif;margin:0;padding:16px}
+main{max-width:900px;margin:auto}h1{font-size:22px;margin:4px 0}h2{font-size:17px;margin:22px 0 6px}
+p.cap{color:var(--mut);margin:4px 0 12px}svg{width:100%;height:auto;display:block}
+svg text{fill:var(--fg);font:13px system-ui,sans-serif}svg .s{font-size:11.5px;fill:var(--mut)}
+code{font-size:13px}
+</style>
+</head>
+<body><main>
+<h1>How carving works (projective TSDF)</h1>
+<p class="cap">nvblox doesn't trace each ray. For every voxel near the sensor it asks: "which pixel of this scan do I fall in, and how far away did that pixel see something?" Then it compares.</p>
+
+<h2>One voxel, one scan</h2>
+<svg viewBox="0 0 860 170" role="img" aria-label="Voxel compared with the measured depth along its ray">
+<circle cx="40" cy="80" r="8" fill="var(--fg)"/><text x="18" y="110" class="s">lidar</text>
+<line x1="48" y1="80" x2="760" y2="80" stroke="var(--ray)" stroke-width="2" stroke-dasharray="5 4"/>
+<rect x="760" y="30" width="14" height="100" fill="var(--sur)"/><text x="700" y="22" class="s">measured hit (depth d)</text>
+<rect x="420" y="66" width="28" height="28" fill="none" stroke="var(--pos)" stroke-width="2"/>
+<text x="400" y="58" class="s">voxel at distance v</text>
+<text x="300" y="130">signed distance = d − v</text>
+<text x="300" y="150" class="s">positive: voxel is in front of the hit, so it's empty space · clipped at +20 cm (truncation, 4 voxels)</text>
+</svg>
+
+<h2>Something leaves: three scans</h2>
+<svg viewBox="0 0 860 250" role="img" aria-label="Voxel value moving from zero to positive over scans">
+<text x="20" y="30">scan</text><text x="120" y="30">this scan says</text><text x="400" y="30">stored value (weighted average)</text><text x="700" y="30">mesh here?</text>
+<text x="20" y="70">before</text><text x="120" y="70" class="s">person here: d ≈ v</text><text x="400" y="70">≈ 0 cm, weight 5 (the cap)</text><text x="700" y="70" style="fill:var(--sur)">yes, surface</text>
+<text x="20" y="110">1</text><text x="120" y="110" class="s">ray hits the wall behind: +20 cm</text><text x="400" y="110">(0×5 + 20×1) / 6 ≈ +3 cm</text><text x="700" y="110" style="fill:var(--pos)">no: sign is +</text>
+<text x="20" y="150">2</text><text x="120" y="150" class="s">+20 cm</text><text x="400" y="150">≈ +6 cm</text><text x="700" y="150" style="fill:var(--pos)">no</text>
+<text x="20" y="190">3+</text><text x="120" y="190" class="s">+20 cm</text><text x="400" y="190">→ +20 cm (fully free)</text><text x="700" y="190" style="fill:var(--pos)">no</text>
+<text x="20" y="230" class="s">Weights simplified to 1 per scan; nvblox weighs near hits more (kInverseSquareWeight). The cap (max_weight 5) is why old surfaces don't become permanent.</text>
+</svg>
+
+<h2>When carving can't happen</h2>
+<p class="cap">No pixel for the voxel (pillar shadow, body blind spot, out of range) · the pixel has no return (open space) · far floor between beam rings, where the voxel borrows a neighbouring ring's farther depth and is wrongly voted free (the far-floor erosion).</p>
+</main></body>
+</html>

@@ -1,0 +1,1546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isaac Sim Cheat Sheet</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc; --accent: #1f5f8f;
+    --a: #dcebf7; --a-edge: #1f5f8f; --b: #e5f3ea; --b-edge: #2f7d4f; --c: #fbeedd; --c-edge: #b5651d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d; --accent: #7db7e3;
+      --a: #1c2d3b; --a-edge: #7db7e3; --b: #1d3327; --b-edge: #6cc790; --c: #3a2a1b; --c-edge: #e9a25f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d; --accent: #7db7e3;
+    --a: #1c2d3b; --a-edge: #7db7e3; --b: #1d3327; --b-edge: #6cc790; --c: #3a2a1b; --c-edge: #e9a25f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 980px; margin: auto; padding: 28px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 20px; margin: 0 0 4px; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 22px 0 8px; }
+  .sub, .caption, .empty { color: var(--muted); } .sub { margin: 0 0 16px; } .caption { font-size: 14px; margin: 10px 0 0; }
+  .empty { font-size: 14px; font-style: italic; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
+  .tabs button { font: 600 14px system-ui, sans-serif; color: var(--muted); background: none; border: 1px solid transparent; border-bottom: none; border-radius: 8px 8px 0 0; padding: 8px 12px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { color: var(--ink); background: var(--card); border-color: var(--line); margin-bottom: -1px; }
+  .tabs button .n { display: inline-block; min-width: 18px; margin-right: 2px; color: var(--accent); }
+  .panel { background: var(--card); border: 1px solid var(--line); border-top: none; border-radius: 0 0 12px 12px; padding: 20px; }
+  .js .panel[hidden] { display: none; }
+  .tabs { align-items: flex-end; }
+  .tabgroup { display: flex; flex-direction: column; }
+  .tabgroup + .tabgroup { border-left: 1px solid var(--line); padding-left: 6px; margin-left: 2px; }
+  .glabel { font: 700 10.5px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 12px 2px; }
+  .gbtns { display: flex; flex-wrap: wrap; gap: 4px; }
+  .panel h4 { font-size: 14px; margin: 16px 0 4px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  details { margin: 8px 0; }
+  details > summary { cursor: pointer; font-weight: 600; font-size: 14.5px; color: var(--accent); padding: 4px 0; }
+  .minitabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+  .minitabs button { font: 600 13px system-ui, sans-serif; color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .minitabs button[aria-selected="true"] { color: var(--card); background: var(--accent); border-color: var(--accent); }
+  .js .minipanel[hidden] { display: none; }
+  .lead { margin: 0; color: var(--muted); }
+  svg { width: 100%; height: auto; display: block; margin-top: 6px; }
+  svg text { fill: var(--ink); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .b { font-weight: 600; }
+  .ra { fill: var(--a); stroke: var(--a-edge); stroke-width: 1.5; }
+  .rb { fill: var(--b); stroke: var(--b-edge); stroke-width: 1.5; }
+  .rc { fill: var(--c); stroke: var(--c-edge); stroke-width: 1.5; }
+  .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#h); }
+  dl { margin: 0; display: grid; grid-template-columns: fit-content(13em) 1fr; gap: 6px 16px; }
+  dt { font-weight: 600; } dd { margin: 0; }
+  @media (max-width: 600px) { dl { grid-template-columns: 1fr; } dd { margin-bottom: 8px; } }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: 13px ui-monospace, monospace; }
+  .qs { padding-left: 22px; }
+  .qs li { margin: 0 0 14px; }
+  .qs pre { margin-top: 6px; }
+  pre { overflow: auto; padding: 12px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font: 13px/1.55 ui-monospace, monospace; margin: 0; }
+  ul, ol { margin: 0; padding-left: 22px; } li { margin: 4px 0; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Isaac Sim and robot communication cheat sheet</h1>
+  <p class="sub">Five groups: setup, Isaac Sim itself, its sensors, how robot programs talk to each other, and mapping. Learn it in tab order: each tab builds on the one before. Updated only when asked. Paths refer to <code>Scripts/</code> in this workspace.</p>
+
+  <div class="tabs" role="tablist">
+    <div class="tabgroup">
+      <span class="glabel">Setup</span>
+      <div class="gbtns">
+        <button role="tab" data-tab="start">Start here</button>
+        <button role="tab" data-tab="docker">Docker</button>
+        <button role="tab" data-tab="run">Launch and open</button>
+      </div>
+    </div>
+    <div class="tabgroup">
+      <span class="glabel">Isaac Sim</span>
+      <div class="gbtns">
+        <button role="tab" data-tab="usd">The scene (USD)</button>
+        <button role="tab" data-tab="app">The app and time</button>
+        <button role="tab" data-tab="physics">Physics and robots</button>
+      </div>
+    </div>
+    <div class="tabgroup">
+      <span class="glabel">Sensors</span>
+      <div class="gbtns">
+        <button role="tab" data-tab="sensors">Overview</button>
+        <button role="tab" data-tab="cam_rgb">RGB camera</button>
+        <button role="tab" data-tab="cam_depth">Depth camera</button>
+        <button role="tab" data-tab="lidar">Lidar</button>
+      </div>
+    </div>
+    <div class="tabgroup">
+      <span class="glabel">Robot communication</span>
+      <div class="gbtns">
+        <button role="tab" data-tab="rosbasics">ROS 2 basics</button>
+        <button role="tab" data-tab="dds">DDS</button>
+        <button role="tab" data-tab="webrtc">WebRTC</button>
+      </div>
+    </div>
+    <div class="tabgroup">
+      <span class="glabel">Mapping</span>
+      <div class="gbtns">
+        <button role="tab" data-tab="maps">Maps from sensors</button>
+        <button role="tab" data-tab="octomap">OctoMap</button>
+        <button role="tab" data-tab="nvblox">nvblox</button>
+      </div>
+    </div>
+    <div class="tabgroup">
+      <span class="glabel">&nbsp;</span>
+      <div class="gbtns">
+        <button role="tab" data-tab="index">Module index</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 0 START ===== -->
+  <section class="panel" id="start" role="tabpanel">
+    <h2>Start here</h2>
+    <p class="lead">Isaac Sim is a robot simulator. Everything in it is built on one way of writing down a scene, called USD.</p>
+    <svg viewBox="0 0 900 232" role="img" aria-label="Groups as layers: setup at the bottom, Isaac Sim in the middle (scene, app, physics, sensors and sending them out), robot communication on top">
+      <rect x="5" y="8" width="890" height="32" rx="6" class="ra"/><text x="450" y="29" text-anchor="middle" class="b">8–10 · Robot communication: ROS 2, DDS, WebRTC: how data travels between programs and machines</text>
+      <rect x="5" y="48" width="890" height="134" rx="10" style="fill:none; stroke: var(--muted); stroke-dasharray: 6 4"/>
+      <text x="15" y="63" style="font: 700 10.5px system-ui, sans-serif; letter-spacing: .06em; fill: var(--muted)">ISAAC SIM</text>
+      <rect x="15" y="70" width="300" height="32" rx="6" class="rc"/><text x="165" y="91" text-anchor="middle" class="b">Physics and robots: what moves</text>
+      <rect x="325" y="70" width="560" height="32" rx="6" class="rc"/><text x="605" y="91" text-anchor="middle" class="b">Sensors: what it sees, and sending it out over ROS 2</text>
+      <rect x="15" y="106" width="870" height="32" rx="6" class="rb"/><text x="450" y="127" text-anchor="middle" class="b">The app and time: what runs, and when</text>
+      <rect x="15" y="142" width="870" height="32" rx="6" class="ra"/><text x="450" y="163" text-anchor="middle" class="b">The scene (USD): what exists</text>
+      <rect x="5" y="192" width="890" height="32" rx="6" class="rb"/><text x="450" y="213" text-anchor="middle" class="b">Setup: Docker and launch: where it runs, and how it starts</text>
+    </svg>
+    <p class="caption">Read bottom to top. Each layer uses the ones below it. The Sensors group is the hand-off: the sim sends data out, and the top group is what happens to it next.</p>
+    <h3>Every topic tab has the same three parts</h3>
+    <ul>
+      <li><b>Ideas:</b> what the thing is, in plain words.</li>
+      <li><b>Calls:</b> the code you'll actually type.</li>
+      <li><b>In this project:</b> where to see it used.</li>
+    </ul>
+  </section>
+
+  <!-- ===== DOCKER ===== -->
+  <section class="panel" id="docker" role="tabpanel">
+    <h2>Docker</h2>
+    <p class="lead">Where Isaac Sim runs and where your files live. This part isn't Isaac Sim itself.</p>
+    <svg viewBox="0 0 900 345" role="img" aria-label="A compose file (order form) is handed to Docker (factory); Docker casts a container (box) from the image (mould); the sim runs in the container, which reaches your Isaac_test folder (house) through a two-way mount (window)">
+      <defs><marker id="hd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+      <rect x="5" y="5" width="890" height="335" rx="10" style="fill: none; stroke: var(--line); stroke-width: 1.5"/>
+      <text x="20" y="27" class="b">Your PC</text>
+
+      <path d="M15,45 H180 L205,70 V180 H15 Z" class="rc"/><path d="M180,45 V70 H205" class="rc"/>
+      <text x="27" y="66" class="b">Compose file</text>
+      <text x="27" y="81" class="small" style="fill: var(--accent); font-style: italic; font-weight: 600">(order form)</text>
+      <text x="42" y="101" class="small" style="font-family: ui-monospace, monospace">image: unitree-sim</text>
+      <text x="42" y="116" class="small" style="font-family: ui-monospace, monospace">gpus: all</text>
+      <text x="42" y="131" class="small" style="font-family: ui-monospace, monospace">volumes: Isaac_test</text>
+      <text x="42" y="146" class="small" style="font-family: ui-monospace, monospace">command: a program</text>
+      <text x="27" y="168" class="small">compose_start_unitree.yaml</text>
+      <path d="M205,112 L243,112" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hd)"/>
+      <text x="224" y="98" text-anchor="middle" class="small">Docker</text><text x="224" y="128" text-anchor="middle" class="small">reads it</text>
+
+      <path d="M15,235 L110,198 L205,235 V330 H15 Z" class="ra"/>
+      <text x="110" y="254" text-anchor="middle" class="b">Isaac_test folder</text>
+      <text x="110" y="269" text-anchor="middle" class="small" style="fill: var(--accent); font-style: italic; font-weight: 600">(your house)</text>
+      <text x="100" y="287" text-anchor="middle" class="small">~/g1-isaac-sim</text>
+      <text x="100" y="305" text-anchor="middle" class="small">your work lives here:</text>
+      <text x="100" y="319" text-anchor="middle" class="small">scripts, scenes, docs</text>
+      <rect x="191" y="288" width="14" height="26" class="ra"/>
+
+      <rect x="245" y="38" width="640" height="292" rx="10" style="fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 6 4"/>
+      <path d="M265,38 V24 H300 V38 M320,38 V28 H345 V38" style="fill: none; stroke: var(--muted); stroke-width: 1.3"/>
+      <text x="360" y="62" class="b">Docker</text><text x="415" y="62" class="small" style="fill: var(--accent); font-style: italic; font-weight: 600">(factory)</text>
+      <text x="360" y="78" class="small">the program that makes and runs the boxes</text>
+
+      <rect x="265" y="100" width="170" height="160" rx="8" class="rb"/>
+      <text x="350" y="120" text-anchor="middle" class="b">Image</text>
+      <text x="350" y="134" text-anchor="middle" class="small" style="fill: var(--accent); font-style: italic; font-weight: 600">(mould)</text>
+      <rect x="285" y="144" width="130" height="76" rx="4" style="fill: var(--card); stroke: var(--b-edge); stroke-dasharray: 4 3"/>
+      <text x="350" y="166" text-anchor="middle" class="small">Ubuntu, Isaac Sim,</text>
+      <text x="350" y="182" text-anchor="middle" class="small">its Python</text>
+      <text x="350" y="204" text-anchor="middle" class="small">frozen, unchanged</text>
+      <text x="350" y="248" text-anchor="middle" class="b">like a class</text>
+      <path d="M435,180 L488,180" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hd)"/>
+      <text x="461" y="171" text-anchor="middle" class="small">cast</text>
+
+      <rect x="490" y="92" width="380" height="200" rx="8" class="rc"/>
+      <text x="505" y="114" class="b">Container</text><text x="575" y="114" class="small" style="fill: var(--accent); font-style: italic; font-weight: 600">(box)</text>
+      <text x="505" y="130" class="small">like an instance · <tspan class="b" style="font-size:11px">your sim runs here</tspan></text>
+      <text x="505" y="144" class="small"><tspan style="font-family: ui-monospace, monospace">--rm</tspan>: deleted on exit, with its changes</text>
+      <rect x="505" y="154" width="350" height="56" rx="6" class="rb"/>
+      <text x="517" y="176" class="b">Conda env unitree_sim_env</text>
+      <text x="517" y="196" class="small">Python libraries; Isaac Sim runs here, on your GPU</text>
+      <rect x="505" y="218" width="350" height="64" rx="6" class="ra" style="stroke-dasharray: 5 3"/>
+      <text x="517" y="238" class="b">/workspace/Isaac_test</text>
+      <text x="517" y="256" class="small">inside name for your folder; Isaac Sim code uses it</text>
+      <text x="517" y="272" class="small">read and save here = read and save on your PC</text>
+
+      <path d="M503,268 H470 V301 H209" style="stroke: var(--muted); stroke-dasharray: 4 3" stroke-width="1.5" fill="none" marker-end="url(#hd)" marker-start="url(#hd)"/>
+      <text x="340" y="293" text-anchor="middle" class="b" style="font-size:12px">Mount <tspan class="small" style="fill: var(--accent); font-style: italic; font-weight: 600">(window)</tspan></text>
+      <text x="340" y="318" text-anchor="middle" class="small">same files, two names, both ways</text>
+    
+      <circle cx="32" cy="97" r="7" style="fill: var(--accent)"/><text x="32" y="101" text-anchor="middle" style="fill: var(--card); font: 700 10px system-ui, sans-serif">1</text>
+      <circle cx="32" cy="127" r="7" style="fill: var(--accent)"/><text x="32" y="131" text-anchor="middle" style="fill: var(--card); font: 700 10px system-ui, sans-serif">2</text>
+      <circle cx="32" cy="142" r="7" style="fill: var(--accent)"/><text x="32" y="146" text-anchor="middle" style="fill: var(--card); font: 700 10px system-ui, sans-serif">3</text>
+      <circle cx="283" cy="116" r="7" style="fill: var(--accent)"/><text x="283" y="120" text-anchor="middle" style="fill: var(--card); font: 700 10px system-ui, sans-serif">1</text>
+      <circle cx="279" cy="289" r="7" style="fill: var(--accent)"/><text x="279" y="293" text-anchor="middle" style="fill: var(--card); font: 700 10px system-ui, sans-serif">2</text>
+      <circle cx="853" cy="110" r="7" style="fill: var(--accent)"/><text x="853" y="114" text-anchor="middle" style="fill: var(--card); font: 700 10px system-ui, sans-serif">3</text><text x="842" y="114" text-anchor="end" class="small">runs the command</text>
+    </svg>
+    <p class="caption">Real term first; the factory picture in brackets. Numbers show what each line of the Compose file sets.</p>
+    <h3>Ideas</h3>
+    <dl>
+      <dt>Docker</dt><dd>The program on your PC that makes and runs the sealed boxes (containers). Isaac Sim is on your disk, but only a box can see it.</dd>
+      <dt>Image</dt><dd>What's in the box, frozen: Ubuntu, Isaac Sim and its Python, all installed. It never changes while you use it. Like a class.</dd>
+      <dt>Container</dt><dd>The box itself: one you are actually running, made from the image. Like an instance. When it's deleted, anything you changed inside is lost, except in your shared folder.</dd>
+      <dt>Mount (shared folder)</dt><dd>Your Isaac_test folder is shared into the box. Files saved there are really on your PC, so they survive.</dd>
+      <dt>Container path (two names, one folder)</dt><dd>Inside the box it's <code>/workspace/Isaac_test</code>; on your PC it's <code>~/g1-isaac-sim</code>. Code running in Isaac Sim uses the inside name.</dd>
+      <dt>Compose file</dt><dd>A YAML file (plain-text settings) with the recipe for starting the box: which image, which folders to share, which program to run. Ours: <code>compose_start_unitree.yaml</code>.</dd>
+      <dt>Conda env</dt><dd>The set of Python libraries Isaac Sim needs, kept together inside the box as <code>unitree_sim_env</code>.</dd>
+    </dl>
+    <h3>Calls</h3>
+<pre><code># Launch Isaac Sim (host terminal, from ~/g1-isaac-sim)
+docker compose -f compose_start_unitree.yaml run --rm isaacsim \   # new container, deleted on exit
+  conda run --no-capture-output -n unitree_sim_env python \        # the right Python inside
+  /workspace/Isaac_test/launch_gui_only.py --enable_cameras          # the command it runs
+
+docker images        # list images
+docker ps -a         # list containers, running and stopped
+docker compose -f compose_rviz.yaml up -d    # start RViz in its own container</code></pre>
+    <h3>In this project</h3>
+    <ul>
+      <li><code>compose_start_unitree.yaml</code>: Isaac Sim container, mounts (this repo read-write, Unitree <code>assets/</code> read-only), default command.</li>
+      <li><code>compose_rviz.yaml</code>: RViz container.</li>
+      <li><code>launch_unitree_sim.sh</code>: shortcuts for <code>compose up / stop / logs</code> with the default command.</li>
+      <li><code>docs/docker.md</code>: details and history.</li>
+    </ul>
+  </section>
+
+  <!-- ===== RUN ===== -->
+  <section class="panel" id="run" role="tabpanel">
+    <h2>Launch and open</h2>
+    <p class="lead">Start Isaac Sim from a script, open and save scene files, run your code. What's inside a scene is the next tab.</p>
+    <svg viewBox="0 0 900 110" role="img" aria-label="Start order: start the app, open a scene, run your scripts, press Play">
+      <defs><marker id="hr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+      <rect x="5" y="10" width="200" height="66" rx="8" class="ra"/><text x="105" y="36" text-anchor="middle" class="b">Start the app</text><text x="105" y="56" text-anchor="middle" class="small">a launcher script</text>
+      <rect x="235" y="10" width="200" height="66" rx="8" class="rb"/><text x="335" y="36" text-anchor="middle" class="b">Open a scene</text><text x="335" y="56" text-anchor="middle" class="small">becomes the stage</text>
+      <rect x="465" y="10" width="200" height="66" rx="8" class="rc"/><text x="565" y="36" text-anchor="middle" class="b">Run your scripts</text><text x="565" y="56" text-anchor="middle" class="small">add sensors, controllers</text>
+      <rect x="695" y="10" width="200" height="66" rx="8" class="rc"/><text x="795" y="36" text-anchor="middle" class="b">Press Play</text><text x="795" y="56" text-anchor="middle" class="small">physics and sensors run</text>
+      <path d="M205,43 L233,43" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hr)"/>
+      <path d="M435,43 L463,43" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hr)"/>
+      <path d="M665,43 L693,43" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hr)"/>
+      <text x="5" y="100" class="small">Rule: open the scene first, then run anything that controls it.</text>
+    </svg>
+    <p class="caption">Background: <a href="architecture/sim_launch_flow.html">sim_launch_flow.html</a>.</p>
+    <h3>Ideas</h3>
+    <dl>
+      <dt>Launcher</dt><dd>A Python script that starts Isaac Sim instead of the desktop icon, then keeps it running until you close the window. Starting it is always the first thing the script does; only after that can it load anything else.</dd>
+      <dt>AppLauncher (Isaac Lab's starter)</dt><dd>Comes from Isaac Lab, the robot layer on top of Isaac Sim. It reads the options you type after the launcher's name (<code>--enable_cameras</code> and so on) and starts Isaac Sim with them. It gives you the common options for free, so a launcher only adds its own.</dd>
+      <dt>Open</dt><dd>Swaps the whole scene for a file. What was there is gone, including the sensors your scripts added, so run the scripts again.</dd>
+      <dt>Script Editor</dt><dd>A window in Isaac Sim (<b>Window → Script Editor</b>) where you paste Python and press Run. It works on the scene that is open right now.</dd>
+    </dl>
+    <h3>Calls</h3>
+<pre><code># Launch options: typed after the launcher script's name (add --help to list them all)
+--enable_cameras    # needed for cameras and the D435; without it they make no pictures
+--headless          # no window: for tests, or a PC with no screen
+--device cuda:0     # which GPU runs physics (cpu also works)
+--livestream 2      # watch the sim from another computer
+
+# Add your own option in the launcher, above AppLauncher.add_app_launcher_args(parser)
+parser.add_argument("--scene", default=None, help="USD file to open at start")   # example
+AppLauncher.add_app_launcher_args(parser)   # adds the standard options above
+args = parser.parse_args()                  # reads them; options added after this are unknown
+
+# Open a scene: File → Open, or in the Script Editor
+import omni.usd
+omni.usd.get_context().open_stage("/path/to/scene.usd")
+
+# Save: File → Save / Save As
+
+# Run a saved script: Script Editor → File → Open → Run, or
+exec(open("/path/to/my_script.py").read())</code></pre>
+    <h3>In this project</h3>
+    <ul>
+      <li><code>launch_gui_only.py</code>: our launcher. It starts the app and opens nothing else.</li>
+      <li><code>docker/launch_with_usd_path_fix.py</code>: the old default: USD fix, then <code>sim_main.py</code>.</li>
+      <li><code>Scenes/</code>: your scenes. <code>docs/WAREHOUSE_USD_IMPORT.md</code>: opening and referencing problems seen before.</li>
+      <li><code>Scripts/Utils/start_robot.py</code>, <code>docs/G1_SENSORS.md</code> ("Run in the existing GUI"): the two start scripts.</li>
+    </ul>
+  </section>
+
+  <!-- ===== 1 USD ===== -->
+  <section class="panel" id="usd" role="tabpanel">
+    <h2>The scene (USD)</h2>
+    <p class="lead">Everything in the scene (robot, walls, sensors) is written down in one format, USD. Its Python module is <code>pxr</code>.</p>
+    <h3>Ideas</h3>
+    <dl>
+      <dt>Stage</dt><dd>The scene that is open right now: everything in it, held in memory.</dd>
+      <dt>Prim</dt><dd>One thing in the scene: a camera, a wall, one part of the robot. Each has an address like a folder path, e.g. <code>/World/G1_Robot/d435_link</code>.</dd>
+      <dt>Attribute</dt><dd>One setting on a thing, like a camera's focal length.</dd>
+      <dt>Schema / API</dt><dd>A label saying what kind of thing it is, which decides the settings it has. A camera gets a focal length; a lidar gets a range.</dd>
+      <dt>Reference</dt><dd>Puts another file into your scene as one object, like a table or a robot. It's a link: change the table file and every scene using it changes too.</dd>
+      <dt>Layer</dt><dd>A scene can be built from several files stacked like see-through sheets. Where two sheets set the same value, the top one wins.</dd>
+      <dt>Session layer</dt><dd>A scratch sheet on top that is never saved. Sensors go there, so the robot's own file stays untouched.</dd>
+    </dl>
+    <h3>Calls</h3>
+<pre><code>from pxr import Usd, UsdGeom, Sdf, Gf
+
+prim = stage.GetPrimAtPath("/World/G1_Robot")       # find a prim
+lidar = stage.DefinePrim(path, "OmniLidar")         # create a prim of a type
+lidar.ApplyAPI("OmniSensorGenericLidarCoreAPI")     # add a schema
+lidar.GetAttribute("omni:sensor:Core:nearRangeM").Set(0.1)   # set a value
+
+# Add an object from another file: drag a .usd from the Content browser into the viewport, or
+table = stage.DefinePrim("/World/Table", "Xform")    # an empty prim to hold it
+table.GetReferences().AddReference("/path/to/table.usd")   # link the file in
+
+session = stage.GetSessionLayer()                   # the unsaved top layer
+with Usd.EditContext(stage, layer):                 # send edits into a chosen layer
+    ...</code></pre>
+    <h3>In this project</h3>
+    <ul>
+      <li><code>Sensors/sensor_usd.py</code>: session-layer setup, camera prims, poses.</li>
+      <li><code>Sensors/rotary_lidar_sensor.py</code>: <code>DefinePrim</code>, <code>ApplyAPI</code>, setting attributes.</li>
+    </ul>
+  </section>
+
+  <!-- ===== 2 APP ===== -->
+  <section class="panel" id="app" role="tabpanel">
+    <h2>The app and time</h2>
+    <p class="lead">Isaac Sim is an app that redraws many times a second. You can switch on add-ons and hook your code into each redraw.</p>
+    <h3>Ideas</h3>
+    <dl>
+      <dt>Stage context</dt><dd>How your code gets hold of the open scene, and hears when a scene opens or closes.</dd>
+      <dt>Extension</dt><dd>An add-on you switch on when you need it, like lidar support or ROS 2.</dd>
+      <dt>Update loop</dt><dd>The app redraws many times a second. You can ask it to call your function each time.</dd>
+      <dt>Timeline</dt><dd>The Play, Pause and Stop buttons. Physics and sensors only move while it's playing.</dd>
+      <dt>carb</dt><dd>Where log messages come from: the info, warning and error lines in the console.</dd>
+    </dl>
+    <h3>Calls</h3>
+<pre><code>import omni.usd
+stage = omni.usd.get_context().get_stage()          # the open stage
+
+from isaacsim.core.utils.extensions import enable_extension
+enable_extension("isaacsim.sensors.rtx")            # switch a feature on
+
+import omni.kit.app
+sub = omni.kit.app.get_app().get_update_event_stream().create_subscription_to_pop(
+    on_update, name="my_update")                     # call on_update every frame; keep sub alive
+def on_update(event): dt = event.payload["dt"]       # wall seconds since last frame
+
+import omni.physx
+phys = omni.physx.get_physx_interface().subscribe_physics_step_events(
+    on_step)                                         # call on_step(dt) per physics step; only while playing
+
+# Play / Pause / Stop: there is no scene.stop(); the one timeline owns these
+import omni.timeline
+timeline = omni.timeline.get_timeline_interface()   # same buttons as the toolbar
+timeline.play()                                      # ▶ start simulating
+timeline.pause()                                     # ❚❚ freeze; play() resumes from here
+timeline.stop()                                      # ■ stop and reset to the start state
+timeline.is_playing(); timeline.is_stopped()         # check the state
+
+# Only if a script created one (Isaac Lab apps, standalone scripts):
+from isaacsim.core.api import SimulationContext
+SimulationContext.instance().stop()                  # wraps the same timeline
+
+import carb
+carb.log_info("..."); carb.log_warn("..."); carb.log_error("...")</code></pre>
+    <h3>Which hook? (Unity equivalents)</h3>
+    <table>
+      <tr><th>Hook</th><th>Unity</th><th>Runs</th><th>Use for</th></tr>
+      <tr><td>Update event stream</td><td><code>Update()</code></td><td>Every app frame, even paused or stopped; wall-clock <code>dt</code></td><td>Input, UI, polling ROS (<code>spin_once</code>)</td></tr>
+      <tr><td>Physics step events</td><td><code>FixedUpdate()</code></td><td>Every physics step, only while playing; sim <code>dt</code></td><td>Anything tied to sim time: control, forces</td></tr>
+      <tr><td>Timeline event stream</td><td><code>OnEnable</code>/<code>OnDisable</code>-ish</td><td>On Play, Pause, Stop</td><td>Reset or release state</td></tr>
+      <tr><td>OmniGraph <code>OnPlaybackTick</code></td><td>—</td><td>Every frame, only while playing</td><td>Graph nodes (ROS publishers)</td></tr>
+    </table>
+    <p class="caption">The update stream is <b>not</b> tied to the sim clock: it keeps firing while paused, and its <code>dt</code> is real time. For sim time, use physics steps. No hook is per-object like a MonoBehaviour; you keep the returned subscription alive, and dropping it (<code>= None</code>) unsubscribes.</p>
+    <h3>In this project</h3>
+    <ul>
+      <li><code>Control/g1_input.py</code>, <code>DDS/g1_command_receiver.py</code>, <code>Neck/neck_keyboard.py</code>: per-frame update subscriptions.</li>
+      <li><code>g1_control.py:305–306</code>: physics-step and timeline subscriptions (robot control runs on sim time).</li>
+      <li><code>Sensors/sensor_manager.py</code>: stage-closing event.</li>
+      <li>Stopping the timeline doesn't stop sensor readers; they run on every redraw. Release them with <code>g1_sensors.stop()</code>.</li>
+      <li><code>Sensors/g1_sensors.py</code>, <code>Sensors/g1_ros2.py</code>: <code>enable_extension</code>.</li>
+    </ul>
+  </section>
+
+  <!-- ===== 3 PHYSICS ===== -->
+  <section class="panel" id="physics" role="tabpanel">
+    <h2>Physics and robots</h2>
+    <p class="lead">The physics engine (PhysX) moves things. A robot is solid parts joined by joints.</p>
+    <h3>Ideas</h3>
+    <dl>
+      <dt>Physics step</dt><dd>One tick of physics: everything moves a tiny bit forward in time. It can tick faster than the picture redraws.</dd>
+      <dt>Articulation</dt><dd>The physics name for a robot: solid parts joined by joints, moving together.</dd>
+      <dt>SimulationManager</dt><dd>Lets you run your function right before each physics tick. That's how the balance controller runs on time.</dd>
+    </dl>
+    <h3>Calls</h3>
+<pre><code>from isaacsim.core.simulation_manager import IsaacEvents, SimulationManager
+cid = SimulationManager.register_callback(
+    on_step, event=IsaacEvents.PRE_PHYSICS_STEP, name="my_step")   # run before each physics step
+SimulationManager.deregister_callback(cid)
+dt = SimulationManager.get_physics_dt()
+
+from isaacsim.core.prims import Articulation        # read and drive robot joints</code></pre>
+    <h3>In this project</h3>
+    <ul>
+      <li><code>Control/g1_balance.py</code>: physics-step and timeline-stop callbacks.</li>
+      <li><code>Joints/get_robot_joints.py</code>: <code>Articulation</code>.</li>
+    </ul>
+  </section>
+
+  <!-- ===== 4 SENSORS ===== -->
+  <section class="panel" id="sensors" role="tabpanel">
+    <h2>Sensors: overview</h2>
+    <p class="lead">A sensor prim does nothing on its own. A <b>render product</b> turns it on; then two kinds of reader take its data: <b>annotators</b> hand it to Python, and <b>ROS 2 OmniGraph nodes</b> publish it as topics. Each sensor's own details: the RGB camera, Depth camera and Lidar tabs.</p>
+    <svg viewBox="0 0 900 150" role="img" aria-label="A camera prim in the stage; a render product turns it on; annotators and ROS nodes read from it">
+      <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill: var(--muted)"/></marker></defs>
+      <rect x="5" y="20" width="190" height="90" rx="10" class="ra"/>
+      <text x="100" y="44" text-anchor="middle" class="b">Stage</text>
+      <rect x="25" y="56" width="150" height="40" rx="6" class="rb"/>
+      <text x="100" y="74" text-anchor="middle" class="b">Camera prim</text>
+      <text x="100" y="89" text-anchor="middle" class="small">/World/.../g1_rgb</text>
+      <rect x="260" y="40" width="190" height="56" rx="8" class="rc"/>
+      <text x="355" y="64" text-anchor="middle" class="b">Render product</text>
+      <text x="355" y="82" text-anchor="middle" class="small">"turn the camera on"</text>
+      <rect x="520" y="8" width="190" height="56" rx="8" class="rb"/>
+      <text x="615" y="32" text-anchor="middle" class="b">Annotator</text>
+      <text x="615" y="50" text-anchor="middle" class="small">"the cable" → Python</text>
+      <rect x="520" y="82" width="190" height="56" rx="8" class="rb"/>
+      <text x="615" y="106" text-anchor="middle" class="b">ROS OmniGraph node</text>
+      <text x="615" y="124" text-anchor="middle" class="small">publishes a topic</text>
+      <rect x="760" y="8" width="135" height="56" rx="8" class="ra"/>
+      <text x="827" y="32" text-anchor="middle" class="b">get_data()</text>
+      <text x="827" y="50" text-anchor="middle" class="small">numpy array</text>
+      <path d="M175 76 H256" class="arrow"/>
+      <path d="M450 60 L516 38" class="arrow"/>
+      <path d="M450 76 L516 108" class="arrow"/>
+      <path d="M710 36 H756" class="arrow"/>
+    </svg>
+    <p class="caption">One render product can feed many annotators and ROS nodes.</p>
+    <h3>Ideas</h3>
+    <dl>
+      <dt>Replicator (<code>rep</code>)</dt><dd>NVIDIA's tool for getting pictures and measurements out of Isaac Sim. <code>rep.create</code> makes things (like render products); <code>rep.AnnotatorRegistry</code> finds data readers by name, like <code>"rgb"</code>.</dd>
+      <dt>RTX sensor</dt><dd>A sensor drawn by the same renderer as the viewport, like a camera. The lidar works this way too.</dd>
+      <dt>Render product</dt><dd>"Turn the camera on." Tells the graphics card to draw what this sensor sees, at a set size, every frame. It costs GPU time until you destroy it.</dd>
+      <dt>Only while playing</dt><dd>Render products draw every frame, but the ROS nodes and the lidar only send data while the timeline plays. Paused = no messages.</dd>
+      <dt>How RViz places a sensor</dt><dd>Every message carries <code>header.frame_id</code> (where it was seen from) and <code>header.stamp</code> (when). RViz looks up that frame in <code>/tf</code> at that time and draws it in its <b>Fixed Frame</b>. No <code>/tf</code> for the frame, or clocks that don't match (<code>use_sim_time</code>): nothing shows, or it shows in the wrong place.</dd>
+    </dl>
+    <h3>To Python: annotators</h3>
+    <dl>
+      <dt>Annotator</dt><dd>"The cable." Plugs into a render product and hands one kind of data to Python each frame, such as the colour image or depth. Unplug cables before turning the camera off.</dd>
+    </dl>
+<pre><code>import omni.replicator.core as rep
+
+# --- start: once ---
+# turn the camera on (gives back .path and .destroy())
+product = rep.create.render_product(prim_path, (width, height), name="G1_rgb")
+# make a cable for RGB data, then plug it in
+annotator = rep.AnnotatorRegistry.get_annotator("rgb", device="cpu")
+annotator.attach([product.path])
+
+# --- every frame ---
+data = annotator.get_data()
+
+# --- shutdown: reverse order ---
+annotator.detach()
+product.destroy()</code></pre>
+    <div class="table-wrap" style="margin-top:10px"><table>
+      <tr><th>Annotator name</th><th>Gives you</th></tr>
+      <tr><td><code>"rgb"</code></td><td>Color image</td></tr>
+      <tr><td><code>"distance_to_image_plane"</code></td><td>Depth image</td></tr>
+      <tr><td><code>"IsaacExtractRTXSensorPointCloudNoAccumulator"</code></td><td>Lidar point cloud. Needs <code>render_vars</code> on the render product.</td></tr>
+    </table></div>
+    <h3>To ROS 2: OmniGraph nodes</h3>
+    <dl>
+      <dt>OmniGraph</dt><dd>Boxes (nodes) wired together into a small program that runs every frame inside Isaac Sim. Built from Python here, rather than by hand in the graph editor.</dd>
+      <dt>ROS 2 bridge</dt><dd>The extension <code>isaacsim.ros2.bridge</code>: nodes that publish sensor data as ROS 2 messages. They read the render product directly; no annotator needed. Isaac Sim must start with the ROS 2 libraries on its library path, or the extension fails to load.</dd>
+      <dt>Shared nodes</dt><dd>One graph usually has: a <b>tick</b> (runs the graph each frame while playing), a <b>ROS context</b> (the domain ID), <b>sim time</b>, <code>/clock</code> and <code>/tf</code>. Then one helper node per sensor output.</dd>
+    </dl>
+<pre><code>import omni.graph.core as og
+from isaacsim.core.utils.extensions import enable_extension
+enable_extension("isaacsim.ros2.bridge")
+B = "isaacsim.ros2.bridge."
+
+og.Controller.edit({"graph_path": "/ROS2Graph", "evaluator_name": "execution"}, {
+    og.Controller.Keys.CREATE_NODES: [
+        ("Tick", "omni.graph.action.OnPlaybackTick"),            # every frame while playing
+        ("Context", B + "ROS2Context"),                          # domain ID
+        ("Time", "isaacsim.core.nodes.IsaacReadSimulationTime"),
+        ("Clock", B + "ROS2PublishClock"),                       # /clock
+        ("TF", B + "ROS2PublishTransformTree"),                  # /tf for the prims you list
+        ("Cam", B + "ROS2CameraHelper"),                         # one per sensor output
+    ],
+    og.Controller.Keys.CONNECT: [
+        ("Tick.outputs:tick", "Cam.inputs:execIn"),              # same for Clock and TF
+        ("Context.outputs:context", "Cam.inputs:context"),       # same for Clock and TF
+        ("Time.outputs:simulationTime", "Clock.inputs:timeStamp"),
+    ],
+    og.Controller.Keys.SET_VALUES: [
+        ("Cam.inputs:renderProductPath", product.path),
+        ("Cam.inputs:topicName", "/camera/image_raw"),
+        ("Cam.inputs:frameId", "camera_optical"),
+        ("Cam.inputs:type", "rgb"),
+        ("TF.inputs:targetPrims", [Sdf.Path(sensor_prim_path)]),
+    ],
+})</code></pre>
+    <div class="table-wrap"><table>
+      <tr><th>Node (<code>isaacsim.ros2.bridge.</code>)</th><th>Sends</th><th>Tab</th></tr>
+      <tr><td><code>ROS2CameraHelper</code> <code>type="rgb"</code></td><td><code>Image</code> rgb8</td><td>RGB camera</td></tr>
+      <tr><td><code>ROS2CameraHelper</code> <code>type="depth"</code> / <code>"depth_pcl"</code></td><td><code>Image</code> 32FC1 / <code>PointCloud2</code></td><td>Depth camera</td></tr>
+      <tr><td><code>ROS2CameraInfoHelper</code></td><td><code>CameraInfo</code></td><td>RGB camera</td></tr>
+      <tr><td><code>ROS2RtxLidarHelper</code> <code>type="point_cloud"</code></td><td><code>PointCloud2</code> slices</td><td>Lidar</td></tr>
+      <tr><td><code>ROS2PublishTransformTree</code></td><td><code>/tf</code> for the prims you list</td><td>this tab (shared)</td></tr>
+      <tr><td><code>ROS2PublishClock</code></td><td><code>/clock</code> (sim time)</td><td>this tab (shared)</td></tr>
+    </table></div>
+    <h3>The three sensors at a glance</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Sensor</th><th>Python reader</th><th>ROS node → message</th><th>Shape on the wire</th><th>RViz display</th><th>Tab</th></tr>
+      <tr><td>RGB camera</td><td><code>"rgb"</code> → H × W × 4 uint8</td><td><code>ROS2CameraHelper</code> <code>rgb</code> → <code>Image</code> + <code>CameraInfo</code></td><td>H × W, <code>rgb8</code></td><td>Image, Camera</td><td>RGB camera</td></tr>
+      <tr><td>Depth camera</td><td><code>"distance_to_image_plane"</code> → H × W float32 m</td><td><code>ROS2CameraHelper</code> <code>depth</code> → <code>Image</code> + <code>CameraInfo</code></td><td>H × W, <code>32FC1</code> metres</td><td>DepthCloud, Image</td><td>Depth camera</td></tr>
+      <tr><td>Lidar</td><td><code>"IsaacExtractRTX…"</code> → N × 3</td><td><code>ROS2RtxLidarHelper</code> → <code>PointCloud2</code></td><td>1 × N, <code>x y z</code> float32</td><td>PointCloud2</td><td>Lidar</td></tr>
+    </table></div>
+    <h3>In this project</h3>
+    <ul>
+      <li><code>Sensors/sensor_readers.py</code>: annotators.</li>
+      <li><code>Sensors/sensor_base.py</code>: render products (after the Phase 1 refactor).</li>
+      <li><code>Sensors/g1_ros2.py</code>: builds the ROS 2 publisher graph from render-product paths.</li>
+      <li>Sensor list, topics and mounts: <code>config/g1_sensors.json</code>. Every topic: <code>docs/SENSOR_DATA.md</code>.</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="cam_rgb" role="tabpanel">
+    <h2>RGB camera</h2>
+    <p class="lead">A USD camera prim plus a render product gives a colour picture every rendered frame. Python gets a numpy array; ROS 2 gets an <code>Image</code> plus a <code>CameraInfo</code> that says how the lens maps 3D to pixels.</p>
+    <svg viewBox="0 0 900 170" role="img" aria-label="Camera prim to render product; the rgb annotator gives a numpy array; ROS2CameraHelper publishes an Image that RViz shows">
+      <defs><marker id="h6a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+      <rect x="5" y="56" width="150" height="58" rx="8" class="ra"/>
+      <text x="80" y="80" text-anchor="middle" class="b">Camera prim</text><text x="80" y="98" text-anchor="middle" class="small">UsdGeom.Camera</text>
+      <rect x="185" y="56" width="155" height="58" rx="8" class="rc"/>
+      <text x="262" y="80" text-anchor="middle" class="b">Render product</text><text x="262" y="98" text-anchor="middle" class="small">(width, height)</text>
+      <rect x="375" y="8" width="190" height="56" rx="8" class="rb"/>
+      <text x="470" y="31" text-anchor="middle" class="b">"rgb" annotator</text><text x="470" y="49" text-anchor="middle" class="small">every rendered frame</text>
+      <rect x="600" y="8" width="150" height="56" rx="8" class="ra"/>
+      <text x="675" y="31" text-anchor="middle" class="b">numpy</text><text x="675" y="49" text-anchor="middle" class="small">H × W × 4 uint8 RGBA</text>
+      <rect x="375" y="106" width="190" height="56" rx="8" class="rb"/>
+      <text x="470" y="129" text-anchor="middle" class="b">ROS2CameraHelper</text><text x="470" y="147" text-anchor="middle" class="small">type "rgb" + CameraInfoHelper</text>
+      <rect x="600" y="106" width="150" height="56" rx="8" class="ra"/>
+      <text x="675" y="129" text-anchor="middle" class="b">sensor_msgs/Image</text><text x="675" y="147" text-anchor="middle" class="small">rgb8, H × W</text>
+      <rect x="775" y="106" width="120" height="56" rx="8" class="rb"/>
+      <text x="835" y="129" text-anchor="middle" class="b">Image</text><text x="835" y="147" text-anchor="middle" class="small">2D panel</text>
+      <text x="470" y="88" text-anchor="middle" class="small">Python: annotator ↑ · ROS 2: OmniGraph node ↓</text>
+      <path d="M155 85 H181" class="arrow" style="marker-end:url(#h6a)"/>
+      <path d="M340 75 L371 40" class="arrow" style="marker-end:url(#h6a)"/>
+      <path d="M340 95 L371 130" class="arrow" style="marker-end:url(#h6a)"/>
+      <path d="M565 36 H596" class="arrow" style="marker-end:url(#h6a)"/>
+      <path d="M565 134 H596" class="arrow" style="marker-end:url(#h6a)"/>
+      <path d="M750 134 H771" class="arrow" style="marker-end:url(#h6a)"/>
+    </svg>
+    <h3>The message</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Field</th><th>Holds</th></tr>
+      <tr><td><code>header.stamp</code></td><td>sim time of the frame</td></tr>
+      <tr><td><code>header.frame_id</code></td><td>the camera's <b>optical</b> frame (see Ideas)</td></tr>
+      <tr><td><code>height</code>, <code>width</code></td><td>the render product size</td></tr>
+      <tr><td><code>encoding</code></td><td><code>rgb8</code>: 3 bytes per pixel</td></tr>
+      <tr><td><code>step</code></td><td>bytes per row = <code>width × 3</code></td></tr>
+      <tr><td><code>data</code></td><td><code>height × step</code> bytes, rows from the top-left</td></tr>
+      <tr><td><code>CameraInfo</code> (own topic)</td><td><code>width</code>, <code>height</code>, <code>k</code> = [fx 0 cx; 0 fy cy; 0 0 1], <code>d</code> distortion (zeros in sim), <code>p</code></td></tr>
+    </table></div>
+    <h3>Ideas</h3>
+    <dl>
+      <dt>Field of view</dt><dd>Set by the prim's <code>focalLength</code> and <code>horizontalAperture</code> (same units, only the ratio matters): hfov = 2·atan(aperture / (2·focal)). In pixels: fx = width / (2·tan(hfov/2)), cx = width / 2.</dd>
+      <dt>Optical frame</dt><dd>A USD camera looks down its −Z with +Y up. ROS images use +Z forward, X right, Y down. So the ROS frame is the camera rotated 180° about X. Get it wrong and points project upside down or behind the camera.</dd>
+      <dt>Rate</dt><dd>One image per rendered frame while playing: the sim's frame rate, not a real camera's 30 fps. Thin it with the helper's <code>frameSkipCount</code>.</dd>
+      <dt>Cost</dt><dd>Each render product is another view the GPU draws every frame; cost grows with pixels.</dd>
+    </dl>
+    <h3>Calls</h3>
+<pre><code># Python: read pixels
+product = rep.create.render_product(camera_path, (640, 360))
+rgb = rep.AnnotatorRegistry.get_annotator("rgb", device="cpu")
+rgb.attach([product.path])
+img = rgb.get_data()[..., :3]        # (360, 640, 3) uint8, alpha dropped
+
+# ROS 2: OmniGraph nodes on the same render product ("Sensors: overview" tab)
+("Cam",  "isaacsim.ros2.bridge.ROS2CameraHelper")      # renderProductPath, topicName, frameId, type="rgb"
+("Info", "isaacsim.ros2.bridge.ROS2CameraInfoHelper")  # renderProductPath, topicName, frameId
+
+# check
+ros2 topic echo /camera/image_raw --field encoding --once
+ros2 topic echo /camera/camera_info --field k --once
+
+# RViz: Add → Image → topic (a 2D panel; no /tf needed)
+#       Add → Camera → topic: draws the 3D scene over the picture, a good frame check</code></pre>
+    <h3>In this project</h3>
+    <ul>
+      <li>D435 colour: <code>/g1/d435/color/image_raw</code> + <code>camera_info</code>, frame <code>g1_d435_rgb_optical</code>. ZED: <code>/g1/zed/left|right/image_raw</code>.</li>
+      <li>Optical frames are made in <code>Sensors/g1_ros2.py</code> <code>_optical_frames()</code> (the 180° X rotation).</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="cam_depth" role="tabpanel">
+    <h2>Depth camera</h2>
+    <p class="lead">The same camera prim and render product, read as distance instead of colour. With the <code>CameraInfo</code>, each pixel turns into a 3D point, which is how mappers and RViz use it.</p>
+    <svg viewBox="0 0 900 170" role="img" aria-label="Camera prim to render product; distance_to_image_plane gives float metres; ROS2CameraHelper depth publishes a 32FC1 Image; RViz DepthCloud turns it into 3D points">
+      <defs><marker id="h6b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+      <rect x="5" y="56" width="150" height="58" rx="8" class="ra"/>
+      <text x="80" y="80" text-anchor="middle" class="b">Camera prim</text><text x="80" y="98" text-anchor="middle" class="small">same kind as RGB</text>
+      <rect x="185" y="56" width="155" height="58" rx="8" class="rc"/>
+      <text x="262" y="80" text-anchor="middle" class="b">Render product</text><text x="262" y="98" text-anchor="middle" class="small">(width, height)</text>
+      <rect x="375" y="8" width="190" height="56" rx="8" class="rb"/>
+      <text x="470" y="31" text-anchor="middle" class="b">"distance_to_image_plane"</text><text x="470" y="49" text-anchor="middle" class="small">z-depth per pixel</text>
+      <rect x="600" y="8" width="150" height="56" rx="8" class="ra"/>
+      <text x="675" y="31" text-anchor="middle" class="b">numpy</text><text x="675" y="49" text-anchor="middle" class="small">H × W float32 metres</text>
+      <rect x="375" y="106" width="190" height="56" rx="8" class="rb"/>
+      <text x="470" y="129" text-anchor="middle" class="b">ROS2CameraHelper</text><text x="470" y="147" text-anchor="middle" class="small">type "depth"</text>
+      <rect x="600" y="106" width="150" height="56" rx="8" class="ra"/>
+      <text x="675" y="129" text-anchor="middle" class="b">sensor_msgs/Image</text><text x="675" y="147" text-anchor="middle" class="small">32FC1 metres</text>
+      <rect x="775" y="106" width="120" height="56" rx="8" class="rb"/>
+      <text x="835" y="129" text-anchor="middle" class="b">DepthCloud</text><text x="835" y="147" text-anchor="middle" class="small">3D points</text>
+      <text x="470" y="88" text-anchor="middle" class="small">Python: annotator ↑ · ROS 2: OmniGraph node ↓</text>
+      <path d="M155 85 H181" class="arrow" style="marker-end:url(#h6b)"/>
+      <path d="M340 75 L371 40" class="arrow" style="marker-end:url(#h6b)"/>
+      <path d="M340 95 L371 130" class="arrow" style="marker-end:url(#h6b)"/>
+      <path d="M565 36 H596" class="arrow" style="marker-end:url(#h6b)"/>
+      <path d="M565 134 H596" class="arrow" style="marker-end:url(#h6b)"/>
+      <path d="M750 134 H771" class="arrow" style="marker-end:url(#h6b)"/>
+    </svg>
+    <h3>The message</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Field</th><th>Holds</th></tr>
+      <tr><td><code>header</code></td><td>as RGB: sim time, the optical frame</td></tr>
+      <tr><td><code>encoding</code></td><td><code>32FC1</code>: one float32 per pixel, in <b>metres</b>. Real RealSense drivers send <code>16UC1</code> in <b>millimetres</b> (metres = value / 1000)</td></tr>
+      <tr><td><code>step</code></td><td><code>width × 4</code> (32FC1) or <code>width × 2</code> (16UC1)</td></tr>
+      <tr><td>No hit</td><td><code>inf</code> in the sim's float output; <code>0</code> on real cameras</td></tr>
+      <tr><td><code>CameraInfo</code></td><td>needed to turn pixels into 3D</td></tr>
+    </table></div>
+    <h3>Ideas</h3>
+    <dl>
+      <dt>Image-plane vs camera distance</dt><dd><code>distance_to_image_plane</code> is z-depth, measured along the view direction: what depth cameras and ROS expect. <code>distance_to_camera</code> is the straight-line distance to the point; it is larger towards the edges.</dd>
+      <dt>Pixel → 3D</dt><dd>Z = depth, X = (u − cx)·Z / fx, Y = (v − cy)·Z / fy, in the optical frame. DepthCloud, nvblox and point-cloud converters all do this.</dd>
+      <dt>Sim depth is perfect</dt><dd>No noise, no holes, no minimum range. A real D435 is noisy (error grows with distance squared), leaves holes on shiny or dark surfaces, and sees nothing closer than about 0.3 m.</dd>
+      <dt>Depth and colour are two cameras</dt><dd>On real hardware they sit a few cm apart, so lining up colour with depth needs both <code>CameraInfo</code>s and the <code>/tf</code> between them.</dd>
+      <dt>Depth as a cloud</dt><dd>The helper's <code>type="depth_pcl"</code> publishes a <code>PointCloud2</code> made from the depth image directly.</dd>
+    </dl>
+    <h3>Calls</h3>
+<pre><code># Python: read depth
+depth = rep.AnnotatorRegistry.get_annotator("distance_to_image_plane", device="cpu")
+depth.attach([product.path])
+d = depth.get_data()                 # (H, W) float32 metres; inf where nothing was hit
+d[~np.isfinite(d)] = 0               # common convention: 0 = no data
+
+# ROS 2: same helper, other type
+("Depth", "isaacsim.ros2.bridge.ROS2CameraHelper")     # type="depth" (Image 32FC1) or "depth_pcl" (PointCloud2)
+
+# check
+ros2 topic echo /depth/image --field encoding --once
+
+# RViz: Add → DepthCloud → Depth Map Topic + its camera_info: 3D points, placed by /tf
+#       Add → Image → topic: grey picture; untick Normalize Range and set Min/Max (e.g. 0–5 m)</code></pre>
+    <h3>In this project</h3>
+    <ul>
+      <li>D435 depth: <code>/g1/d435/depth/image_rect_raw</code> (32FC1, metres) + <code>camera_info</code>, frame <code>g1_d435_depth_optical</code>; pitched 47.6° down at the floor in front.</li>
+      <li>Sim vs real formats and planned realism: <code>docs/SENSOR_DATA.md</code>.</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="lidar" role="tabpanel">
+    <h2>Lidar</h2>
+    <p class="lead">An RTX lidar is drawn by the same renderer as the cameras, but with laser beams. It sends <b>slices</b>: every rendered frame, the part of the spin swept since the last frame, as a loose list of points.</p>
+    <svg viewBox="0 0 900 170" role="img" aria-label="OmniLidar prim to render product; the RTX point cloud annotator gives N by 3 points; ROS2RtxLidarHelper publishes PointCloud2 slices that RViz draws as dots">
+      <defs><marker id="h6c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+      <rect x="5" y="56" width="150" height="58" rx="8" class="ra"/>
+      <text x="80" y="80" text-anchor="middle" class="b">OmniLidar prim</text><text x="80" y="98" text-anchor="middle" class="small">+ GenericLidarCore API</text>
+      <rect x="185" y="56" width="155" height="58" rx="8" class="rc"/>
+      <text x="262" y="80" text-anchor="middle" class="b">Render product</text><text x="262" y="98" text-anchor="middle" class="small">+ render_vars</text>
+      <rect x="375" y="8" width="190" height="56" rx="8" class="rb"/>
+      <text x="470" y="31" text-anchor="middle" class="b">"IsaacExtractRTX…"</text><text x="470" y="49" text-anchor="middle" class="small">…PointCloudNoAccumulator</text>
+      <rect x="600" y="8" width="150" height="56" rx="8" class="ra"/>
+      <text x="675" y="31" text-anchor="middle" class="b">dict: data</text><text x="675" y="49" text-anchor="middle" class="small">N × 3 float32</text>
+      <rect x="375" y="106" width="190" height="56" rx="8" class="rb"/>
+      <text x="470" y="129" text-anchor="middle" class="b">ROS2RtxLidarHelper</text><text x="470" y="147" text-anchor="middle" class="small">type "point_cloud"</text>
+      <rect x="600" y="106" width="150" height="56" rx="8" class="ra"/>
+      <text x="675" y="129" text-anchor="middle" class="b">PointCloud2</text><text x="675" y="147" text-anchor="middle" class="small">1 × N slice</text>
+      <rect x="775" y="106" width="120" height="56" rx="8" class="rb"/>
+      <text x="835" y="129" text-anchor="middle" class="b">PointCloud2</text><text x="835" y="147" text-anchor="middle" class="small">dots in 3D</text>
+      <text x="470" y="88" text-anchor="middle" class="small">Python: annotator ↑ · ROS 2: OmniGraph node ↓</text>
+      <path d="M155 85 H181" class="arrow" style="marker-end:url(#h6c)"/>
+      <path d="M340 75 L371 40" class="arrow" style="marker-end:url(#h6c)"/>
+      <path d="M340 95 L371 130" class="arrow" style="marker-end:url(#h6c)"/>
+      <path d="M565 36 H596" class="arrow" style="marker-end:url(#h6c)"/>
+      <path d="M565 134 H596" class="arrow" style="marker-end:url(#h6c)"/>
+      <path d="M750 134 H771" class="arrow" style="marker-end:url(#h6c)"/>
+    </svg>
+    <h3>The message</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Field</th><th>Holds</th></tr>
+      <tr><td><code>header.stamp</code></td><td>sim time of the slice</td></tr>
+      <tr><td><code>header.frame_id</code></td><td>the lidar prim's frame: points are relative to the lidar</td></tr>
+      <tr><td><code>height</code>, <code>width</code></td><td><code>1</code> and N: <b>unorganised</b>, a plain list</td></tr>
+      <tr><td><code>fields</code></td><td><code>x</code>, <code>y</code>, <code>z</code>, float32 at offsets 0, 4, 8. No per-point time, ring or intensity</td></tr>
+      <tr><td><code>point_step</code>, <code>row_step</code></td><td>12 bytes, 12·N</td></tr>
+      <tr><td><code>data</code></td><td>real hits only: beams that hit nothing are not sent</td></tr>
+      <tr><td>Per message</td><td><code>fullScan: false</code>: one slice (scan rate ÷ frame rate of a turn, all rows). <code>true</code>: a whole turn gathered, which smears if the lidar moved</td></tr>
+    </table></div>
+    <h3>Ideas</h3>
+    <dl>
+      <dt>Rows and columns</dt><dd>Each <b>emitter</b> is one row, with its own elevation angle. <code>scanRateBaseHz</code> = turns per second; <code>reportRateBaseHz</code> = firings per second; columns per turn = report ÷ scan (4000 ÷ 10 = 400).</dd>
+      <dt>Slices</dt><dd>At 10 turns/s and ~25 rendered frames/s, each message is ~40% of a turn. Many small clouds, not one scan. RViz's <b>Decay Time</b> keeps old slices on screen so they add up to a full picture.</dd>
+      <dt>Organised vs unorganised</dt><dd><code>height: 1</code> is unorganised: a loose list. <b>Organised</b> means <code>height × width</code> = rows × columns, like an image, with empty cells as NaN. Range-image mappers (nvblox) and some odometry need organised clouds or per-point time; bin the points by angle to make one.</dd>
+      <dt>Mount</dt><dd>The elevation angles are in the lidar's own frame. Mount it upside down and the coverage flips in the world, but the data in the lidar frame looks the same. Check the mount against the maker's drawing.</dd>
+      <dt>Real solid-state lidars</dt><dd>e.g. Livox MID-360: no spinning rows; a non-repeating pattern. The driver sends points with per-point time, in 10 Hz frames.</dd>
+    </dl>
+    <h3>Calls</h3>
+<pre><code># make a rotary lidar (Isaac Sim 5.x generic model)
+lidar = stage.DefinePrim(path, "OmniLidar")
+lidar.ApplyAPI("OmniSensorGenericLidarCoreAPI")
+lidar.GetAttribute("omni:sensor:Core:scanType").Set("ROTARY")
+lidar.GetAttribute("omni:sensor:Core:scanRateBaseHz").Set(10)
+lidar.GetAttribute("omni:sensor:Core:emitterState:s001:elevationDeg").Set([-7.0, ..., 52.0])   # one per row
+
+# Python: read points
+product = rep.create.render_product(path, (128, 128), render_vars=["GenericModelOutput", "RtxSensorMetadata"])
+pc = rep.AnnotatorRegistry.get_annotator("IsaacExtractRTXSensorPointCloudNoAccumulator", device="cpu")
+pc.attach([product.path])
+points = pc.get_data()["data"]       # (N, 3), lidar frame; only while playing
+
+# ROS 2
+("Lidar", "isaacsim.ros2.bridge.ROS2RtxLidarHelper")   # renderProductPath, topicName, frameId, type="point_cloud", fullScan=False
+
+# check
+ros2 topic hz /points
+ros2 topic echo /points --field height --once        # 1 = unorganised
+ros2 topic echo /points --field width --once         # points in this slice
+
+# RViz: Add → PointCloud2 → topic; Decay Time 0.1–1 s to see whole turns; Fixed Frame = your world frame</code></pre>
+    <h3>In this project</h3>
+    <ul>
+      <li>Our MID-360 stand-in: <code>Sensors/rotary_lidar_sensor.py</code>, 50 rows −7°…+52°, 400 columns, mounted upside down (<code>config/g1_sensors.json</code>).</li>
+      <li><code>/g1/lidar/points</code>, frame <code>g1_lidar</code>, ~7,300 points per slice, ~23 slices/s. Grid converter: <code>tools/lidar_organizer/organizer.py</code>.</li>
+    </ul>
+  </section>
+
+
+
+  <!-- ===== 8 ROS 2 BASICS ===== -->
+  <section class="panel" id="rosbasics" role="tabpanel">
+    <h2>ROS 2 basics</h2>
+    <p class="lead">ROS 2 on its own, outside Isaac Sim: how robot programs find each other and pass data around. "Sensors: overview" shows how Isaac Sim publishes into it.</p>
+    <p class="caption" style="margin:0 0 8px">A program (<b>node</b>) sends a <b>message</b> on a named channel (<b>topic</b>); <b>DDS</b> delivers it to whoever listens. Start with the top row. Every word in bold is explained under Ideas.</p>
+    <svg viewBox="0 0 900 480" role="img" aria-label="One camera picture being sent: the publisher's settings, the message's header and body, DDS matching and delivering it, the subscriber's matching settings, and the /clock and /tf topics that supply time and frames">
+      <defs><marker id="hros" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+      <rect x="5" y="20" width="230" height="200" rx="10" class="ra"/>
+      <text x="120" y="44" text-anchor="middle" class="b">Publisher node</text>
+      <text x="120" y="60" text-anchor="middle" class="small">e.g. a camera driver, or a simulator</text>
+      <text x="20" y="92"><tspan class="b">domain:</tspan> 0</text>
+      <text x="20" y="116"><tspan class="b">topic:</tspan> /camera/image</text>
+      <text x="20" y="140"><tspan class="b">type:</tspan> sensor_msgs/Image</text>
+      <text x="20" y="164"><tspan class="b">QoS:</tspan> best effort, keep last 5</text>
+      <text x="120" y="200" text-anchor="middle" class="small">set once, when it starts publishing</text>
+
+      <rect x="285" y="20" width="330" height="200" rx="10" class="rc"/>
+      <text x="450" y="44" text-anchor="middle" class="b">One message (a sensor_msgs/Image)</text>
+      <rect x="300" y="58" width="300" height="66" rx="6" class="rb"/>
+      <text x="312" y="76" class="b">header</text>
+      <text x="312" y="95"><tspan class="b">stamp:</tspan> 12.350 s <tspan class="small">← when, from /clock</tspan></text>
+      <text x="312" y="114"><tspan class="b">frame_id:</tspan> camera_optical <tspan class="small">← where</tspan></text>
+      <rect x="300" y="134" width="300" height="74" rx="6" class="rb"/>
+      <text x="312" y="152" class="b">body (the data itself)</text>
+      <text x="312" y="171">height: 480, width: 640</text>
+      <text x="312" y="188">encoding: rgb8</text>
+      <text x="312" y="203">data: [921,600 bytes]</text>
+
+      <rect x="665" y="20" width="230" height="200" rx="10" class="ra"/>
+      <text x="780" y="44" text-anchor="middle" class="b">Subscriber node</text>
+      <text x="780" y="60" text-anchor="middle" class="small">e.g. RViz, a recorder, your script</text>
+      <text x="680" y="92"><tspan class="b">domain:</tspan> 0 ✓</text>
+      <text x="680" y="116"><tspan class="b">topic:</tspan> /camera/image ✓</text>
+      <text x="680" y="140"><tspan class="b">type:</tspan> sensor_msgs/Image ✓</text>
+      <text x="680" y="164"><tspan class="b">QoS:</tspan> best effort ✓</text>
+      <text x="780" y="192" text-anchor="middle" class="small">domain, topic, type: must match</text>
+      <text x="780" y="207" text-anchor="middle" class="small">QoS: must fit (see Ideas)</text>
+
+      <path d="M235,120 L283,120" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hros)"/><text x="259" y="112" text-anchor="middle" class="small">send</text>
+      <path d="M615,120 L663,120" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hros)"/><text x="639" y="112" text-anchor="middle" class="small">arrive</text>
+
+      <rect x="5" y="245" width="890" height="104" rx="10" class="rb"/>
+      <text x="20" y="268" class="b">DDS: the delivery service underneath (Fast DDS or Cyclone DDS)</text>
+      <text x="20" y="292"><tspan class="b">1 · Find:</tspan> pairs up every publisher and subscriber with the same domain, topic name and type, and QoS that fits.</text>
+      <text x="20" y="314"><tspan class="b">2 · Carry:</tspan> cuts the message into network packets (UDP) and sends them; on one PC it can use shared memory instead.</text>
+      <text x="20" y="336"><tspan class="b">3 · Follow the QoS:</tspan> reliable = resend lost packets; best effort = skip them and send the next message.</text>
+      <path d="M120,220 L120,243" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hros)"/>
+      <path d="M780,245 L780,222" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hros)"/>
+
+      <rect x="5" y="372" width="280" height="96" rx="10" class="rc"/>
+      <text x="20" y="394" class="b">Topic /clock: sim time</text>
+      <text x="20" y="414" class="small">A simulator (Isaac Sim, Gazebo) publishes</text>
+      <text x="20" y="430" class="small">its clock here. Nodes with use_sim_time</text>
+      <text x="20" y="446" class="small">follow it, so header.stamp means sim</text>
+      <text x="20" y="462" class="small">seconds, which pause with the sim.</text>
+      <rect x="310" y="372" width="280" height="96" rx="10" class="rc"/>
+      <text x="325" y="394" class="b">Topics /tf, /tf_static: frames</text>
+      <text x="325" y="414" class="small">The tree of where each frame sits:</text>
+      <text x="325" y="430" class="small">camera_optical on the head, the head on</text>
+      <text x="325" y="446" class="small">the robot, the robot in the world. RViz</text>
+      <text x="325" y="462" class="small">uses it to place each frame_id.</text>
+      <rect x="615" y="372" width="280" height="96" rx="10" style="fill:none; stroke: var(--muted); stroke-dasharray: 6 4"/>
+      <text x="630" y="394" class="b">A node on domain 2</text>
+      <text x="630" y="414" class="small">Different domain, so DDS never pairs it</text>
+      <text x="630" y="430" class="small">with anything above. It sees nothing.</text>
+      <text x="630" y="446" class="small">To cross domains or machines, use a</text>
+      <text x="630" y="462" class="small">bridge (e.g. Zenoh).</text>
+    </svg>
+    <p class="caption">Top row: what gets sent. Middle: how it travels. Bottom: time and frames are topics too, sent the same way.</p>
+    <h3>Ideas</h3>
+    <h4>What's sent</h4>
+    <dl>
+      <dt>Node</dt><dd>One running program that talks ROS 2: a camera driver, RViz, your script.</dd>
+      <dt>Topic</dt><dd>A named channel, like <code>/camera/image</code>. Anyone can send on it (publish) or listen (subscribe); senders don't know who's listening.</dd>
+      <dt>Message type</dt><dd>The shape of the data on a topic: <code>sensor_msgs/Image</code> for pictures, <code>sensor_msgs/PointCloud2</code> for lidar points, <code>geometry_msgs/Twist</code> for velocity. Both sides must use the same one. The full name is package / kind / name, e.g. <code>sensor_msgs/msg/Image</code> (kind is <code>msg</code>, <code>srv</code> or <code>action</code>); Python writes it <code>from sensor_msgs.msg import Image</code>.</dd>
+      <dt>Header (when + where)</dt><dd>The first part of most sensor messages: a time (<code>stamp</code>) and the frame it was measured in (<code>frame_id</code>). The rest is the data.</dd>
+      <dt>Frame and TF</dt><dd>A frame is a named point of view, like <code>camera_optical</code> or <code>base_link</code> (the robot's body). TF is the shared tree that says where each frame sits relative to the others, so a tool can turn "1 m in front of the camera" into "here in the room".</dd>
+      <dt>Encoding (how to read image bytes)</dt><dd>A label on every <code>sensor_msgs/Image</code>: <code>rgb8</code>, <code>32FC1</code> (float metres), <code>16UC1</code> (millimetres). The sender sets it; each receiver must read it before decoding <code>data</code>. Nothing in between converts or checks it.</dd>
+      <dt>Sim time</dt><dd>With <code>use_sim_time</code> on, programs follow the simulator's clock (the <code>/clock</code> topic) instead of the wall clock, so timestamps line up when the sim runs slow or pauses.</dd>
+    </dl>
+    <h4>How it travels</h4>
+    <dl>
+      <dt>Domain ID (separate rooms)</dt><dd>A number, 0 by default. Programs only see each other if they use the same number. Set with <code>ROS_DOMAIN_ID</code>.</dd>
+      <dt>DDS (delivery service)</dt><dd>The layer underneath that finds the other programs and moves messages over the network. There are several (Fast DDS, Cyclone DDS); everyone talking together should use the same one.</dd>
+      <dt>RMW (which DDS)</dt><dd>The ROS 2 setting that picks the DDS: <code>RMW_IMPLEMENTATION=rmw_fastrtps_cpp</code> (Fast DDS) or <code>rmw_cyclonedds_cpp</code> (Cyclone).</dd>
+      <dt>QoS (delivery rules)</dt><dd>Reliable (resend until it arrives) or best effort (skip lost ones), and keep last N (how many to hold if the reader is slow). The two sides must <i>fit</i>, not be identical: a best-effort listener takes a reliable sender, but a reliable listener gets nothing from a best-effort sender. Then the topic shows up and no data comes through.</dd>
+    </dl>
+    <h4>Other ways to talk</h4>
+    <dl>
+      <dt>Service (question and answer)</dt><dd>One request, one reply, between two programs. For short jobs like "reset the robot". The caller waits for the answer.</dd>
+      <dt>Action (task with progress)</dt><dd>For long jobs like "walk over there": you send a goal, get progress updates, then a result, and can cancel midway. Built from three services (send goal, cancel, get result) and two topics (feedback, status).</dd>
+    </dl>
+    <h4>Tools</h4>
+    <dl>
+      <dt>Source (load ROS into a terminal)</dt><dd>A new terminal doesn't know ROS 2 until you run its <code>setup.bash</code>. Do it in every terminal.</dd>
+      <dt>Package</dt><dd>A folder of ROS 2 programs and message types under one name, like <code>tf2_ros</code>. <code>ros2 run &lt;package&gt; &lt;program&gt;</code> starts one of its programs.</dd>
+      <dt>Spin (keep listening)</dt><dd>Your code doesn't check for messages itself. <code>rclpy.spin(node)</code> waits, and calls your functions (callbacks) when a message arrives or a timer fires. Without it, nothing is received.</dd>
+      <dt>Bag (recording)</dt><dd>A file of recorded topics you can play back later, as if the robot were running.</dd>
+    </dl>
+    <h3>Kinds of messages</h3>
+    <p class="caption" style="margin-top:0">Same delivery underneath; what changes is who sends, the type, the delivery rules and the rate.</p>
+    <div class="minitabs">
+      <button type="button" data-mini="mini-sensor" aria-selected="true">Sensor stream</button>
+      <button type="button" data-mini="mini-vel" aria-selected="false">Velocity command</button>
+      <button type="button" data-mini="mini-plan" aria-selected="false">Joint plan</button>
+      <button type="button" data-mini="mini-stream" aria-selected="false">Joint stream</button>
+      <button type="button" data-mini="mini-srv" aria-selected="false">Service</button>
+      <button type="button" data-mini="mini-act" aria-selected="false">Action</button>
+    </div>
+    <div class="minipanel" id="mini-sensor">
+<svg viewBox="0 0 900 160" role="img" aria-label="Robot publishes camera pictures; viewers subscribe">
+<defs><marker id="hm-sensor" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+<rect x="5" y="10" width="200" height="110" rx="10" class="ra"/>
+<text x="105" y="58" text-anchor="middle" class="b">Robot / simulator</text>
+<text x="105" y="78" text-anchor="middle" class="small">sender</text>
+<rect x="255" y="10" width="390" height="110" rx="10" class="rc"/>
+<text x="272" y="36"><tspan class="b">topic:</tspan> /camera/image</text>
+<text x="272" y="60"><tspan class="b">type:</tspan> sensor_msgs/Image (also PointCloud2, Imu)</text>
+<text x="272" y="84"><tspan class="b">QoS:</tspan> best effort, keep last 5</text>
+<text x="272" y="108"><tspan class="b">rate:</tspan> steady, e.g. 30 per second</text>
+<rect x="695" y="10" width="200" height="110" rx="10" class="ra"/>
+<text x="795" y="58" text-anchor="middle" class="b">RViz, mapping, recorder</text>
+<text x="795" y="78" text-anchor="middle" class="small">receivers (any number)</text>
+<path d="M205,65 L253,65" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hm-sensor)"/>
+<path d="M645,65 L693,65" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hm-sensor)"/>
+<text x="450" y="146" text-anchor="middle" class="small">The big diagram, in short. Data flows out of the robot; anyone may listen.</text>
+</svg>
+<pre><code>msg = Image()
+msg.header.stamp = node.get_clock().now().to_msg()
+msg.header.frame_id = "camera_optical"
+msg.height, msg.width, msg.encoding = 480, 640, "rgb8"
+msg.data = picture_bytes
+pub.publish(msg)                     # 30 times a second</code></pre>
+<p class="caption">Always fill the header. A picture without a time and a frame can't be placed or lined up with other sensors. Best effort: a lost frame is replaced by the next one 33 ms later.</p>
+    </div>
+    <div class="minipanel" id="mini-vel" hidden>
+<svg viewBox="0 0 900 160" role="img" aria-label="Operator publishes a velocity; robot subscribes">
+<defs><marker id="hm-vel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+<rect x="5" y="10" width="200" height="110" rx="10" class="ra"/>
+<text x="105" y="58" text-anchor="middle" class="b">Teleop / your script</text>
+<text x="105" y="78" text-anchor="middle" class="small">sender</text>
+<rect x="255" y="10" width="390" height="110" rx="10" class="rc"/>
+<text x="272" y="36"><tspan class="b">topic:</tspan> /cmd_vel</text>
+<text x="272" y="60"><tspan class="b">type:</tspan> geometry_msgs/Twist</text>
+<text x="272" y="84"><tspan class="b">QoS:</tspan> best effort, keep last 1</text>
+<text x="272" y="108"><tspan class="b">rate:</tspan> steady, 10 to 50 per second</text>
+<rect x="695" y="10" width="200" height="110" rx="10" class="ra"/>
+<text x="795" y="58" text-anchor="middle" class="b">Robot</text>
+<text x="795" y="78" text-anchor="middle" class="small">receiver: walking controller</text>
+<path d="M205,65 L253,65" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hm-vel)"/>
+<path d="M645,65 L693,65" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hm-vel)"/>
+<text x="450" y="146" text-anchor="middle" class="small">Direction flipped: the robot listens. Newest command wins; if they stop, a watchdog stops the robot.</text>
+</svg>
+<pre><code>from geometry_msgs.msg import Twist
+
+msg = Twist()
+msg.linear.x = 0.3                   # forward, m/s
+msg.linear.y = 0.0                   # sideways, m/s
+msg.angular.z = 0.2                  # turn left, rad/s
+pub.publish(msg)                     # again every 0.05 s, even if unchanged</code></pre>
+<p class="caption">Twist has no header. Its numbers are in the robot's own frame (<code>base_link</code>): x is "forward from where the robot faces". Use TwistStamped when you need a time.</p>
+    </div>
+    <div class="minipanel" id="mini-plan" hidden>
+<svg viewBox="0 0 900 160" role="img" aria-label="A planner sends a joint trajectory once; the robot's controller follows it">
+<defs><marker id="hm-plan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+<rect x="5" y="10" width="200" height="110" rx="10" class="ra"/>
+<text x="105" y="58" text-anchor="middle" class="b">Planner / your script</text>
+<text x="105" y="78" text-anchor="middle" class="small">sender</text>
+<rect x="255" y="10" width="390" height="110" rx="10" class="rc"/>
+<text x="272" y="36"><tspan class="b">topic:</tspan> /joint_trajectory</text>
+<text x="272" y="60"><tspan class="b">type:</tspan> trajectory_msgs/JointTrajectory</text>
+<text x="272" y="84"><tspan class="b">QoS:</tspan> reliable, keep last 1</text>
+<text x="272" y="108"><tspan class="b">rate:</tspan> once per new plan</text>
+<rect x="695" y="10" width="200" height="110" rx="10" class="ra"/>
+<text x="795" y="58" text-anchor="middle" class="b">Robot</text>
+<text x="795" y="78" text-anchor="middle" class="small">receiver: trajectory controller</text>
+<path d="M205,65 L253,65" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hm-plan)"/>
+<path d="M645,65 L693,65" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hm-plan)"/>
+<text x="450" y="146" text-anchor="middle" class="small">A few target points with "reach it by" times. The controller works out the motion in between.</text>
+</svg>
+<pre><code>from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
+from builtin_interfaces.msg import Duration
+
+msg = JointTrajectory()
+msg.joint_names = ["left_knee", "right_knee"]
+point = JointTrajectoryPoint()
+point.positions = [0.6, 0.6]         # target angles, rad
+point.time_from_start = Duration(sec=0, nanosec=500_000_000)   # reach in 0.5 s
+msg.points = [point]
+pub.publish(msg)                     # once</code></pre>
+<p class="caption">Sent once, so it must arrive: reliable. Joints are matched by name, not by order on the robot.</p>
+    </div>
+    <div class="minipanel" id="mini-stream" hidden>
+<svg viewBox="0 0 900 160" role="img" aria-label="A controller streams fresh joint targets every few milliseconds">
+<defs><marker id="hm-stream" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+<rect x="5" y="10" width="200" height="110" rx="10" class="ra"/>
+<text x="105" y="58" text-anchor="middle" class="b">Policy / balance loop</text>
+<text x="105" y="78" text-anchor="middle" class="small">sender</text>
+<rect x="255" y="10" width="390" height="110" rx="10" class="rc"/>
+<text x="272" y="36"><tspan class="b">topic:</tspan> /forward_position_controller/commands</text>
+<text x="272" y="60"><tspan class="b">type:</tspan> std_msgs/Float64MultiArray</text>
+<text x="272" y="84"><tspan class="b">QoS:</tspan> best effort, keep last 1</text>
+<text x="272" y="108"><tspan class="b">rate:</tspan> fast: 100 to 500 per second</text>
+<rect x="695" y="10" width="200" height="110" rx="10" class="ra"/>
+<text x="795" y="58" text-anchor="middle" class="b">Robot</text>
+<text x="795" y="78" text-anchor="middle" class="small">receiver: motor drivers</text>
+<path d="M205,65 L253,65" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hm-stream)"/>
+<path d="M645,65 L693,65" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hm-stream)"/>
+<text x="450" y="146" text-anchor="middle" class="small">A fresh target for every joint, every few ms. A late one is useless, so best effort.</text>
+</svg>
+<pre><code>from std_msgs.msg import Float64MultiArray
+
+msg = Float64MultiArray()
+msg.data = [0.61, 0.59]              # one target angle per joint, in the controller's joint order
+pub.publish(msg)                     # every 2 to 10 ms, from a timer</code></pre>
+<p class="caption">The robot answers with a stream of its own: <code>sensor_msgs/JointState</code> (each joint's actual angle, speed, torque). Some robots use their own types; Unitree's low-level command carries, per motor, target angle, target speed, stiffness, damping and extra torque.</p>
+    </div>
+    <div class="minipanel" id="mini-srv" hidden>
+<svg viewBox="0 0 900 160" role="img" aria-label="Client sends one request to a server and waits for one response">
+<defs><marker id="hm-srv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+<rect x="5" y="10" width="200" height="110" rx="10" class="ra"/><text x="105" y="58" text-anchor="middle" class="b">Client</text><text x="105" y="78" text-anchor="middle" class="small">asks, then waits</text>
+<rect x="695" y="10" width="200" height="110" rx="10" class="ra"/><text x="795" y="58" text-anchor="middle" class="b">Server</text><text x="795" y="78" text-anchor="middle" class="small">answers</text>
+<path d="M205,45 L693,45" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hm-srv)"/><text x="450" y="37" text-anchor="middle"><tspan class="b">request</tspan> on /reset_robot (type std_srvs/srv/Trigger: empty)</text>
+<path d="M693,90 L207,90" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hm-srv)"/><text x="450" y="82" text-anchor="middle"><tspan class="b">response</tspan>: success = true, message = "reset done"</text>
+<text x="450" y="146" text-anchor="middle" class="small">One question, one answer, always reliable. Not for streams: nobody else hears it.</text></svg>
+<pre><code>from std_srvs.srv import Trigger
+
+# server (on the robot)
+def reset(request, response):
+    ...                              # do the reset
+    response.success = True
+    response.message = "reset done"
+    return response
+node.create_service(Trigger, "/reset_robot", reset)
+
+# client (your script)
+client = node.create_client(Trigger, "/reset_robot")
+future = client.call_async(Trigger.Request())
+rclpy.spin_until_future_complete(node, future)   # spin until the answer is in
+print(future.result().message)
+
+$ ros2 service call /reset_robot std_srvs/srv/Trigger    # same, from a terminal</code></pre>
+<p class="caption">Use for short one-off jobs: reset, change a setting, "what is X?". If it takes long or you want progress, use an action.</p>
+    </div>
+    <div class="minipanel" id="mini-act" hidden>
+<svg viewBox="0 0 900 200" role="img" aria-label="Client sends a goal; server sends feedback repeatedly, then a result; client may cancel">
+<defs><marker id="hm-act" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+<rect x="5" y="10" width="200" height="150" rx="10" class="ra"/><text x="105" y="78" text-anchor="middle" class="b">Client</text><text x="105" y="98" text-anchor="middle" class="small">gives a task</text>
+<rect x="695" y="10" width="200" height="150" rx="10" class="ra"/><text x="795" y="78" text-anchor="middle" class="b">Server</text><text x="795" y="98" text-anchor="middle" class="small">does it, reports back</text>
+<path d="M205,43 L693,43" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hm-act)"/><text x="450" y="37" text-anchor="middle"><tspan class="b">goal</tspan>: walk to x = 4.0, y = 1.5   <tspan class="small">(a service)</tspan></text>
+<path d="M693,78 L207,78" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hm-act)"/><text x="450" y="72" text-anchor="middle"><tspan class="b">feedback</tspan>: 2.1 m to go, repeating   <tspan class="small">(a topic)</tspan></text>
+<path d="M693,113 L207,113" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hm-act)"/><text x="450" y="107" text-anchor="middle"><tspan class="b">result</tspan>: arrived, or failed   <tspan class="small">(a service)</tspan></text>
+<path d="M205,148 L693,148" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hm-act)"/><text x="450" y="142" text-anchor="middle"><tspan class="b">cancel</tspan>: stop, any time   <tspan class="small">(a service)</tspan></text>
+<text x="450" y="186" text-anchor="middle" class="small">A service stretched over time, plus progress. Type: nav2_msgs/action/NavigateToPose. (A fifth part, a status topic, says "working / done / cancelled".)</text></svg>
+<pre><code>from rclpy.action import ActionClient
+from nav2_msgs.action import NavigateToPose
+
+client = ActionClient(node, NavigateToPose, "/navigate_to_pose")
+goal = NavigateToPose.Goal()
+goal.pose.header.frame_id = "map"            # where x, y are measured from
+goal.pose.pose.position.x, goal.pose.pose.position.y = 4.0, 1.5
+
+def on_feedback(fb):
+    print("distance left:", fb.feedback.distance_remaining)
+
+future = client.send_goal_async(goal, feedback_callback=on_feedback)
+# later: the goal handle gives the result, or .cancel_goal_async() to stop</code></pre>
+<p class="caption">Use for jobs that take seconds or more: walking somewhere, a planned arm motion. Under the hood: three services (goal, cancel, result) and two topics (feedback, status).</p>
+    </div>
+    <h3>Calls</h3>
+<details>
+<summary>Example: send and receive one picture (code)</summary>
+<p class="caption" style="margin-top:6px">The picture in the big diagram, sent and received. Each comment names a box in it.</p>
+<pre><code># ---- sender: camera_sender.py ----
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import QoSProfile, ReliabilityPolicy
+from sensor_msgs.msg import Image                    # type
+
+rclpy.init()                                         # domain: reads ROS_DOMAIN_ID (0 if unset)
+node = Node("camera_driver")                         # publisher node
+qos = QoSProfile(depth=5, reliability=ReliabilityPolicy.BEST_EFFORT)   # QoS: best effort, keep last 5
+pub = node.create_publisher(Image, "/camera/image", qos)               # type + topic + QoS
+
+def send():                                          # a callback: spin calls it on the timer
+    msg = Image()
+    msg.header.stamp = node.get_clock().now().to_msg()   # stamp: sim time if use_sim_time is on
+    msg.header.frame_id = "camera_optical"               # frame_id: which frame it was seen from
+    msg.height, msg.width, msg.encoding = 480, 640, "rgb8"
+    msg.step = 640 * 3                                   # bytes per row
+    msg.data = bytes(640 * 480 * 3)                      # body: an all-black picture
+    pub.publish(msg)                                     # hand it to DDS
+
+node.create_timer(0.1, send)                         # 10 per second
+rclpy.spin(node)                                     # wait and run callbacks until Ctrl+C
+
+# ---- receiver: camera_listener.py ----
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import QoSProfile, ReliabilityPolicy
+from sensor_msgs.msg import Image
+
+rclpy.init()
+node = Node("listener")
+qos = QoSProfile(depth=5, reliability=ReliabilityPolicy.BEST_EFFORT)
+
+def got(msg):                                        # a callback: spin calls it per message
+    print(msg.header.frame_id, msg.header.stamp.sec, msg.width, msg.height)
+
+node.create_subscription(Image, "/camera/image", got, qos)   # same type + topic, fitting QoS
+rclpy.spin(node)
+
+# ---- or just look, no code: ----
+$ ros2 topic echo /camera/image --once --no-arr
+header:
+  stamp:
+    sec: 12
+    nanosec: 350000000
+  frame_id: camera_optical
+height: 480
+width: 640
+encoding: rgb8
+is_bigendian: 0
+step: 1920
+data: '&lt;sequence type: uint8, length: 921600&gt;'</code></pre>
+<p class="caption">Run each with <code>python3</code> in its own sourced terminal, same <code>ROS_DOMAIN_ID</code>. Two experiments: change the topic name in only one of them, or make the listener <code>RELIABLE</code>. Either way the listener goes silent: nothing errors, they just never get paired.</p>
+</details>
+<details>
+<summary>The Node class: methods you'll use most (rclpy)</summary>
+<p class="caption" style="margin-top:6px">Bigger programs make their node a class. It inherits from <code>rclpy.node.Node</code>, so every <code>create_*</code> call below is a method it gets for free, called on <code>self</code>.</p>
+<pre><code>import rclpy
+from rclpy.node import Node
+from std_msgs.msg import String
+
+class Talker(Node):                                  # Talker is a kind of Node
+    def __init__(self):
+        super().__init__("talker")                   # run Node's own setup first: joins ROS with this name
+        self.pub = self.create_publisher(String, "/chat", 10)
+        self.create_subscription(String, "/reply", self.on_reply, 10)
+        self.create_timer(1.0, self.tick)            # every 1 s
+
+    def tick(self):                                  # callbacks are plain methods
+        self.pub.publish(String(data="hi"))
+
+    def on_reply(self, msg):
+        self.get_logger().info(f"got {msg.data}")
+
+rclpy.init()
+node = Talker()
+try:
+    rclpy.spin(node)                                 # wait and run callbacks until Ctrl+C
+finally:
+    node.destroy_node()
+    rclpy.try_shutdown()</code></pre>
+<div class="table-wrap"><table>
+<tr><th>Call</th><th>What it does</th></tr>
+<tr><td><code>rclpy.init()</code> / <code>rclpy.try_shutdown()</code></td><td>Start / stop ROS in this program. Once each, before and after any node.</td></tr>
+<tr><td><code>super().__init__("name")</code></td><td>In your own node class: runs <code>Node</code>'s setup. Must come before any <code>create_*</code>.</td></tr>
+<tr><td><code>create_publisher(Type, topic, qos)</code></td><td>Returns a publisher; send with <code>.publish(msg)</code>.</td></tr>
+<tr><td><code>create_subscription(Type, topic, callback, qos)</code></td><td>Calls <code>callback(msg)</code> for each message. Keep the return value if you may need to remove it later.</td></tr>
+<tr><td><code>create_timer(period_s, callback)</code></td><td>Calls <code>callback()</code> every <code>period_s</code> seconds (follows sim time if <code>use_sim_time</code> is on).</td></tr>
+<tr><td><code>create_service(Type, name, callback)</code> / <code>create_client(Type, name)</code></td><td>Answer requests / send them (see the Service tab above).</td></tr>
+<tr><td><code>get_logger().info(...)</code></td><td>Log with the node's name and a timestamp; also <code>.warn</code>, <code>.error</code>.</td></tr>
+<tr><td><code>get_clock().now()</code></td><td>Current ROS time; <code>.to_msg()</code> for a header stamp.</td></tr>
+<tr><td><code>declare_parameter(name, default)</code> / <code>get_parameter(name).value</code></td><td>Settings you can change from the command line with <code>--ros-args -p name:=value</code>.</td></tr>
+<tr><td><code>rclpy.spin(node)</code> / <code>rclpy.spin_once(node, timeout_sec=0)</code></td><td>Run callbacks forever / just the ones ready now (for a loop you own, e.g. inside another app's update).</td></tr>
+<tr><td><code>destroy_node()</code></td><td>Clean up the node's publishers, subscriptions and timers.</td></tr>
+</table></div>
+<p class="caption">A plain number as <code>qos</code> (the <code>10</code> above) means reliable, keep last 10. Docs: <a href="https://docs.ros.org/en/humble/p/rclpy/rclpy.node.html">rclpy Node API</a>.</p>
+</details>
+<details>
+<summary>Commands you'll use most</summary>
+<pre><code>source /opt/ros/humble/setup.bash        # every new terminal
+# Join the network: all of these must match the other programs, in every new terminal
+export ROS_DOMAIN_ID=0                   # which room
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp   # which DDS (or rmw_cyclonedds_cpp)
+export FASTRTPS_DEFAULT_PROFILES_FILE=/path/to/profile.xml   # optional: how data travels; Fast DDS only, Cyclone uses CYCLONEDDS_URI
+ros2 daemon stop                         # after changing these: forget the old topic list
+
+ros2 topic list                          # what topics exist
+ros2 daemon stop                         # list looks stale or short? restart the helper that caches it
+ros2 topic info /camera/image -v         # who publishes/subscribes, type, QoS
+ros2 topic echo /camera/image --once --no-arr   # one message, without the pixel numbers
+ros2 topic hz /camera/image              # messages per second
+ros2 node list                           # running programs
+ros2 service list                        # services
+ros2 action list                         # actions
+ros2 interface show sensor_msgs/msg/Image   # what fields a type has
+
+ros2 run tf2_ros tf2_echo base_link camera_optical   # where one frame is from another
+ros2 run tf2_tools view_frames                       # PDF of the whole TF tree
+
+rviz2 --ros-args -p use_sim_time:=true   # viewer, following the sim clock
+ros2 bag record /camera/image /tf        # record; Ctrl+C to stop
+ros2 bag play &lt;bag_folder&gt;               # play it back</code></pre>
+</details>
+    <h3>In this project</h3>
+    <ul>
+      <li>ROS 2 Humble with Fast DDS over plain UDP: <code>Scripts/ROS2/ros2_environment.py</code>, <code>config/fastdds_udp.xml</code>.</li>
+      <li>To join the sim from another container: <code>ROS_DOMAIN_ID=0</code>, <code>RMW_IMPLEMENTATION=rmw_fastrtps_cpp</code>, <code>FASTRTPS_DEFAULT_PROFILES_FILE</code> pointing at a copy of <code>config/fastdds_udp.xml</code>.</li>
+      <li>Sensor topic names: <code>config/g1_sensors.json</code>. RViz setup: <code>docs/G1_RVIZ.md</code>.</li>
+      <li>Topics between machines over Zenoh: <a href="temp_diagrams/ros2_dds_zenoh.html">ros2_dds_zenoh.html</a>.</li>
+      <li>Sim to RViz: who opens the ROS 2 connection, the publisher graph, and where image encoding is set and read: <a href="temp_diagrams/depth_message_journey.html">depth_message_journey.html</a>.</li>
+    </ul>
+  </section>
+
+
+  <!-- ===== 9 DDS ===== -->
+  <section class="panel" id="dds" role="tabpanel">
+    <h2>DDS: Fast DDS and Cyclone</h2>
+    <p class="lead">The delivery layer under ROS 2, and usable without ROS 2 too. Fast DDS and Cyclone DDS are two makes of it.</p>
+    <svg viewBox="0 0 900 330" role="img" aria-label="A ROS 2 node goes through RMW to either Fast DDS or Cyclone DDS; a program without ROS 2 uses Cyclone DDS directly; all speak RTPS over UDP or shared memory">
+      <defs><marker id="hdds" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+      <text x="10" y="22" class="b">With ROS 2</text>
+      <rect x="10" y="32" width="520" height="40" rx="8" class="ra"/><text x="270" y="57" text-anchor="middle" class="b">Your node (rclpy or rclcpp): publish, subscribe</text>
+      <rect x="10" y="94" width="520" height="40" rx="8" class="rc"/><text x="270" y="113" text-anchor="middle" class="b">RMW: the plug that picks the DDS</text><text x="270" y="128" text-anchor="middle" class="small">RMW_IMPLEMENTATION=…</text>
+      <rect x="10" y="156" width="250" height="52" rx="8" class="rb"/><text x="135" y="178" text-anchor="middle" class="b">Fast DDS</text><text x="135" y="196" text-anchor="middle" class="small">rmw_fastrtps_cpp (the default)</text>
+      <rect x="280" y="156" width="250" height="52" rx="8" class="rb"/><text x="405" y="178" text-anchor="middle" class="b">Cyclone DDS</text><text x="405" y="196" text-anchor="middle" class="small">rmw_cyclonedds_cpp</text>
+      <path d="M270,72 L270,92" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hdds)"/><path d="M200,134 L150,154" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hdds)"/><path d="M340,134 L390,154" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hdds)"/>
+      <text x="570" y="22" class="b">Without ROS 2</text>
+      <rect x="570" y="32" width="320" height="102" rx="8" class="ra"/><text x="730" y="62" text-anchor="middle" class="b">A program using DDS directly</text><text x="730" y="82" text-anchor="middle" class="small">e.g. the cyclonedds Python package,</text><text x="730" y="98" text-anchor="middle" class="small">or a robot maker&#39;s SDK</text><text x="730" y="118" text-anchor="middle" class="small">no ROS 2 installed at all</text>
+      <rect x="640" y="156" width="250" height="52" rx="8" class="rb"/><text x="765" y="178" text-anchor="middle" class="b">Cyclone DDS</text><text x="765" y="196" text-anchor="middle" class="small">used as a library</text>
+      <path d="M765,134 L765,154" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hdds)"/>
+      <rect x="10" y="232" width="880" height="40" rx="8" class="rc"/><text x="450" y="251" text-anchor="middle" class="b">RTPS: the shared wire language every DDS speaks</text><text x="450" y="266" text-anchor="middle" class="small">so Fast DDS and Cyclone can usually talk to each other, and a plain DDS program can talk to ROS 2 nodes</text>
+      <path d="M135,208 L135,230" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hdds)"/><path d="M405,208 L405,230" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hdds)"/><path d="M765,208 L765,230" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hdds)"/>
+      <rect x="10" y="286" width="880" height="34" rx="8" style="fill:none; stroke: var(--muted); stroke-dasharray: 6 4"/><text x="450" y="308" text-anchor="middle">Network: UDP packets between machines · shared memory inside one machine (if allowed)</text>
+    </svg>
+    <p class="caption">ROS 2 never moves bytes itself: it hands them to whichever DDS the RMW picked. Same picture as the DDS band in "ROS 2 basics", opened up.</p>
+    <h3>Ideas</h3>
+    <dl>
+      <dt>DDS (delivery service)</dt><dd>The software that finds other programs and moves messages between them. ROS 2 sits on top of it, but a program can use it directly, without ROS 2.</dd>
+      <dt>Fast DDS, Cyclone DDS (two makes)</dt><dd>Two different DDS programs that do the same job. Fast DDS is ROS 2's default; Cyclone is common on robots and in robot makers' SDKs. Pick one and use it everywhere: they <i>can</i> talk to each other, but their defaults differ and mixing them is a common source of "it almost works".</dd>
+      <dt>RTPS (shared wire language)</dt><dd>The format every DDS uses on the network. It's why two makes can understand each other at all.</dd>
+      <dt>Discovery (finding each other)</dt><dd>When a program starts, its DDS announces itself on the network (multicast) and listens for others. Wi-Fi and some routers block multicast; then you list the other machines' addresses by hand (unicast peers).</dd>
+      <dt>Network interface (which network card)</dt><dd>A PC can have Ethernet, Wi-Fi and Docker's virtual networks. If DDS picks the wrong one, nothing arrives. Name the right one in the config file.</dd>
+      <dt>Config file</dt><dd>Each make reads its own XML settings file: Fast DDS from <code>FASTRTPS_DEFAULT_PROFILES_FILE</code>, Cyclone from <code>CYCLONEDDS_URI</code>. Interfaces, peers, transports and buffer sizes go here, not in your code.</dd>
+      <dt>ROS names on DDS</dt><dd>ROS 2 adds a prefix when it turns a topic into a DDS topic: ROS <code>/cmd_vel</code> is DDS <code>rt/cmd_vel</code>. A plain DDS program must use the <code>rt/</code> name (and the exact type name) to be seen by ROS 2.</dd>
+    </dl>
+    <div class="table-wrap"><table>
+      <tr><th>DDS</th><th>Picked with</th><th>Settings file variable</th></tr>
+      <tr><td>Fast DDS</td><td><code>RMW_IMPLEMENTATION=rmw_fastrtps_cpp</code></td><td><code>FASTRTPS_DEFAULT_PROFILES_FILE</code> (newer releases also accept <code>FASTDDS_DEFAULT_PROFILES_FILE</code>; "RTPS" because Fast DDS used to be called Fast RTPS)</td></tr>
+      <tr><td>Cyclone DDS</td><td><code>RMW_IMPLEMENTATION=rmw_cyclonedds_cpp</code></td><td><code>CYCLONEDDS_URI</code></td></tr>
+    </table></div>
+    <p class="caption">The settings variable only works with its own DDS. Switch the RMW and the other one is silently ignored; the XML formats differ too.</p>
+    <h3>Calls</h3>
+<pre><code># Pick the DDS for ROS 2 (every terminal, before starting nodes)
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp     # or rmw_fastrtps_cpp
+ros2 doctor --report | grep -i middleware        # check which one is active
+
+# Cyclone settings file
+export CYCLONEDDS_URI=file:///path/to/cyclonedds.xml
+
+&lt;CycloneDDS&gt;&lt;Domain&gt;
+  &lt;General&gt;&lt;Interfaces&gt;&lt;NetworkInterface name="eth0"/&gt;&lt;/Interfaces&gt;&lt;/General&gt;   &lt;!-- which card --&gt;
+  &lt;Discovery&gt;&lt;Peers&gt;&lt;Peer address="&lt;peer-ip&gt;"/&gt;&lt;/Peers&gt;&lt;/Discovery&gt;     &lt;!-- if multicast is blocked --&gt;
+&lt;/Domain&gt;&lt;/CycloneDDS&gt;
+
+# Fast DDS settings file
+export FASTRTPS_DEFAULT_PROFILES_FILE=/path/to/fastdds.xml
+
+# See it from DDS's side: ROS topics appear with the rt/ prefix
+ros2 topic list                     # /cmd_vel
+# a plain DDS tool shows the same topic as rt/cmd_vel</code></pre>
+    <h3>In this project</h3>
+    <ul>
+      <li>The sim uses Fast DDS, UDP only: <code>Scripts/ROS2/ros2_environment.py</code> (line 23 sets the default), <code>config/fastdds_udp.xml</code>.</li>
+      <li>The robot side and Unitree's SDK use Cyclone DDS directly; Isaac Sim also ships <code>rmw_cyclonedds_cpp</code>, so switching is one setting. Background: <a href="temp_diagrams/ros2_dds_zenoh.html">ros2_dds_zenoh.html</a>.</li>
+      <li>Unitree's topics are DDS names like <code>rt/lowcmd</code>: the <code>rt/</code> prefix is the ROS-on-DDS naming above.</li>
+    </ul>
+  </section>
+
+  <!-- ===== 10 WEBRTC ===== -->
+  <section class="panel" id="webrtc" role="tabpanel">
+    <h2>WebRTC</h2>
+    <p class="lead">Live video and small messages between two programs, with very low delay. Not part of ROS 2: a separate path, built for browsers.</p>
+    <svg viewBox="0 0 900 360" role="img" aria-label="Two peers exchange offer, answer and ICE candidates through a signaling server, then send video and data directly to each other; STUN and TURN help when they are on different networks">
+      <defs><marker id="hwrtc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+      <rect x="10" y="90" width="230" height="150" rx="10" class="ra"/>
+      <text x="125" y="114" text-anchor="middle" class="b">Peer A: sender</text><text x="125" y="130" text-anchor="middle" class="small">e.g. robot or PC</text>
+      <rect x="30" y="144" width="190" height="34" rx="6" class="rb"/><text x="125" y="166" text-anchor="middle">camera</text>
+      <rect x="30" y="190" width="190" height="34" rx="6" class="rb"/><text x="125" y="212" text-anchor="middle">encoder (H.264)</text>
+      <path d="M125,178 L125,188" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hwrtc)"/>
+      <rect x="660" y="90" width="230" height="150" rx="10" class="ra"/>
+      <text x="775" y="114" text-anchor="middle" class="b">Peer B: receiver</text><text x="775" y="130" text-anchor="middle" class="small">e.g. a browser on the Quest</text>
+      <rect x="680" y="144" width="190" height="34" rx="6" class="rb"/><text x="775" y="166" text-anchor="middle">decoder</text>
+      <rect x="680" y="190" width="190" height="34" rx="6" class="rb"/><text x="775" y="212" text-anchor="middle">screen / &lt;video&gt;</text>
+      <path d="M775,178 L775,188" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hwrtc)"/>
+
+      <rect x="330" y="10" width="240" height="56" rx="10" class="rc"/>
+      <text x="450" y="34" text-anchor="middle" class="b">Signaling server</text><text x="450" y="52" text-anchor="middle" class="small">your own, e.g. a WebSocket</text>
+      <path d="M240,110 L328,52" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hwrtc)" marker-start="url(#hwrtc)"/><path d="M572,52 L660,110" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hwrtc)" marker-start="url(#hwrtc)"/>
+      <text x="125" y="66" text-anchor="middle" class="small">① offer</text><text x="125" y="80" text-anchor="middle" class="small">③ ICE candidates</text>
+      <text x="775" y="66" text-anchor="middle" class="small">② answer</text><text x="775" y="80" text-anchor="middle" class="small">③ ICE candidates</text>
+
+      <path d="M240,170 L658,170" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hwrtc)"/>
+      <text x="450" y="160" text-anchor="middle"><tspan class="b">④ video track</tspan>: UDP, encrypted, straight peer to peer</text>
+      <text x="450" y="186" text-anchor="middle" class="small">lossy on purpose: a late frame is dropped, never waited for</text>
+      <path d="M240,214 L658,214" style="stroke: var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#hwrtc)" marker-start="url(#hwrtc)"/>
+      <text x="450" y="206" text-anchor="middle"><tspan class="b">data channel</tspan>: your own messages, both ways</text>
+      <text x="450" y="230" text-anchor="middle" class="small">reliable or not, you choose per channel</text>
+
+      <rect x="10" y="268" width="420" height="80" rx="10" style="fill:none; stroke: var(--muted); stroke-dasharray: 6 4"/>
+      <text x="220" y="292" text-anchor="middle" class="b">STUN server: "what is my public address?"</text><text x="220" y="312" text-anchor="middle" class="small">helps each peer find an address the other can reach</text><text x="220" y="328" text-anchor="middle" class="small">(not needed on one local network)</text>
+      <rect x="470" y="268" width="420" height="80" rx="10" style="fill:none; stroke: var(--muted); stroke-dasharray: 6 4"/>
+      <text x="680" y="292" text-anchor="middle" class="b">TURN server: relay</text><text x="680" y="312" text-anchor="middle" class="small">if no direct path works, the video goes through it</text><text x="680" y="328" text-anchor="middle" class="small">(slower, last resort)</text>
+    </svg>
+    <p class="caption">Signaling only sets up the call (①–③). After that, video and data go straight between the peers (④). The signaling server isn't part of WebRTC: you bring your own.</p>
+    <h3>Ideas</h3>
+    <dl>
+      <dt>WebRTC</dt><dd>A way for two programs to send live video, audio and small messages to each other with very little delay. Every browser has it built in, so a web page can receive a robot's camera with no app.</dd>
+      <dt>Peer (one end)</dt><dd>Each side of the call. In code it's one connection object (<code>RTCPeerConnection</code>). A hub with three users has three peer connections.</dd>
+      <dt>Signaling (setting up the call)</dt><dd>Before any video flows, the peers swap a few setup notes. WebRTC doesn't say how; you pick, usually a WebSocket to a small server.</dd>
+      <dt>Offer and answer (SDP)</dt><dd>The setup notes themselves: a text block saying what each side can send or receive (video, which codec, which sizes). One side offers, the other answers.</dd>
+      <dt>ICE candidate (an address to try)</dt><dd>Each side lists the addresses it might be reachable at. Both try pairs until one connects.</dd>
+      <dt>STUN and TURN</dt><dd>Helpers for peers on different networks. STUN tells a peer its public address; TURN relays the traffic when nothing direct works. On one local network you often need neither.</dd>
+      <dt>Track (a live stream)</dt><dd>One video or audio stream. Built to stay live: lost or late frames are skipped, so the picture never falls behind.</dd>
+      <dt>Data channel (your messages)</dt><dd>A side pipe on the same connection for your own messages, like head pose or commands. Each channel is reliable (like TCP) or not (like UDP), your choice.</dd>
+      <dt>Codec (video squeezing)</dt><dd>How frames are compressed for sending: H.264, VP8, VP9. Both sides must agree in the offer and answer. Hardware encoders (e.g. on a Jetson) make H.264 cheap.</dd>
+    </dl>
+    <h3>Calls</h3>
+<details>
+<summary>Receiver in a browser (JavaScript)</summary>
+<pre><code>const ws = new WebSocket("wss://pc-address:8443/signal");    // signaling: your own server
+const pc = new RTCPeerConnection();                          // this peer
+
+pc.ontrack = (e) =&gt; { videoElement.srcObject = e.streams[0]; };   // ④ video arrives
+pc.ondatachannel = (e) =&gt; { e.channel.onmessage = (m) =&gt; console.log(m.data); };
+pc.onicecandidate = (e) =&gt; {                                  // ③ send my addresses
+  if (e.candidate) ws.send(JSON.stringify({ type: "ice", candidate: e.candidate }));
+};
+
+ws.onmessage = async (m) =&gt; {
+  const msg = JSON.parse(m.data);
+  if (msg.type === "offer") {                                // ① their offer
+    await pc.setRemoteDescription(msg);
+    await pc.setLocalDescription(await pc.createAnswer());   // ② my answer
+    ws.send(JSON.stringify(pc.localDescription));
+  }
+  if (msg.type === "ice") await pc.addIceCandidate(msg.candidate);
+};</code></pre>
+</details>
+<details>
+<summary>Sender in Python (aiortc)</summary>
+<pre><code>from aiortc import RTCPeerConnection, RTCSessionDescription
+
+pc = RTCPeerConnection()
+pc.addTrack(camera_track)                         # a MediaStreamTrack that returns frames
+channel = pc.createDataChannel("pose")            # optional: your own messages
+
+await pc.setLocalDescription(await pc.createOffer())          # ① offer
+send_to_signaling({"type": "offer", "sdp": pc.localDescription.sdp})
+answer = await receive_from_signaling()                       # ② answer
+await pc.setRemoteDescription(RTCSessionDescription(sdp=answer["sdp"], type="answer"))
+channel.send("hello")</code></pre>
+</details>
+<details>
+<summary>Debugging</summary>
+<pre><code>chrome://webrtc-internals      # in Chrome / the Quest browser: every connection, ICE pairs, bitrate, dropped frames
+about:webrtc                   # the same in Firefox</code></pre>
+</details>
+    <h3>In this project</h3>
+    <ul>
+      <li>Teleop neck: Quest ⇄ PC (<code>neck_server</code>) ⇄ robot, two WebRTC legs with the PC in the middle; signaling over <code>wss://&lt;pc&gt;:8443/signal</code>. Data channels <code>pose</code> and <code>ctrl</code>.</li>
+      <li>The robot sends H.264 from GStreamer's <code>webrtcbin</code>; the PC uses aiortc. Rules: <code>docs/neck/protocol.md</code> on the <code>neck</code> branch of <code>G1_teleoperation_desktop</code>.</li>
+      <li>Background and where Isaac Sim could plug in: <a href="temp_diagrams/neck_camera_webrtc.html">neck_camera_webrtc.html</a>. Map blocks are planned on a new reliable data channel (<code>docs/MAPPING_PLAN.md</code>).</li>
+    </ul>
+  </section>
+
+  <!-- ===== 11 MAPS FROM SENSORS ===== -->
+  <section class="panel" id="maps" role="tabpanel">
+    <h2>Maps from sensors</h2>
+    <p class="lead">A scan only says where points are relative to the sensor. Add the sensor's pose at that moment, and you can fold every scan into one map of the world. Ready-made mappers do this for you: OctoMap (cubes) and nvblox (mesh), each with its own tab. They all follow the same pattern: join the ROS network, read a point topic and <code>/tf</code>, publish something RViz can draw.</p>
+    <h3>Ideas</h3>
+    <dl>
+      <dt>Voxel</dt><dd>Space cut into small cubes (e.g. 10 cm); each scan point marks the cube it lands in.</dd>
+      <dt>Occupancy map</dt><dd>Each voxel holds a probability: occupied, free or unknown. Rays mark the cells they pass through as free, so things that move away get erased.</dd>
+      <dt>Octree</dt><dd>OctoMap's storage: one big cube split into 8, each split again, only where needed. Big empty areas stay one large cell, so memory follows what's seen, not the area.</dd>
+      <dt>Sparse blocks</dt><dd>The other common storage (voxblox, nvblox): fixed-size blocks in a hash table keyed by integer block coordinates; a block exists only near a surface. No map size needed up front.</dd>
+      <dt>Pose at scan time</dt><dd>Each scan must be placed with the pose from <i>when it was taken</i> (TF lookup by the message stamp). With sim time, every node needs <code>use_sim_time:=true</code>.</dd>
+      <dt>Cubes vs TSDF</dt><dd>Occupancy cubes are blocky: a wall near a cell boundary shows as 2 layers. A TSDF stores distance-to-surface per voxel and puts the surface at the zero crossing, giving thin surfaces and a mesh.</dd>
+      <dt>Markers redraw</dt><dd>A <code>MarkerArray</code> is a list of "draw this shape" orders: <code>frame_id</code>, <code>type</code> (<code>CUBE_LIST</code> = 6), <code>scale</code>, <code>color</code>, <code>points</code>. A marker with the same namespace and id replaces the old one, so OctoMap resends its whole map each scan and RViz keeps only the latest. RViz itself remembers nothing; the mapper is the memory.</dd>
+    </dl>
+    <h3>Calls</h3>
+<pre><code># any ROS tool in a throwaway container on the host's ROS network
+docker run --rm -it --network host \
+  -e ROS_DOMAIN_ID=0 -e RMW_IMPLEMENTATION=rmw_fastrtps_cpp \
+  -e FASTRTPS_DEFAULT_PROFILES_FILE=/w/fastdds.xml -v $PWD:/w:ro \
+  osrf/ros:humble-desktop bash -lc 'apt-get update -qq &amp;&amp; apt-get install -y -qq ros-humble-&lt;pkg&gt; &amp;&amp;
+    source /opt/ros/humble/setup.bash &amp;&amp; ros2 run &lt;pkg&gt; &lt;node&gt; --ros-args ...'</code></pre>
+    <h3>In this project</h3>
+    <ul>
+      <li>Step-by-step commands for OctoMap and nvblox on our sim, with our values: <a href="MAPPING_SETUP.md">docs/MAPPING_SETUP.md</a>.</li>
+      <li>The real map will be a TSDF mesh: <code>docs/temp_diagrams/voxel_tsdf_nvblox.html</code>.</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="octomap" role="tabpanel">
+    <h2>OctoMap</h2>
+    <p class="lead">The standard ready-made voxel map in ROS: occupied and free cubes in an octree. Quick to run, good for checking that points, frames and clocks line up.</p>
+    <svg viewBox="0 0 900 150" role="img" aria-label="Lidar points and the TF pose go into octomap_server, which keeps an octree of occupied and free cells and publishes markers for RViz">
+      <defs><marker id="hmap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+      <rect x="5" y="10" width="190" height="56" rx="8" class="rb"/>
+      <text x="100" y="34" text-anchor="middle" class="b">PointCloud2</text>
+      <text x="100" y="52" text-anchor="middle" class="small">points in the sensor frame</text>
+      <rect x="5" y="84" width="190" height="56" rx="8" class="rb"/>
+      <text x="100" y="108" text-anchor="middle" class="b">/tf</text>
+      <text x="100" y="126" text-anchor="middle" class="small">map frame → sensor, over time</text>
+      <rect x="270" y="30" width="250" height="90" rx="10" class="rc"/>
+      <text x="395" y="56" text-anchor="middle" class="b">octomap_server</text>
+      <text x="395" y="76" text-anchor="middle" class="small">pose at the scan's stamp → world points</text>
+      <text x="395" y="94" text-anchor="middle" class="small">ray: cells on the way = free,</text>
+      <text x="395" y="110" text-anchor="middle" class="small">cell at the end = occupied</text>
+      <rect x="600" y="10" width="295" height="56" rx="8" class="ra"/>
+      <text x="747" y="34" text-anchor="middle" class="b">/occupied_cells_vis_array</text>
+      <text x="747" y="52" text-anchor="middle" class="small">MarkerArray → cubes in RViz</text>
+      <rect x="600" y="84" width="295" height="56" rx="8" class="ra"/>
+      <text x="747" y="108" text-anchor="middle" class="b">/octomap_binary, /…point_cloud_centers</text>
+      <text x="747" y="126" text-anchor="middle" class="small">the map for other programs</text>
+      <path d="M195 38 L266 62" class="arrow" style="marker-end:url(#hmap)"/>
+      <path d="M195 112 L266 92" class="arrow" style="marker-end:url(#hmap)"/>
+      <path d="M520 62 L596 38" class="arrow" style="marker-end:url(#hmap)"/>
+      <path d="M520 88 L596 112" class="arrow" style="marker-end:url(#hmap)"/>
+    </svg>
+    <p class="caption">If the cubes stay sharp while the robot turns, the pose was looked up at the scan's time: the frames and clocks are right.</p>
+    <h3>Quick start</h3>
+    <p class="caption">Placeholders: <code>&lt;points&gt;</code> your PointCloud2 topic, <code>&lt;map_frame&gt;</code> the fixed frame (often <code>map</code> or <code>world</code>), <code>&lt;sensor_frame&gt;</code> the cloud's <code>frame_id</code>, <code>&lt;profile.xml&gt;</code> your DDS profile, if any.</p>
+    <ol class="qs">
+      <li><b>Check the inputs.</b> Points arrive, and <code>/tf</code> can place the sensor in the map frame.
+<pre><code>ros2 topic hz &lt;points&gt;
+ros2 topic echo &lt;points&gt; --field header.frame_id --once     # → &lt;sensor_frame&gt;
+ros2 run tf2_ros tf2_echo &lt;map_frame&gt; &lt;sensor_frame&gt;        # must print a transform</code></pre></li>
+      <li><b>Install and run.</b> Either natively, or in a throwaway container that joins the host's ROS network.
+<pre><code># native (Humble)
+sudo apt install ros-humble-octomap-server
+ros2 run octomap_server octomap_server_node --ros-args \
+  -r cloud_in:=&lt;points&gt; -p frame_id:=&lt;map_frame&gt; -p resolution:=0.1 \
+  -p sensor_model.max_range:=15.0 -p use_sim_time:=true      # false on a real robot
+
+# or Docker: nothing left behind after Ctrl+C
+docker run --rm -it --network host -e ROS_DOMAIN_ID=0 \
+  osrf/ros:humble-desktop bash -lc 'apt-get update -qq &amp;&amp; apt-get install -y -qq ros-humble-octomap-server &amp;&amp;
+    source /opt/ros/humble/setup.bash &amp;&amp; ros2 run octomap_server octomap_server_node --ros-args \
+    -r cloud_in:=&lt;points&gt; -p frame_id:=&lt;map_frame&gt; -p resolution:=0.1 -p use_sim_time:=true'
+# with a DDS profile, also: -e FASTRTPS_DEFAULT_PROFILES_FILE=/w/&lt;profile.xml&gt; -v $PWD:/w:ro</code></pre></li>
+      <li><b>Show it in RViz.</b> Fixed Frame <code>&lt;map_frame&gt;</code> → Add → By display type → <b>MarkerArray</b> → Topic <code>/occupied_cells_vis_array</code>.</li>
+      <li><b>Check.</b> Move or turn the sensor. Cubes stay on the surfaces and sharp: frames and clocks are right. Cubes smear while turning: wrong stamps or <code>use_sim_time</code>. Nothing appears: wrong topic, or <code>tf2_echo</code> in step 1 failed.</li>
+      <li><b>Stop.</b> Ctrl+C. RViz keeps the last cubes until you remove the display.</li>
+    </ol>
+    <div class="table-wrap" style="margin-top:10px"><table>
+      <tr><th>Parameter</th><th>Means</th></tr>
+      <tr><td><code>frame_id</code></td><td>the fixed frame the map is built in</td></tr>
+      <tr><td><code>resolution</code></td><td>voxel size, metres</td></tr>
+      <tr><td><code>sensor_model.max_range</code></td><td>ignore points further than this</td></tr>
+      <tr><td><code>cloud_in</code> (remap)</td><td>the point cloud topic to read</td></tr>
+    </table></div>
+    <h3>In this project</h3>
+    <ul>
+      <li>Plumbing test passed 2026-11-26: <code>/g1/lidar/points</code> + <code>/tf</code> with <code>frame_id:=World</code>; results in <code>docs/architecture/mapping_in_sim.html</code>, command in <a href="MAPPING_SETUP.md">docs/MAPPING_SETUP.md</a>.</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="nvblox" role="tabpanel">
+    <h2>nvblox</h2>
+    <p class="lead">NVIDIA's GPU mapper: a TSDF in sparse blocks, with a mesh out. Takes depth images and lidar, and runs inside NVIDIA's Isaac ROS container.</p>
+    <svg viewBox="0 0 900 150" role="img" aria-label="An organised point cloud and the TF pose go into nvblox_node, which keeps a TSDF in sparse GPU blocks and publishes a mesh for RViz">
+      <defs><marker id="hnv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"/></marker></defs>
+      <rect x="5" y="10" width="190" height="56" rx="8" class="rb"/>
+      <text x="100" y="34" text-anchor="middle" class="b">organised PointCloud2</text>
+      <text x="100" y="52" text-anchor="middle" class="small">height × width grid, NaN = no hit</text>
+      <rect x="5" y="84" width="190" height="56" rx="8" class="rb"/>
+      <text x="100" y="108" text-anchor="middle" class="b">/tf</text>
+      <text x="100" y="126" text-anchor="middle" class="small">map frame → sensor, over time</text>
+      <rect x="270" y="30" width="250" height="90" rx="10" class="rc"/>
+      <text x="395" y="56" text-anchor="middle" class="b">nvblox_node (GPU)</text>
+      <text x="395" y="76" text-anchor="middle" class="small">grid → depth image → TSDF</text>
+      <text x="395" y="94" text-anchor="middle" class="small">in sparse blocks; mesh where</text>
+      <text x="395" y="110" text-anchor="middle" class="small">the distance crosses zero</text>
+      <rect x="600" y="10" width="295" height="56" rx="8" class="ra"/>
+      <text x="747" y="34" text-anchor="middle" class="b">/nvblox_node/mesh</text>
+      <text x="747" y="52" text-anchor="middle" class="small">changed blocks → NvbloxMesh in RViz</text>
+      <rect x="600" y="84" width="295" height="56" rx="8" class="ra"/>
+      <text x="747" y="108" text-anchor="middle" class="b">ESDF slice, occupancy grid</text>
+      <text x="747" y="126" text-anchor="middle" class="small">distance maps for navigation</text>
+      <path d="M195 38 L266 62" class="arrow" style="marker-end:url(#hnv)"/>
+      <path d="M195 112 L266 92" class="arrow" style="marker-end:url(#hnv)"/>
+      <path d="M520 62 L596 38" class="arrow" style="marker-end:url(#hnv)"/>
+      <path d="M520 88 L596 112" class="arrow" style="marker-end:url(#hnv)"/>
+    </svg>
+    <p class="caption">Unlike OctoMap, the mesh topic sends only the blocks that changed, so the viewer keeps the rest.</p>
+    <h3>Ideas</h3>
+    <dl>
+      <dt>nvblox</dt><dd>NVIDIA's GPU TSDF mapper (sparse blocks, mesh out). It treats a lidar scan as a depth image, so it needs an <b>organised</b> cloud whose <code>height</code> × <code>width</code> matches its <code>lidar_height</code> / <code>lidar_width</code> settings; it rejects others ("LiDAR intrinsics are inconsistent").</dd>
+      <dt>Isaac ROS dev container</dt><dd>NVIDIA's Docker image with CUDA and ROS 2 matched for its packages (nvblox and others). Built and entered with <code>run_dev.sh</code> from <code>isaac_ros_common</code>; it starts with <code>--rm</code>, so anything <code>apt</code>-installed inside is lost when it stops. Bake installs into your own Dockerfile.</dd>
+    </dl>
+    <h3>Quick start</h3>
+    <p class="caption">Needs an NVIDIA GPU, Docker with the NVIDIA container toolkit, and about 60 GB of disk. Placeholders as in the OctoMap tab, plus <code>&lt;W&gt;</code> × <code>&lt;H&gt;</code> the lidar's columns × rows and <code>&lt;down&gt;</code>, <code>&lt;up&gt;</code> its lowest and highest beam angle in radians.</p>
+    <ol class="qs">
+      <li><b>Host: get the build scripts.</b>
+<pre><code>sudo apt-get install -y docker-buildx       # only if the build says buildx is missing
+export ISAAC_ROS_WS=~/workspaces/isaac_ros-dev
+mkdir -p $ISAAC_ROS_WS/src &amp;&amp; cd $ISAAC_ROS_WS/src
+git clone -b release-3.2 https://github.com/NVIDIA-ISAAC-ROS/isaac_ros_common.git</code></pre></li>
+      <li><b>Host: build and enter the container.</b> The first run builds the image (tens of GB, ~40 min). Running it again opens another shell in the same container. <code>$ISAAC_ROS_WS</code> is shared as <code>/workspaces/isaac_ros-dev</code>.
+<pre><code>cd $ISAAC_ROS_WS &amp;&amp; ./src/isaac_ros_common/scripts/run_dev.sh</code></pre></li>
+      <li><b>Container: install nvblox.</b> Repeat after every new container: it starts with <code>--rm</code>.
+<pre><code>sudo apt update &amp;&amp; sudo apt-get install -y ros-humble-isaac-ros-nvblox
+ros2 pkg list | grep nvblox_ros</code></pre></li>
+      <li><b>Container: join your ROS network.</b> In every new shell. Put a DDS profile in <code>$ISAAC_ROS_WS</code> on the host first, if you use one.
+<pre><code>export ROS_DOMAIN_ID=0 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+export FASTRTPS_DEFAULT_PROFILES_FILE=/workspaces/isaac_ros-dev/&lt;profile.xml&gt;   # optional
+ros2 daemon stop                  # forget the topic list cached before the exports
+ros2 topic hz &lt;points&gt;</code></pre></li>
+      <li><b>Check the cloud is organised.</b> nvblox needs a grid, so <code>height</code> must be &gt; 1 and match <code>&lt;H&gt;</code>. If it is 1, write a converter that bins points by angle into <code>&lt;H&gt;</code> × <code>&lt;W&gt;</code> (empty cells NaN) and feed nvblox its output.
+<pre><code>ros2 topic echo &lt;points&gt; --field height --once
+ros2 topic echo &lt;points&gt; --field width --once</code></pre></li>
+      <li><b>Run nvblox on the lidar only.</b>
+<pre><code>ros2 run nvblox_ros nvblox_node --ros-args -r pointcloud:=&lt;points&gt; \
+  -p global_frame:=&lt;map_frame&gt; -p use_sim_time:=true \
+  -p use_lidar:=true -p use_depth:=false -p use_color:=false \
+  -p lidar_width:=&lt;W&gt; -p lidar_height:=&lt;H&gt; \
+  -p use_non_equal_vertical_fov_lidar_params:=true \
+  -p min_angle_below_zero_elevation_rad:=&lt;down&gt; -p max_angle_above_zero_elevation_rad:=&lt;up&gt; \
+  -p map_clearing_frame_id:=&lt;sensor_frame&gt;     # default base_link; set it if you have none</code></pre></li>
+      <li><b>Show it in RViz.</b> Run <code>rviz2</code> in the container (it has the plugin). Fixed Frame <code>&lt;map_frame&gt;</code> → Add → <b>nvblox_rviz_plugin/NvbloxMesh</b> → Topic <code>/nvblox_node/mesh</code>.</li>
+      <li><b>Check.</b> A mesh grows on the surfaces as the sensor moves. "LiDAR intrinsics are inconsistent" in the log: <code>&lt;W&gt;</code>, <code>&lt;H&gt;</code> or the angles don't match the cloud.</li>
+      <li><b>Stop.</b> Ctrl+C nvblox. <code>exit</code> the first container shell to delete the container (and the install).</li>
+    </ol>
+    <div class="table-wrap" style="margin-top:10px"><table>
+      <tr><th>Parameter</th><th>Means</th></tr>
+      <tr><td><code>pointcloud</code> (remap)</td><td>the organised lidar topic to read</td></tr>
+      <tr><td><code>global_frame</code></td><td>the fixed frame the map is built in</td></tr>
+      <tr><td><code>lidar_width</code>, <code>lidar_height</code></td><td>grid size; must match the cloud exactly</td></tr>
+      <tr><td><code>min_angle_below_zero_elevation_rad</code>, <code>max_angle_above_zero_elevation_rad</code></td><td>beam angles when not symmetric about level (with <code>use_non_equal_vertical_fov_lidar_params</code>)</td></tr>
+      <tr><td><code>voxel_size</code></td><td>metres, default 0.05</td></tr>
+      <tr><td><code>map_clearing_frame_id</code>, <code>map_clearing_radius_m</code></td><td>forget the map outside this radius of that frame (default 7 m around <code>base_link</code>)</td></tr>
+    </table></div>
+    <h3>In this project</h3>
+    <ul>
+      <li>Installed 2026-11-27 in the Isaac ROS 3.2 dev container; it receives <code>/g1/lidar/points</code>. Not run yet. Steps: <a href="MAPPING_SETUP.md">docs/MAPPING_SETUP.md</a>.</li>
+      <li>Our lidar grid converter (unorganised → 400 × 50): <code>tools/lidar_organizer/organizer.py</code>.</li>
+    </ul>
+  </section>
+
+  <!-- ===== INDEX ===== -->
+  <section class="panel" id="index" role="tabpanel">
+    <h2>Module index</h2>
+    <p class="lead">Lookup only: which tab covers each import you'll see.</p>
+    <div class="table-wrap" style="margin-top:12px"><table>
+      <tr><th>Module</th><th>Tab</th><th>Used in</th></tr>
+      <tr><td><code>pxr</code> (Usd, UsdGeom, Sdf, Gf, UsdPhysics)</td><td>The scene (USD)</td><td>Most scripts</td></tr>
+      <tr><td><code>omni.usd</code></td><td>The app and time</td><td><code>sensor_manager.py</code>, <code>g1_sensors.py</code>, <code>g1_control.py</code></td></tr>
+      <tr><td><code>omni.kit.app</code></td><td>The app and time</td><td><code>g1_input.py</code>, <code>g1_ros2.py</code>, <code>main.py</code></td></tr>
+      <tr><td><code>omni.timeline</code></td><td>The app and time</td><td><code>g1_control.py</code>, <code>main.py</code>, <code>stop.py</code></td></tr>
+      <tr><td><code>carb</code></td><td>The app and time</td><td>Most scripts</td></tr>
+      <tr><td><code>isaacsim.core.utils.extensions</code></td><td>The app and time</td><td><code>g1_sensors.py</code>, <code>g1_ros2.py</code></td></tr>
+      <tr><td><code>omni.physx</code>, <code>omni.physics.tensors</code></td><td>Physics and robots</td><td><code>g1_control.py</code>, <code>record_robot_default.py</code></td></tr>
+      <tr><td><code>isaacsim.core.simulation_manager</code></td><td>Physics and robots</td><td><code>g1_balance.py</code>, <code>main.py</code></td></tr>
+      <tr><td><code>isaacsim.core.prims</code></td><td>Physics and robots</td><td><code>get_robot_joints.py</code></td></tr>
+      <tr><td><code>omni.replicator.core</code></td><td>Sensors: overview</td><td><code>sensor_readers.py</code></td></tr>
+      <tr><td><code>isaacsim.sensors.rtx</code></td><td>Sensors: overview</td><td><code>g1_sensors.py</code></td></tr>
+      <tr><td><code>omni.graph.core</code></td><td>Sensors: overview</td><td><code>g1_ros2.py</code></td></tr>
+      <tr><td><code>isaacsim.ros2.bridge</code></td><td>Sensors: overview</td><td><code>g1_ros2.py</code></td></tr>
+    </table></div>
+  </section>
+</main>
+<script>
+  (function () {
+    document.documentElement.classList.add("js");
+    var buttons = document.querySelectorAll(".tabs button");
+    var panels = document.querySelectorAll(".panel");
+    function show(id) {
+      if (!document.getElementById(id)) id = "start";
+      panels.forEach(function (p) { p.hidden = p.id !== id; });
+      buttons.forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === id ? "true" : "false"); });
+      try { history.replaceState(null, "", "#" + id); } catch (e) {}
+    }
+    buttons.forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.tab); }); });
+    document.querySelectorAll(".minitabs").forEach(function (bar) {
+      var mb = bar.querySelectorAll("button");
+      mb.forEach(function (b) {
+        b.addEventListener("click", function () {
+          mb.forEach(function (x) {
+            var on = x === b;
+            x.setAttribute("aria-selected", on ? "true" : "false");
+            document.getElementById(x.dataset.mini).hidden = !on;
+          });
+        });
+      });
+    });
+    show(location.hash.slice(1));
+  })();
+</script>
+</body>
+</html>

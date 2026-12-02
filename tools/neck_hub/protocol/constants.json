@@ -1,0 +1,62 @@
+{
+  "protocol_version": 1,
+  "ports": {
+    "https": 8443,
+    "control": 8444
+  },
+  "signal_path": "/signal",
+  "channels": {
+    "pose": "pose",
+    "ctrl": "ctrl",
+    "map": "map",
+    "map_pose": "map_pose"
+  },
+  "pose_quest_to_pc": {
+    "format": "<IIdffff",
+    "size": 32,
+    "fields": [
+      "seq",
+      "flags",
+      "t_quest_ms",
+      "qx",
+      "qy",
+      "qz",
+      "qw"
+    ]
+  },
+  "pose_pc_to_robot": {
+    "format": "<IIdff",
+    "size": 24,
+    "fields": [
+      "seq",
+      "flags",
+      "t_quest_ms",
+      "yaw",
+      "pitch"
+    ]
+  },
+  "flags": {
+    "quest_to_pc": {
+      "recenter": 1
+    },
+    "pc_to_robot": {
+      "armed": 1
+    }
+  },
+  "timeouts_ms": {
+    "quest_heartbeat": 300,
+    "pose_stale": 100,
+    "robot_hold": 250,
+    "robot_center": 2000
+  },
+  "rates_hz": {
+    "heartbeat": 10,
+    "neck_state": 20
+  },
+  "map": {
+    "version": 1,
+    "max_message_bytes": 60000,
+    "quest_buffer_bytes": 1048576,
+    "send_period_ms": 50
+  }
+}

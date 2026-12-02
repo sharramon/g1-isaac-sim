@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrelated Prim Check</title>
+<style>
+  :root { --bg:#fff; --fg:#1d1d1f; --muted:#666; --box:#f2f4f7; --line:#888; --bad:#c0392b; --ok:#2e7d32; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#16181c; --fg:#e8e8ea; --muted:#a0a0a8; --box:#23262d; --line:#999; --bad:#ff7b6b; --ok:#7bd88f; } }
+  :root[data-theme="dark"] { --bg:#16181c; --fg:#e8e8ea; --muted:#a0a0a8; --box:#23262d; --line:#999; --bad:#ff7b6b; --ok:#7bd88f; }
+  body { background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; margin:0; padding:16px; max-width:820px; }
+  svg { width:100%; height:auto; }
+  .box { fill:var(--box); stroke:var(--line); }
+  text { fill:var(--fg); font-size:13px; }
+  .bad { fill:var(--bad); } .ok { fill:var(--ok); }
+  p, li { color:var(--muted); }
+</style>
+</head>
+<body>
+<h1>Why "An unrelated prim already occupies …"</h1>
+<svg viewBox="0 0 760 300" role="img" aria-label="Layer stack and the ownership check">
+  <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--line)"/></marker></defs>
+  <text x="20" y="22">Stage at /…/zed_link/zed_left (strongest layer on top)</text>
+  <rect class="box" x="20" y="35" width="300" height="50" rx="6"/>
+  <text x="32" y="56">session → g1_sensor_setup.usda</text>
+  <text x="32" y="74" class="ok">def Camera + customData g1SensorSetup</text>
+  <rect class="box" x="20" y="95" width="300" height="50" rx="6"/>
+  <text x="32" y="116">root → Scenes/full_warehouse.usd</text>
+  <text x="32" y="134" class="bad">over / Xform / Camera, no owner mark?</text>
+  <rect class="box" x="20" y="155" width="300" height="40" rx="6"/>
+  <text x="32" y="180">robot asset (g1_29dof…usd)</text>
+
+  <rect class="box" x="420" y="60" width="320" height="60" rx="6"/>
+  <text x="432" y="84">prepare_outputs() — sensor_usd.py:55</text>
+  <text x="432" y="104">prim exists AND (no mark OR not Camera)?</text>
+  <line x1="320" y1="120" x2="418" y2="95" stroke="var(--line)" marker-end="url(#a)"/>
+  <line x1="580" y1="120" x2="580" y2="170" stroke="var(--line)" marker-end="url(#a)"/>
+  <rect class="box" x="420" y="172" width="320" height="44" rx="6"/>
+  <text x="432" y="199" class="bad">yes → RuntimeError, nothing authored</text>
+  <text x="20" y="240">The check runs before the session layer is (re)written, so it sees</text>
+  <text x="20" y="258">whatever the saved scene already says about zed_left.</text>
+</svg>
+<p>Composed result decides: a saved <code>over</code> alone makes a valid but untyped prim — it fails <code>IsA(Camera)</code>. The guard exists so setup never overwrites something you built by hand.</p>
+</body>
+</html>

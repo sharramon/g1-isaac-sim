@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Next Steps</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --b: #e5f3ea; --b-s: #2f7d4f; --c: #fbeedd; --c-s: #b5651d;
+    --d: #eceff2; --d-s: #5a6b78; --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+      --d: #262f36; --d-s: #9aabb8; --bad: #ef7f72;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+    --d: #262f36; --d-s: #9aabb8; --bad: #ef7f72;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .b { fill: var(--b); stroke: var(--b-s); stroke-width: 1.4; }
+  .cur { fill: var(--c); stroke: var(--c-s); stroke-width: 2.8; }
+  .c { fill: var(--c); stroke: var(--c-s); stroke-width: 1.2; }
+  .d { fill: var(--d); stroke: var(--d-s); stroke-width: 1.2; stroke-dasharray: 5 3; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  #h path { fill: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
+  td { overflow-wrap: anywhere; }
+  td pre { white-space: pre-wrap; word-break: break-all; }
+  col.c1 { width: 36px; } col.c3 { width: 16%; } col.c4 { width: 28%; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.n { font-weight: 700; white-space: nowrap; }
+  code { font: 12.5px ui-monospace, monospace; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  ul { margin: 6px 0; padding-left: 20px; font-size: 14.5px; }
+  li { margin: 3px 0; }
+  pre { overflow:auto; padding:8px 10px; background:var(--bg); border:1px solid var(--line); border-radius:8px; font:12px/1.5 ui-monospace, monospace; margin:6px 0 0; }
+  .tag { display:inline-block; font-size:11.5px; font-weight:700; padding:1px 7px; border-radius:10px; background:var(--a); color:var(--a-s); }
+  tr.now td { background: var(--c); }
+</style>
+</head>
+<body>
+<main>
+<h1>Next: try the map in the Quest 3</h1>
+<p class="sub">Scratch note, overwritten whenever the current task changes. Updated 2026-11-28 (overnight build). Steps 0 and 2–8 below are built and checked without a headset. How to run it: <a href="../MAPPING_SETUP.md">MAPPING_SETUP.md</a> → "The map on the Quest 3". Background: <a href="quest_mesh_path.html">quest_mesh_path.html</a>. Every step and its scripts: <a href="../architecture/map_to_quest_build.html">map_to_quest_build.html</a>.</p>
+
+<section>
+<h2>First headset test (about 10 minutes)</h2>
+<table>
+<colgroup><col class="c1"><col><col class="c4"></colgroup>
+<tr><th>#</th><th>Do</th><th>Pass means</th></tr>
+<tr class="now"><td class="n">1</td><td>Offline first, no sim needed: Quest browser → <code>https://&lt;pc-ip&gt;:8443/?map=snapshot</code> → Enter AR → look straight ahead, press A</td><td>a translucent warehouse floor under your feet and a wall ahead-right, about 1 m right and 2 m ahead. The toast says "Map snapshot: 728 blocks…"</td></tr>
+<tr><td class="n">2</td><td>Click a thumbstick a few times</td><td>cycles fill + edges → edges only → off; the toast shows triangles and fps. <b>Note the fps</b> (72 or 90 is good)</td></tr>
+<tr><td class="n">3</td><td>Turn around, walk a step, press A again facing another way</td><td>the map stays put in the room while you move; A re-anchors it to your new spot and heading</td></tr>
+<tr><td class="n">4</td><td>Live: Isaac Sim + <code>start_all</code>, the three compose files (hub, sim agent, mapping), then the page without <code>?map=</code></td><td>the map appears within a few seconds; walking the robot with the keyboard moves the map around you, and new areas fill in</td></tr>
+<tr><td class="n">5</td><td>If fps is low: add <code>?maxtris=50000</code> or <code>&amp;fade=4,6</code></td><td>tells us how much the budget matters on the Quest</td></tr>
+</table>
+<p class="cap">Report back: fps in fill mode, whether the floor height matches your real floor, whether "ahead" matches, and how the fill/edge look reads over passthrough.</p>
+</section>
+
+<section class="scroll">
+<h2>The plan at a glance</h2>
+<svg viewBox="0 0 1000 250" role="img" aria-label="Steps 0 to 8: copy the Quest side in, choose placement, draw a static mesh file, define the block format, build the packer, add the map channel, draw live, place by robot pose, then budget and style">
+<defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker></defs>
+<text x="10" y="18" class="bt">A · Groundwork</text>
+<rect x="10" y="28" width="230" height="62" rx="8" class="b"/><text x="20" y="50" class="bt">✓ 0 · Bring the Quest side in</text><text x="20" y="68" class="s">neck_server + page → this repo</text><text x="20" y="82" class="s">works as before with the sim</text>
+<rect x="260" y="28" width="230" height="62" rx="8" class="b"/><text x="270" y="50" class="bt">✓ 1 · Placement: life-size</text><text x="270" y="68" class="s">dollhouse later</text><text x="270" y="82" class="s">(decided)</text>
+<text x="510" y="18" class="bt">B · Draw it, offline</text>
+<rect x="510" y="28" width="230" height="62" rx="8" class="b"/><text x="520" y="50" class="bt">✓ 2 · Static mesh on the Quest</text><text x="520" y="68" class="s">one saved mesh file → WebGL2</text><text x="520" y="82" class="s">shader, axes, scale, fps</text>
+<rect x="760" y="28" width="230" height="62" rx="8" class="b"/><text x="770" y="50" class="bt">✓ 3 · Block format</text><text x="770" y="68" class="s">bytes per block, written down</text><text x="770" y="82" class="s">in protocol.md / constants.json</text>
+<text x="10" y="126" class="bt">C · Make it live</text>
+<rect x="10" y="136" width="230" height="62" rx="8" class="b"/><text x="20" y="158" class="bt">✓ 4 · Mesh packer</text><text x="20" y="176" class="s">nvblox mesh → changed blocks,</text><text x="20" y="190" class="s">1 Hz, compact; in the compose stack</text>
+<rect x="260" y="136" width="230" height="62" rx="8" class="b"/><text x="270" y="158" class="bt">✓ 5 · "map" data channel</text><text x="270" y="176" class="s">sim_neck_agent → neck_server</text><text x="270" y="190" class="s">→ Quest; full map on join</text>
+<rect x="510" y="136" width="230" height="62" rx="8" class="b"/><text x="520" y="158" class="bt">✓ 6 · Draw live</text><text x="520" y="176" class="s">block store on the page:</text><text x="520" y="190" class="s">add, replace, delete</text>
+<rect x="760" y="136" width="230" height="62" rx="8" class="b"/><text x="770" y="158" class="bt">✓ 7 · Place by robot pose</text><text x="770" y="176" class="s">robot pose stream; the view</text><text x="770" y="190" class="s">chosen in step 1</text>
+<text x="10" y="232" class="bt">D · Polish</text>
+<rect x="110" y="214" width="380" height="30" rx="8" class="b"/><text x="122" y="234" class="bt">✓ 8 · Budget + style toggle + toast numbers</text>
+<path class="ln" d="M240,59 H258"/><path class="ln" d="M490,59 H508"/><path class="ln" d="M740,59 H758"/>
+<path class="ln" d="M875,90 V112 H125 V134"/>
+<path class="ln" d="M240,167 H258"/><path class="ln" d="M490,167 H508"/><path class="ln" d="M740,167 H758"/>
+</svg>
+<p class="cap">B before C on purpose: step 2 answers "can the Quest draw this, and does it look right?" with no networking. If the answer is no, nothing in C is wasted.</p>
+</section>
+
+<section>
+<h2>The steps in detail</h2>
+<table>
+<colgroup><col class="c1"><col><col class="c3"><col class="c4"></colgroup>
+<tr><th>#</th><th>Do</th><th>Files</th><th>Check (pass means)</th></tr>
+<tr><td class="n">0 ✓</td><td><b>Bring the Quest side into this repo.</b> Copy <code>neck_server</code>, the Quest page and the shared <code>constants.json</code> / <code>protocol.md</code> from the scratch copy (which carries our sim changes; source: desktop <code>origin/neck</code> 9a9fd83). Diff against <code>origin/neck</code> and note what differs. Add a compose service for <code>neck_server</code> (today it runs from <code>run.sh</code> with its own venv)</td><td><code>tools/neck_hub/</code> (server), <code>tools/neck_hub/web/</code> (page), <code>tools/neck_hub/protocol/</code>, a compose file</td><td>the Quest page opens from this repo's copy; video and neck control work with <code>sim_neck_agent</code> exactly as before</td></tr>
+<tr><td class="n">1 ✓</td><td><b>Decide placement</b> (life-size, decided 2026-11-28). <i>Life-size</i>: the map drawn around you at real scale, lined up with the robot's view (the video). <i>Dollhouse</i>: a small copy (e.g. 1:20) on a virtual table, with a robot marker. Or both, switchable</td><td>decision in <code>MAPPING_PLAN.md</code></td><td>a decision, with why</td></tr>
+<tr><td class="n">2 ✓</td><td><b>Static mesh on the Quest.</b> A small script saves one nvblox mesh to a file. The page loads it over HTTPS and draws it with a new <code>mesh_renderer.js</code> (raw WebGL2, like <code>stereo_renderer.js</code>): faint fill + brighter edges (barycentric shader), depth pre-pass. Convert ROS axes (x forward, y left, z up) to WebXR (x right, y up, −z forward)</td><td><code>tools/mesh_packer/dump_mesh.py</code>, <code>tools/neck_hub/web/mesh_renderer.js</code>, <code>main.js</code></td><td>walls upright, floor flat, right size; the Quest holds 72/90 fps with ~70k triangles <i>and</i> the video. Note the fps</td></tr>
+<tr><td class="n">3 ✓</td><td><b>Block format.</b> Per block: id (3 × int32 block index), version, vertex count, positions as int16 relative to the block's corner (0.4 m block → sub-mm steps), triangles as uint16 indices. An empty block = delete. No normals or colours (rebuilt on the Quest if needed)</td><td><code>tools/neck_hub/protocol/protocol.md</code>, <code>constants.json</code>; pack/unpack in Python + JS</td><td>a round-trip test: pack in Python, unpack in JS (and Python), same triangles</td></tr>
+<tr><td class="n">4 ✓</td><td><b>Mesh packer.</b> Subscribes <code>/nvblox_node/mesh</code>, keeps the latest of each block, and once a second publishes the blocks that changed (skip tiny changes) as bytes on a new topic. Runs in the mapping image (only it knows nvblox's message type); a 4th service in <code>compose_mapping.yaml</code></td><td><code>tools/mesh_packer/</code>, <code>compose_mapping.yaml</code>, a config file for rate and thresholds</td><td>measured KB/s while walking (target: a few hundred, vs ~2 MB/s raw); tests for change detection</td></tr>
+<tr><td class="n">5 ✓</td><td><b>"map" data channel</b>, ordered and reliable. <code>sim_neck_agent</code> forwards the packer's bytes robot → hub; <code>neck_server</code> keeps the latest version of every block and relays to the Quest; a Quest that joins late first gets the whole map</td><td><code>tools/sim_neck_agent/</code>, <code>tools/neck_hub/</code> (peers, session), constants</td><td>block counts on the Quest match the packer; reconnecting the Quest restores the full map</td></tr>
+<tr><td class="n">6 ✓</td><td><b>Draw live.</b> The page keeps one GPU buffer per block; replace on update, free on delete</td><td><code>mesh_renderer.js</code>, <code>main.js</code></td><td>walking the robot grows the mesh on the Quest like in RViz; no memory growth over 10 min</td></tr>
+<tr><td class="n">7 ✓</td><td><b>Place by robot pose.</b> Stream the robot's pose (World → robot, ~10–30 Hz) on the map channel or a pose message; apply the step-1 view. Life-size also needs the recenter to line up the map with the video</td><td>agent, hub, page</td><td>dollhouse: the marker moves with the robot. Life-size: walls in the mesh line up with walls in the video while turning</td></tr>
+<tr><td class="n">8 ✓</td><td><b>Polish.</b> Triangle budget (nearest blocks first, ~100k, a setting); a controller button cycles wireframe / transparent / both; HUD shows triangles, KB/s, fps</td><td>packer or hub, page</td><td>stays under budget on a long walk; fps holds</td></tr>
+</table>
+<p class="cap">Each step ends with its check passing and a commit. Steps 2–3 need no running sim beyond one saved mesh; steps 4–7 need the full stack (Isaac Sim, <code>compose_mapping.yaml</code>, <code>neck_server</code>, <code>sim_neck_agent</code>, the Quest).</p>
+</section>
+
+<section>
+<h2>Decisions and risks</h2>
+<ul>
+  <li><b>Step 1 is yours:</b> life-size, dollhouse, or both. Life-size lines up with the video, so it's more useful, but harder (alignment, latency, recenter). Dollhouse is simpler and a good first target.</li>
+  <li><b>Quest page uses <code>local</code> reference space</b> (origin at the head on entry, no floor height). Life-size will likely want <code>local-floor</code>.</li>
+  <li><b>Budget is real:</b> 72k triangles after a short walk, near the ~100k plan. Step 2 measures what the Quest actually holds with the video.</li>
+  <li><b>The copies drift</b> from the desktop <code>neck</code> branch; merging back is a later, separate job.</li>
+</ul>
+</section>
+
+<section>
+<h2>Run it</h2>
+<pre>docker compose -f compose_mapping.yaml up -d     # after Isaac Sim + start_all.py
+docker compose -f compose_mapping.yaml down      # run on its own</pre>
+<p class="cap">Three containers: lidar_organizer, nvblox (GPU), nvblox_rviz (CPU drawing). Restart nvblox to clear the map; restart both after Isaac Sim restarts.</p>
+</section>
+
+<section>
+<h2>Known limits of the map</h2>
+<ul>
+  <li>5 cm mesh reaches about 3.3 m; the beam rings are too far apart beyond that (partly a sim artifact).</li>
+  <li>Permanent blind spots: within ~1 m of the robot, and the two head pillars at about ±40–50°.</li>
+  <li>Something that leaves while hidden in a blind spot stays until it is seen again.</li>
+  <li>Possible self hits from the hands (2–3% of front points under 1 m): watch for them.</li>
+</ul>
+</section>
+
+<section>
+<h2>Parked (not now)</h2>
+<ul>
+  <li><b><code>start_all</code> guard and "ready" check</b>: refuse a second run while sensors are up; say ready only after the robot is still balancing once the sensors are on. Test whether <code>stop_all</code> → <code>start_all</code> in one session is clean.</li>
+  <li><b>Far tier</b>: a second nvblox at 10 cm for range beyond ~3.3 m.</li>
+  <li><b>Self-hit filter</b> in the converter (drop points inside the robot's body), if hands show up in the mesh.</li>
+  <li><b>Sim lidar pattern</b>: vary beams turn to turn, like the MID-360's non-repeating scan, so the sim doesn't under-state range.</li>
+  <li><b>Try "Ubuntu on Xorg"</b> so RViz can draw on the GPU. <code>MAPPING_SETUP.md</code> → "RViz notes".</li>
+  <li>An empty root-owned <code>~/.Xauthority</code> folder was created by Docker on the host; harmless, can be removed (<code>sudo rmdir ~/.Xauthority</code>).</li>
+  <li><b>Re-run FAST-LIO with the real lidar mount</b>: the 0.4 % drift was measured upright; the real mount sees much more floor.</li>
+  <li><code>g1_ros2.start()</code> should read <code>ROS_DOMAIN_ID</code> instead of defaulting to 0.</li>
+  <li><b>Sensors as a Kit extension (hot reload)</b>: <a href="kit_extension_hot_reload.html">kit_extension_hot_reload.html</a>.</li>
+  <li><b>Depth realism</b> (noise, holes, mm format): when the D435 joins nvblox. <code>SENSOR_DATA.md</code>.</li>
+  <li><b>Arm from the Quest</b> (hold a button to arm, a dead-man switch): desktop repo change.</li>
+  <li><b>Copy the Quest AR page and <code>neck_server</code> into this repo</b> (decided 2026-11-28; today only a scratch copy that a reboot deletes). First task of the Quest step.</li>
+  <li><b>Quest video frame rate</b>: measure <code>ros2 topic hz /g1/zed/left/image_raw</code>.</li>
+  <li><b>Isaac GPU memory grows over long sessions</b>: watch <code>nvidia-smi</code>.</li>
+  <li>Cheat sheet "Launch and open" tab still says <code>Scripts/Utils/start_robot.py</code> (now <code>Scripts/Launch/</code>).</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

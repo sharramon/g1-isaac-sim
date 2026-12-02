@@ -1,0 +1,18 @@
+services:
+  sim_neck_agent:
+    build: tools/sim_neck_agent
+    image: isaac-test/sim-neck-agent:humble
+    container_name: isaac-test-sim-neck-agent
+    network_mode: host
+    environment:
+      ROS_DOMAIN_ID: "0"
+      ROS_LOCALHOST_ONLY: "0"
+      RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+      FASTRTPS_DEFAULT_PROFILES_FILE: /workspace/Isaac_test/config/fastdds_udp.xml
+      NECK_SIGNAL: ${NECK_SIGNAL:-wss://127.0.0.1:8443/signal}
+    volumes:
+      - .:/workspace/Isaac_test:ro
+    command:
+      - bash
+      - -lc
+      - source /opt/ros/humble/setup.bash && exec python3 -u /workspace/Isaac_test/tools/sim_neck_agent/sim_neck_agent.py --signal "$$NECK_SIGNAL"

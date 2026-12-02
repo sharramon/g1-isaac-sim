@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G1 Sensors Overview</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --sim: #e3eef7; --sim-s: #1f5f8f; --py: #e5f3ea; --py-s: #2f7d4f;
+    --ros: #fbeedd; --ros-s: #b5651d; --later: #eceff2; --later-s: #5a6b78;
+    --warn-bg: #fdf3e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --sim: #1c2d3b; --sim-s: #7db7e3; --py: #1d3327; --py-s: #6cc790;
+      --ros: #3a2a1b; --ros-s: #e9a25f; --later: #262f36; --later-s: #9aabb8;
+      --warn-bg: #2e2418;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --sim: #1c2d3b; --sim-s: #7db7e3; --py: #1d3327; --py-s: #6cc790;
+    --ros: #3a2a1b; --ros-s: #e9a25f; --later: #262f36; --later-s: #9aabb8;
+    --warn-bg: #2e2418;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 48px; }
+  h1 { font-size: 25px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h3 { font-size: 14px; margin: 12px 0 4px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 800px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .b { font-weight: 700; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .m { font-family: ui-monospace, monospace; font-size: 11.5px; }
+  .sim { fill: var(--sim); stroke: var(--sim-s); stroke-width: 1.5; }
+  .py { fill: var(--py); stroke: var(--py-s); stroke-width: 1.5; }
+  .ros { fill: var(--ros); stroke: var(--ros-s); stroke-width: 1.5; }
+  .later { fill: var(--later); stroke: var(--later-s); stroke-width: 1.2; stroke-dasharray: 5 3; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  .dl { stroke: var(--muted); stroke-width: 1.2; fill: none; stroke-dasharray: 4 3; marker-end: url(#h); }
+  .inh { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#tri); }
+  #h path { fill: var(--muted); }
+  #tri path { fill: var(--card); stroke: var(--muted); stroke-width: 1.2; }
+  ul, ol { margin: 0; padding-left: 20px; font-size: 14.5px; } li { margin: 3px 0; }
+  code { font: 13px ui-monospace, monospace; }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 6px 0 0; }
+  pre code { font-size: 12.5px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .tw { overflow-x: auto; }
+  .warn { background: var(--warn-bg); border: 1px solid var(--ros-s); border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .ok { color: var(--py-s); font-weight: 700; }
+  .todo { color: var(--ros-s); font-weight: 700; }
+  a { color: var(--sim-s); }
+</style>
+</head>
+<body>
+<main>
+<h1>G1 sensors: what we have (roadmap chunk 1)</h1>
+<p class="sub">Three simulated sensors on the G1: a D435 (colour + depth), a ZED Mini on a moving neck (left + right colour), and a MID-360 lidar. All three load, sit in the right place and return data in Isaac Sim (checked 2026-11-24). Next: their data out to ROS 2 and RViz. Numbers and approximations: <a href="../SENSOR_DATA.md">SENSOR_DATA.md</a>. Roadmap: <a href="roadmap_sim_to_robot.html">roadmap_sim_to_robot.html</a>.</p>
+
+<!-- ============ 1. DATA FLOW ============ -->
+<section class="scroll">
+<h2>Where the data goes</h2>
+<svg viewBox="0 0 1000 300" role="img" aria-label="Sensor prims in the Isaac Sim stage feed two exits: an in-process read in Python, and a ROS 2 OmniGraph to RViz. Fusion and the Quest 3 come later.">
+  <defs>
+    <marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto"><path d="M0,0 L11,6 L0,12 z"/></marker>
+  </defs>
+
+  <rect class="sim" x="10" y="80" width="200" height="130" rx="10"/>
+  <text class="b" x="110" y="104" text-anchor="middle">① Isaac Sim stage</text>
+  <text class="m" x="110" y="128" text-anchor="middle">g1_rgb · g1_depth</text>
+  <text class="m" x="110" y="146" text-anchor="middle">zed_left · zed_right</text>
+  <text class="m" x="110" y="164" text-anchor="middle">g1_lidar</text>
+  <text class="s" x="110" y="186" text-anchor="middle">prims + render products</text>
+
+  <path class="ln" d="M210,120 L290,60"/>
+  <path class="ln" d="M210,170 L290,228"/>
+
+  <rect class="py" x="292" y="24" width="220" height="74" rx="10"/>
+  <text class="b" x="402" y="48" text-anchor="middle">② In-process read()</text>
+  <text class="m" x="402" y="68" text-anchor="middle">sensors.read() → numpy</text>
+  <text class="s" x="402" y="86" text-anchor="middle">works · Script Editor checks</text>
+
+  <rect class="ros" x="292" y="190" width="220" height="80" rx="10"/>
+  <text class="b" x="402" y="214" text-anchor="middle">③ ROS 2 OmniGraph</text>
+  <text class="m" x="402" y="234" text-anchor="middle">g1_ros2.start()</text>
+  <text class="s" x="402" y="254" text-anchor="middle">/g1/d435/* · /g1/zed/* · /g1/lidar/points · /tf</text>
+
+  <path class="ln" d="M512,230 H574"/>
+  <rect class="ros" x="576" y="190" width="170" height="80" rx="10"/>
+  <text class="b" x="661" y="214" text-anchor="middle">RViz container</text>
+  <text class="s" x="661" y="234" text-anchor="middle">points + images + TF</text>
+  <text class="s" x="661" y="254" text-anchor="middle">next: never passed live yet</text>
+
+  <path class="dl" d="M661,190 L661,140 L760,110"/>
+  <rect class="later" x="762" y="60" width="110" height="80" rx="10"/>
+  <text class="b" x="817" y="90" text-anchor="middle">Fusion</text>
+  <text class="s" x="817" y="110" text-anchor="middle">SLAM / 3D map</text>
+  <text class="s" x="817" y="126" text-anchor="middle">later</text>
+  <path class="dl" d="M872,100 H900"/>
+  <rect class="later" x="902" y="60" width="90" height="80" rx="10"/>
+  <text class="b" x="947" y="90" text-anchor="middle">Quest 3</text>
+  <text class="s" x="947" y="110" text-anchor="middle">map + ZED video</text>
+  <text class="s" x="947" y="126" text-anchor="middle">later</text>
+  <path class="dl" d="M512,60 L760,90"/>
+  <text class="s" x="600" y="58">possible, but no tools speak it</text>
+</svg>
+<p class="cap">Solid: exists. Dashed: later. Both exits read the same render products. Mapping tools take ROS 2 topics, so ③ is the main road and ② is for quick checks. Sensors use ROS domain 0; walking and motors use DDS domain 1 with Unitree message types. A ROS topic <code>/g1/lidar/points</code> appears on raw DDS as <code>rt/g1/lidar/points</code>.</p>
+</section>
+
+<!-- ============ 2. DEVICES ============ -->
+<section>
+<h2>The three devices</h2>
+<div class="tw"><table>
+<tr><th>Config key</th><th>Real device</th><th>Sim class</th><th>Mount</th><th>Prims created</th><th>Mode</th><th>ROS topics</th></tr>
+<tr><td><code>front_d435</code></td><td>RealSense D435</td><td><code>RgbDepthSensor</code></td><td><code>d435_link</code> (robot model)</td><td><code>g1_rgb</code>, <code>g1_depth</code></td><td>640×360, 30 fps</td><td><code>/g1/d435/color/image_raw</code>, <code>/g1/d435/depth/image_rect_raw</code></td></tr>
+<tr><td><code>swivel_zed</code></td><td>ZED Mini</td><td><code>StereoRgbSensor</code></td><td><code>zed_link</code> (our neck)</td><td><code>zed_left</code>, <code>zed_right</code></td><td>672×376, 100 fps</td><td><code>/g1/zed/left/image_raw</code>, <code>/g1/zed/right/image_raw</code></td></tr>
+<tr><td><code>mid360</code></td><td>Livox MID-360</td><td><code>RotaryLidarSensor</code></td><td><code>mid360_link</code> (robot model)</td><td><code>g1_lidar</code></td><td>10 Hz, 50 channels, 40 m</td><td><code>/g1/lidar/points</code></td></tr>
+</table></div>
+<p class="cap">Each camera also publishes a <code>camera_info</code> topic. All three are approximations: ideal optics, perfect rendered depth, uniform lidar coverage instead of Livox's pattern. Details and the depth-realism plan: <a href="../SENSOR_DATA.md">SENSOR_DATA.md</a>.</p>
+</section>
+
+<!-- ============ 3. CODE SHAPE ============ -->
+<section class="scroll">
+<h2>Code shape: one base class, three children</h2>
+<svg viewBox="0 0 1000 330" role="img" aria-label="g1_sensors.start reads the config through sensor_config, then SensorManager picks a sensor class per device. The three classes inherit SensorBase, which owns render products and uses SensorReaders for annotators and sensor_usd for placement.">
+  <rect class="py" x="10" y="20" width="200" height="60" rx="10"/>
+  <text class="b" x="110" y="44" text-anchor="middle">g1_sensors.py</text>
+  <text class="m" x="110" y="64" text-anchor="middle">start() · stop()</text>
+
+  <rect class="sim" x="10" y="120" width="200" height="74" rx="10"/>
+  <text class="b" x="110" y="144" text-anchor="middle">sensor_config.py</text>
+  <text class="s" x="110" y="164" text-anchor="middle">JSON → typed settings</text>
+  <text class="s" x="110" y="180" text-anchor="middle">no USD, no Isaac</text>
+  <path class="ln" d="M110,80 V118"/>
+
+  <rect class="py" x="290" y="20" width="230" height="74" rx="10"/>
+  <text class="b" x="405" y="44" text-anchor="middle">SensorManager</text>
+  <text class="s" x="405" y="64" text-anchor="middle">SENSOR_TYPES: settings type → class</text>
+  <text class="s" x="405" y="80" text-anchor="middle">validate all, start all, close in reverse</text>
+  <path class="ln" d="M210,50 H288"/>
+
+  <rect class="py" x="350" y="140" width="290" height="80" rx="10"/>
+  <text class="b" x="495" y="164" text-anchor="middle">SensorBase</text>
+  <text class="s" x="495" y="184" text-anchor="middle">validate → start → read → close</text>
+  <text class="s" x="495" y="200" text-anchor="middle">owns render products (create_products)</text>
+  <path class="ln" d="M405,94 L440,138"/>
+
+  <rect class="sim" x="700" y="122" width="270" height="44" rx="10"/>
+  <text class="b" x="835" y="140" text-anchor="middle">SensorReaders</text>
+  <text class="s" x="835" y="156" text-anchor="middle">plugs CPU annotators in; read(); detach</text>
+  <rect class="sim" x="700" y="180" width="270" height="44" rx="10"/>
+  <text class="b" x="835" y="198" text-anchor="middle">sensor_usd.py</text>
+  <text class="s" x="835" y="214" text-anchor="middle">find_mount · set_pose · SceneTransaction</text>
+  <path class="ln" d="M640,165 L698,147"/>
+  <path class="ln" d="M640,195 L698,201"/>
+  <text class="s" x="655" y="133">uses</text>
+
+  <rect class="sim" x="200" y="262" width="190" height="56" rx="10"/>
+  <text class="b" x="295" y="284" text-anchor="middle">RgbDepthSensor</text>
+  <text class="s" x="295" y="302" text-anchor="middle">rgb + distance_to_image_plane</text>
+  <rect class="sim" x="400" y="262" width="190" height="56" rx="10"/>
+  <text class="b" x="495" y="284" text-anchor="middle">StereoRgbSensor</text>
+  <text class="s" x="495" y="302" text-anchor="middle">two rgb eyes, ±baseline/2</text>
+  <rect class="sim" x="600" y="262" width="190" height="56" rx="10"/>
+  <text class="b" x="695" y="284" text-anchor="middle">RotaryLidarSensor</text>
+  <text class="s" x="695" y="302" text-anchor="middle">OmniLidar prim + emitters</text>
+  <path class="inh" d="M295,262 L440,222"/>
+  <path class="inh" d="M495,262 V222"/>
+  <path class="inh" d="M695,262 L550,222"/>
+  <text class="s" x="820" y="290">◁ = inherits</text>
+</svg>
+<div class="tw"><table>
+<tr><th>Each child answers</th><th>Meaning</th><th>Default in SensorBase</th></tr>
+<tr><td><code>author_prims(stage)</code></td><td>create its camera or lidar prims at the output paths</td><td>none: must override</td></tr>
+<tr><td><code>annotator_name(output)</code></td><td>which annotator reads that output (<code>rgb</code>, <code>distance_to_image_plane</code>, lidar point cloud)</td><td>none: must override</td></tr>
+<tr><td><code>product_options(output)</code></td><td>extra render-product options (the lidar asks for its render vars)</td><td>no extras</td></tr>
+</table></div>
+<p class="cap">Everything else (render products, annotators, cleanup) lives once in <code>SensorBase</code>. A new camera of an existing kind is a new JSON entry, not new code. A new kind of sensor is a new child plus one <code>SENSOR_TYPES</code> line. Files: <code>Scripts/Sensors/</code>.</p>
+</section>
+
+<!-- ============ 4. LIFECYCLE ============ -->
+<section class="scroll">
+<h2>What <code>g1_sensors.start()</code> does</h2>
+<svg viewBox="0 0 1000 170" role="img" aria-label="Parse the config, validate without writing, then start inside a scene transaction: author prims, create render products, attach annotators. Then read, and close in reverse.">
+  <rect class="sim" x="10" y="30" width="160" height="90" rx="10"/>
+  <text class="b" x="90" y="54" text-anchor="middle">1 · Parse</text>
+  <text class="s" x="90" y="76" text-anchor="middle">g1_sensors.json</text>
+  <text class="s" x="90" y="92" text-anchor="middle">→ frozen settings</text>
+  <text class="s" x="90" y="108" text-anchor="middle">bad config stops here</text>
+  <path class="ln" d="M170,75 H198"/>
+  <rect class="sim" x="200" y="30" width="180" height="90" rx="10"/>
+  <text class="b" x="290" y="54" text-anchor="middle">2 · Validate</text>
+  <text class="s" x="290" y="76" text-anchor="middle">find each mount by name</text>
+  <text class="s" x="290" y="92" text-anchor="middle">work out every prim path</text>
+  <text class="s" x="290" y="108" text-anchor="middle">writes nothing</text>
+  <path class="ln" d="M380,75 H408"/>
+  <rect class="py" x="410" y="22" width="300" height="106" rx="10"/>
+  <text class="b" x="560" y="44" text-anchor="middle">3 · Start (one transaction)</text>
+  <text class="s" x="560" y="66" text-anchor="middle">author_prims → session sublayer g1_sensor_setup</text>
+  <text class="s" x="560" y="84" text-anchor="middle">create_products → render products</text>
+  <text class="s" x="560" y="102" text-anchor="middle">attach annotators → readers</text>
+  <text class="s" x="560" y="120" text-anchor="middle">any failure: undo prims, release all</text>
+  <path class="ln" d="M710,75 H738"/>
+  <rect class="py" x="740" y="30" width="110" height="90" rx="10"/>
+  <text class="b" x="795" y="54" text-anchor="middle">4 · Read</text>
+  <text class="s" x="795" y="76" text-anchor="middle">every frame</text>
+  <text class="s" x="795" y="92" text-anchor="middle">while playing</text>
+  <path class="ln" d="M850,75 H878"/>
+  <rect class="sim" x="880" y="30" width="110" height="90" rx="10"/>
+  <text class="b" x="935" y="54" text-anchor="middle">5 · Close</text>
+  <text class="s" x="935" y="76" text-anchor="middle">g1_sensors.stop()</text>
+  <text class="s" x="935" y="92" text-anchor="middle">or stage closes</text>
+  <text class="s" x="935" y="108" text-anchor="middle">prims stay</text>
+  <text class="s" x="10" y="158">Calling start() again first stops the previous run, so rerunning it in the Script Editor is safe.</text>
+</svg>
+</section>
+
+<!-- ============ 5. PLACEMENT ============ -->
+<section>
+<h2>How each sensor is placed</h2>
+<ul>
+  <li><b>Mount by name.</b> <code>mount_link</code> is a prim <i>name</i>, searched under <code>robot_path</code> (<code>/World/G1_Robot</code>). Exactly one match or it stops before writing anything. Unique names in our robot: <code>d435_link</code>, <code>mid360_link</code>, <code>torso_link</code>, and our three neck Xforms (<code>head_link</code> and <code>pelvis</code> are not unique).</li>
+  <li><b>Children follow parents.</b> Sensor prims are created as children of the mount, so they move with the robot. The ZED sits under <code>zed_link</code> under the neck, so it turns with the neck.</li>
+  <li><b>Session layer, not the scene file.</b> Sensor prims go on a sublayer <code>g1_sensor_setup</code> inside the session layer. Saving the scene never writes them, and the session layer beats the scene's root layer when values disagree.</li>
+  <li><b>Units and scale.</b> Config is always metres. <code>set_pose</code> converts to stage units and cancels any scale inherited from the robot.</li>
+  <li><b>Camera axes.</b> USD cameras look down −Z; <code>OPTICAL_ROTATION</code> turns a "+X forward" mount into that.</li>
+</ul>
+<h3>The neck (in the saved scene)</h3>
+<pre><code>/World/G1_Robot/torso_link
+└─ neck_yaw     translate (0.10, 0, 0.44)   rotate Z   yaw +  = look left
+   └─ neck_pitch  translate (0, 0, 0.03)    rotate Y   pitch + = look up → negative rotate Y
+      └─ zed_link   translate (0, 0, 0.03)              ZED mount
+         └─ zed_left, zed_right   (created by start(), ±31.5 mm)</code></pre>
+<p class="cap">Fitted by eye in the sim, not measured. Plain Xforms, no physics joints, so balance is unaffected. Values and history: <a href="../SENSOR_DATA.md#mount-positions-on-the-robot">SENSOR_DATA.md, "Mount positions"</a>. The controller that moves it belongs to the robot body: <a href="sim_robot_control.html">sim_robot_control.html</a>.</p>
+</section>
+
+<!-- ============ 6. CONFIG ============ -->
+<section>
+<h2>The config file: <code>config/g1_sensors.json</code></h2>
+<p style="margin:0 0 8px;font-size:14.5px">Top level: <code>schema_version</code> (3) and <code>robot_path</code>. Then one block per device under <code>sensors</code>:</p>
+<div class="tw"><table>
+<tr><th>Field</th><th>What it does</th></tr>
+<tr><td><code>simulation_mode</code></td><td>picks the parser and so the class: <code>ideal_rgb_depth</code>, <code>stereo_rgb</code>, <code>rotary_coverage_approximation</code></td></tr>
+<tr><td><code>enabled</code></td><td>off means not loaded at all</td></tr>
+<tr><td><code>mount_link</code>, <code>local_pose</code></td><td>which prim to sit under, and the offset from it (<code>null</code> = exactly at the mount; the ZED requires an explicit pose)</td></tr>
+<tr><td><code>active_mode</code>, <code>supported_modes</code></td><td>resolution and rate; the active mode must be one of the supported ones</td></tr>
+<tr><td><code>optics</code></td><td>focal length and horizontal FOV per camera</td></tr>
+<tr><td><code>rgb_clipping_range_m</code></td><td>how far a colour camera renders: 0.1–200 m</td></tr>
+<tr><td><code>depth_range_m</code></td><td>the real device's depth limit; D435 depth renders 0.15–20 m. For the ZED it is a note for a future depth estimator, not used for rendering.</td></tr>
+<tr><td><code>outputs</code></td><td>per output: <code>name</code> (key in <code>read()</code>), <code>prim_name</code>, <code>ros_topic</code>, <code>camera_info_topic</code></td></tr>
+<tr><td>lidar fields</td><td><code>range_m</code>, <code>elevation_deg</code>, <code>vertical_channels</code>, <code>nominal_scan_hz</code>, <code>reports_per_second</code>, …</td></tr>
+</table></div>
+<p class="cap">Parsed once per <code>start()</code>, so config edits need no restart. Code edits do: Isaac Sim keeps imported Python modules.</p>
+</section>
+
+<!-- ============ 7. RUNNING ============ -->
+<section>
+<h2>Running it</h2>
+<ol>
+  <li>Launch with the scene: <code>launch_sim.py --enable_cameras --scene /workspace/Isaac_test/Scenes/full_warehouse.usd</code> (<a href="sim_launch_flow.html">sim_launch_flow.html</a>).</li>
+  <li>Make the robot stand, or it falls when you press Play: <code>import main as g1_main; g1_main.start_main()</code> (<code>docs/CONTROLLER_MODULES.md</code>).</li>
+  <li>Script Editor, load the sensors:
+<pre><code>import sys
+scripts = "/workspace/Isaac_test/Scripts"
+if scripts not in sys.path:
+    sys.path.insert(0, scripts)
+from Sensors import g1_sensors
+sensors = g1_sensors.start()      # logs "G1 SENSORS: … attached at …" five times
+sensors.read()                    # {name: numpy array or lidar dict}, once playing</code></pre></li>
+  <li>Check: viewport camera menu → <code>g1_rgb</code> or <code>zed_left</code>. Lidar points: <code>sensors.read()["lidar"]["data"]</code> (N×3).</li>
+  <li>Stop: <code>g1_sensors.stop()</code> releases the readers; <code>g1_main.stop_main()</code> stops the controller.</li>
+</ol>
+<p class="cap">A "No returns in the input buffer" Info line per frame is normal while stopped. Console search <code>G1 SENSORS</code> to find the start lines.</p>
+</section>
+
+<!-- ============ 8. STATUS ============ -->
+<section>
+<h2>Status</h2>
+<div class="tw"><table>
+<tr><th></th><th>Check</th><th>Result</th></tr>
+<tr><td class="ok">✓</td><td>All five outputs attach at the right paths</td><td>2026-11-24</td></tr>
+<tr><td class="ok">✓</td><td>Cameras render: D435 640×360, ZED 672×376 each, real pixel values</td><td>2026-11-24</td></tr>
+<tr><td class="ok">✓</td><td>Views are right with the robot standing (it falls over without <code>start_main()</code>)</td><td>2026-11-24</td></tr>
+<tr><td class="ok">✓</td><td>Lidar returns points (after the <code>channelId</code> fix)</td><td>2026-11-24</td></tr>
+<tr><td class="ok">✓</td><td>ZED renders to 200 m (after the clipping fix)</td><td>2026-11-24</td></tr>
+<tr><td class="todo">→</td><td>ROS 2 topics arrive; RViz shows points and images lined up (<code>g1_ros2.start()</code>, <code>check_sensor_topics.py</code>, <code>docs/G1_RVIZ.md</code>)</td><td>next</td></tr>
+<tr><td class="todo">→</td><td>ZED video to the browser over WebRTC</td><td>after RViz</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>Known limits</h2>
+<div class="warn">
+<ul>
+  <li><b>Mount poses are not measured.</b> D435 and lidar sit at the robot model's link origins; the neck is fitted by eye (<code>mount_pose_verified: false</code>).</li>
+  <li><b>Depth is perfect and in float metres.</b> The real D435 is noisy, has holes, and its driver publishes 16-bit millimetres. Plan: <a href="../SENSOR_DATA.md">SENSOR_DATA.md</a>, "Depth realism".</li>
+  <li><b>RGB and depth are not aligned</b> as ROS images. Colouring points needs this later.</li>
+  <li><b>TF is flat</b> (World → each sensor). SLAM needs map → odom → pelvis → sensors. See <a href="../temp_diagrams/sensor_pipeline_goal.html">sensor_pipeline_goal.html</a>.</li>
+  <li><b>No timestamps on <code>read()</code></b> (Phase 3) and <b>ROS mode still attaches the CPU annotators</b> it doesn't use (Phase 1c). <code>docs/SENSOR_REFACTOR.md</code>.</li>
+  <li><b><code>SENSOR_DATA.md</code>, "Code responsibilities"</b> still describes the pre-<code>SensorBase</code> layout.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>After this</h2>
+<p style="margin:0;font-size:14.5px">ROS 2 → RViz closes this chunk. Then timestamps (Phase 3) → TF tree → IMU → lidar SLAM, compared with the simulator's true pose → stream the <i>map</i>, not raw sensor data, to the Quest 3. Full order: <a href="../temp_diagrams/sensor_pipeline_goal.html">sensor_pipeline_goal.html</a>.</p>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapping Setup So Far</title>
+<style>
+:root{--bg:#fafaf8;--fg:#1d1d1f;--mut:#6b6b70;--line:#9a9aa0;--box:#ffffff;--bd:#c9c9cf;
+--sim:#e8f0fe;--simb:#4a72c4;--ros:#eaf6ec;--rosb:#3f8f55;--host:#fff4e0;--hostb:#c08a2c;
+--ok:#2e8b47;--warn:#c4551f;--bus:#7a5fc0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--fg:#ececef;--mut:#a0a0a8;--line:#77777f;--box:#222226;--bd:#44444c;
+--sim:#1d2a44;--simb:#7fa3ec;--ros:#1c3324;--rosb:#6fc488;--host:#3a2e17;--hostb:#e0b25a;--ok:#5fcf7d;--warn:#f08a5a;--bus:#a990f0}}
+:root[data-theme="dark"]{--bg:#17171a;--fg:#ececef;--mut:#a0a0a8;--line:#77777f;--box:#222226;--bd:#44444c;
+--sim:#1d2a44;--simb:#7fa3ec;--ros:#1c3324;--rosb:#6fc488;--host:#3a2e17;--hostb:#e0b25a;--ok:#5fcf7d;--warn:#f08a5a;--bus:#a990f0}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif;margin:0;padding:16px}
+main{max-width:1040px;margin:auto}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:17px;margin:26px 0 6px}
+p.cap{color:var(--mut);margin:4px 0 12px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--fg);font:13px system-ui,sans-serif}
+svg .s{font-size:11.5px;fill:var(--mut)}
+svg .t{font-weight:600;font-size:14px}
+svg .ok{fill:var(--ok);font-weight:600}
+svg .warn{fill:var(--warn);font-weight:600}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}
+code{font-size:13px}
+.ok{color:var(--ok);font-weight:600}.warn{color:var(--warn);font-weight:600}
+.note{border-left:4px solid var(--warn);padding:8px 12px;background:var(--box);margin:12px 0}
+</style>
+</head>
+<body><main>
+<h1>Mapping setup so far</h1>
+<p class="cap">Everything since OctoMap on one machine. Boxes are containers. The purple bar is the ROS 2 network they all join. Green ✓ marks a signal we checked.</p>
+
+<svg viewBox="0 0 1000 640" role="img" aria-label="Containers, downloads and checked signals">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--line)"/></marker></defs>
+
+<!-- whole PC -->
+<rect x="10" y="10" width="980" height="620" rx="14" fill="none" stroke="var(--bd)" stroke-dasharray="6 5"/>
+<text x="26" y="34" class="t">Your PC (host Ubuntu)</text>
+<text x="200" y="34" class="s">host apt: + docker-buildx (needed to build the Isaac ROS image)</text>
+
+<!-- top row: existing before -->
+<rect x="30" y="56" width="300" height="170" rx="10" fill="var(--sim)" stroke="var(--simb)" stroke-width="1.5"/>
+<text x="44" y="80" class="t">Isaac Sim</text>
+<text x="44" y="98" class="s">image unitree-sim:latest · existed before</text>
+<text x="44" y="122">publishes</text>
+<text x="44" y="141" class="s">/g1/lidar/points  (≈23 Hz slices)</text>
+<text x="44" y="158" class="s">/tf  (robot + lidar pose, true)</text>
+<text x="44" y="175" class="s">/clock, /g1/zed/…, /g1/d435/…</text>
+<text x="44" y="206" class="s">running now</text>
+
+<rect x="350" y="56" width="270" height="170" rx="10" fill="var(--ros)" stroke="var(--rosb)" stroke-width="1.5"/>
+<text x="364" y="80" class="t">Neck (2 containers)</text>
+<text x="364" y="98" class="s">sim-neck-agent + sim-neck-server</text>
+<text x="364" y="116" class="s">existed before · not part of mapping</text>
+<text x="364" y="140" class="s">/g1/neck/mode, state, target</text>
+<text x="364" y="206" class="s">running now (20 h) · safe to stop</text>
+
+<rect x="640" y="56" width="330" height="170" rx="10" fill="var(--ros)" stroke="var(--rosb)" stroke-width="1.5"/>
+<text x="654" y="80" class="t">RViz</text>
+<text x="654" y="98" class="s">image osrf/ros:humble-desktop · existed before</text>
+<text x="654" y="122">we added a display</text>
+<text x="654" y="141" class="s">MarkerArray on /occupied_cells_vis_array</text>
+<text x="654" y="158" class="s">(not saved into g1_sensors.rviz)</text>
+<text x="654" y="182" class="ok">✓ blue cubes on the walls,</text>
+<text x="654" y="199" class="ok">   sharp while turning</text>
+<text x="654" y="216" class="s">closed now</text>
+
+<!-- bus -->
+<rect x="30" y="286" width="940" height="34" rx="8" fill="var(--bus)" opacity=".18"/>
+<rect x="30" y="286" width="940" height="34" rx="8" fill="none" stroke="var(--bus)" stroke-width="1.5"/>
+<text x="44" y="308" class="t">ROS 2 network</text>
+<text x="170" y="308" class="s">DDS · domain 0 · host network · each container loads config/fastdds_udp.xml (UDP only)</text>
+
+<!-- links top -->
+<line x1="180" y1="226" x2="180" y2="284" stroke="var(--line)" stroke-width="2" marker-end="url(#ar)"/>
+<text x="188" y="262" class="s">lidar + /tf out</text>
+<line x1="485" y1="226" x2="485" y2="284" stroke="var(--line)" stroke-width="2"/>
+<line x1="805" y1="284" x2="805" y2="228" stroke="var(--line)" stroke-width="2" marker-end="url(#ar)"/>
+<text x="813" y="262" class="s">cubes in</text>
+
+<!-- bottom row -->
+<rect x="30" y="380" width="300" height="190" rx="10" fill="var(--box)" stroke="var(--rosb)" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="44" y="404" class="t">OctoMap (throwaway)</text>
+<text x="44" y="422" class="s">osrf/ros:humble-desktop + apt octomap-server</text>
+<text x="44" y="446">in: /g1/lidar/points + /tf</text>
+<text x="44" y="465">out: occupied 10 cm cubes</text>
+<text x="44" y="489" class="s">frame World · resolution 0.1</text>
+<text x="44" y="520" class="ok">✓ plumbing test passed</text>
+<text x="44" y="552" class="s">ran with --rm → deleted when stopped</text>
+
+<rect x="350" y="380" width="330" height="230" rx="10" fill="var(--ros)" stroke="var(--rosb)" stroke-width="1.5"/>
+<text x="364" y="404" class="t">Isaac ROS dev (nvblox)</text>
+<text x="364" y="422" class="s">image isaac_ros_dev-x86_64 · built by run_dev.sh</text>
+<text x="364" y="439" class="s">41 build steps, ≈6 GB download, 55 GB image</text>
+<text x="364" y="463">inside: apt ros-humble-isaac-ros-nvblox</text>
+<text x="364" y="481" class="warn">⚠ lost when this container stops</text>
+<text x="364" y="507" class="ok">✓ 9 nvblox packages listed</text>
+<text x="364" y="526" class="ok">✓ hz /g1/lidar/points ≈ 23 Hz</text>
+<text x="364" y="545" class="s">not yet: /tf here, nvblox running</text>
+<text x="364" y="596" class="s">running now (nvblox not started)</text>
+
+<rect x="700" y="380" width="270" height="230" rx="10" fill="var(--host)" stroke="var(--hostb)" stroke-width="1.5"/>
+<text x="714" y="404" class="t">Files on the host</text>
+<text x="714" y="428">~/workspaces/isaac_ros-dev/</text>
+<text x="714" y="446" class="s">src/isaac_ros_common  (git clone,</text>
+<text x="714" y="462" class="s">  release-3.2: the build scripts)</text>
+<text x="714" y="480" class="s">fastdds_udp.xml  (copied from repo)</text>
+<text x="714" y="508">Isaac_test repo (no container)</text>
+<text x="714" y="526" class="s">tools/lidar_organizer/organizer.py</text>
+<text x="714" y="542" class="s">tests/check_lidar_organizer.py</text>
+<text x="714" y="560" class="s">reads bag experiments/odom/bags/line1</text>
+<text x="714" y="584" class="ok">✓ 9 checks pass: 400×50 grid,</text>
+<text x="714" y="600" class="ok">   0 collisions, rows 0–11 used</text>
+
+<!-- links bottom -->
+<line x1="180" y1="322" x2="180" y2="378" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<line x1="150" y1="378" x2="150" y2="324" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<line x1="515" y1="322" x2="515" y2="378" stroke="var(--line)" stroke-width="2" marker-end="url(#ar)"/>
+<text x="523" y="356" class="s">lidar in</text>
+<!-- mount -->
+<path d="M700,440 C688,440 692,450 682,450" fill="none" stroke="var(--hostb)" stroke-width="2" marker-end="url(#ar)"/>
+<text x="604" y="372" class="s" style="fill:var(--hostb)">mounted at /workspaces/isaac_ros-dev ↘</text>
+</svg>
+<p class="cap">Dashed box: no longer exists. Orange box: plain files on disk, not a container. The converter has only run offline on a recorded bag, not on the live topic.</p>
+
+<div class="note"><b>One thing to know:</b> <code>run_dev.sh</code> starts its container with <code>--rm</code>. The nvblox <code>apt install</code> lives only in that running container. If you exit the first shell or reboot, it's gone, and you rerun the apt line (about a minute; the 55 GB image stays). A later step bakes it into our own Dockerfile.</div>
+
+<h2>What we downloaded</h2>
+<div class="tbl"><table>
+<tr><th>What</th><th>Where it lives</th><th>Stays?</th></tr>
+<tr><td><code>docker-buildx</code> (apt)</td><td>host</td><td>yes</td></tr>
+<tr><td><code>isaac_ros_common</code> (git, release-3.2)</td><td><code>~/workspaces/isaac_ros-dev/src/</code></td><td>yes</td></tr>
+<tr><td>NVIDIA base layers → images <code>isaac_ros_dev-x86_64</code> (55 GB) and <code>x86_64-image</code> (48.7 GB, the build's middle stage; shares layers, so less disk than the sum)</td><td>Docker</td><td>yes</td></tr>
+<tr><td><code>ros-humble-isaac-ros-nvblox</code> (apt)</td><td>inside the Isaac ROS container</td><td class="warn">until it stops</td></tr>
+<tr><td><code>ros-humble-octomap-server</code> (apt)</td><td>inside the OctoMap container</td><td>gone</td></tr>
+</table></div>
+
+<h2>Signals checked</h2>
+<div class="tbl"><table>
+<tr><th>Signal</th><th>Checked from</th><th>Result</th></tr>
+<tr><td><code>/g1/lidar/points</code> + <code>/tf</code> → OctoMap → cubes</td><td>RViz</td><td class="ok">walls in place, still while turning</td></tr>
+<tr><td>Recorded lidar slices → converter</td><td>host test</td><td class="ok">fit the 400×50 grid; only rows 0–11 hit</td></tr>
+<tr><td><code>/g1/lidar/points</code> rate</td><td>Isaac ROS container</td><td class="ok">≈23 Hz</td></tr>
+<tr><td><code>/tf</code>, <code>/clock</code> in that container</td><td>—</td><td>not yet</td></tr>
+</table></div>
+</main></body>
+</html>

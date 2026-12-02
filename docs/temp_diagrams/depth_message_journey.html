@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim to RViz</title>
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--mut:#666;--box:#f3f5f8;--line:#8a94a6;--acc:#2f6fdb;--warn:#c2410c;--ok:#2e7d32}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c;--fg:#e8e8ea;--mut:#9aa0a8;--box:#22262d;--line:#6b7280;--acc:#6ea0ff;--warn:#fb923c;--ok:#7bd88f}}
+:root[data-theme="dark"]{--bg:#16181c;--fg:#e8e8ea;--mut:#9aa0a8;--box:#22262d;--line:#6b7280;--acc:#6ea0ff;--warn:#fb923c;--ok:#7bd88f}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;margin:0 auto;padding:16px;max-width:920px}
+svg{width:100%;height:auto}
+.b{fill:var(--box);stroke:var(--line)} .t{fill:var(--fg);font-size:13px;font-weight:600} .s{fill:var(--mut);font-size:11px}
+.a{stroke:var(--line);stroke-width:1.5;fill:none;marker-end:url(#ar)} .x{stroke:var(--acc);stroke-width:1.5;fill:none;stroke-dasharray:4 3;marker-end:url(#ar)}
+.w{fill:var(--warn);font-size:12px;font-weight:600} .k{fill:var(--ok);font-size:12px;font-weight:600}
+.m{font-family:ui-monospace,monospace;font-size:12px;fill:var(--fg)}
+p,li{color:var(--mut)} code{font-size:13px}
+.q{fill:var(--warn);font-size:11px;font-weight:600}
+td,th{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top} table{border-collapse:collapse;font-size:14px;margin-top:8px}
+</style>
+</head>
+<body>
+<h1>Sim → RViz over ROS 2</h1>
+<svg width="0" height="0" style="position:absolute"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--line)"/></marker></defs></svg>
+
+<h2>1 · Who opens the ROS 2 connection</h2>
+<svg viewBox="0 0 880 200" role="img" aria-label="Layers from launch to DDS">
+<rect class="b" x="10" y="10" width="200" height="70" rx="8"/><text class="t" x="110" y="35" text-anchor="middle">1 · launch_sim.py</text><text class="s" x="110" y="53" text-anchor="middle">ros2_environment.py: bundled</text><text class="s" x="110" y="68" text-anchor="middle">ROS libs, RMW, UDP profile</text>
+<rect class="b" x="230" y="10" width="200" height="70" rx="8"/><text class="t" x="330" y="35" text-anchor="middle">2 · ROS 2 bridge ext</text><text class="s" x="330" y="53" text-anchor="middle">enable_extension(...)</text><text class="s" x="330" y="68" text-anchor="middle">loads rcl + Fast DDS (C++)</text>
+<rect class="b" x="450" y="10" width="200" height="70" rx="8"/><text class="t" x="550" y="35" text-anchor="middle">3 · ROS2Context node</text><text class="s" x="550" y="53" text-anchor="middle">first tick: rcl context,</text><text class="s" x="550" y="68" text-anchor="middle">DDS participant on domain 0</text>
+<rect class="b" x="670" y="10" width="200" height="70" rx="8"/><text class="t" x="770" y="35" text-anchor="middle">4 · Helper nodes</text><text class="s" x="770" y="53" text-anchor="middle">first tick: ROS node +</text><text class="s" x="770" y="68" text-anchor="middle">publisher(topic, QoS)</text>
+<path class="a" d="M210 45H228"/><path class="a" d="M430 45H448"/><path class="a" d="M650 45H668"/>
+<rect x="10" y="100" width="420" height="30" rx="6" fill="none" stroke="var(--acc)"/><text class="s" x="220" y="120" text-anchor="middle" fill="var(--acc)">our repo: only settings (env vars, node types, topic names, QoS)</text>
+<rect x="230" y="140" width="640" height="30" rx="6" fill="none" stroke="var(--warn)"/><text class="s" x="550" y="160" text-anchor="middle" fill="var(--warn)">Isaac Sim's C++ bridge: actually creates nodes, publishers, sockets</text>
+<text class="s" x="440" y="192" text-anchor="middle">No "connect" step: each publisher announces itself over DDS; subscribers that match topic + type + QoS start receiving.</text>
+</svg>
+
+<h2>2 · What g1_ros2.start() builds</h2>
+<svg viewBox="0 0 880 330" role="img" aria-label="OmniGraph at /G1SensorROS2">
+<rect x="5" y="5" width="870" height="270" rx="10" fill="none" stroke="var(--line)" stroke-dasharray="4 4"/>
+<text class="s" x="15" y="22">OmniGraph prim /G1SensorROS2 (graph_spec)</text>
+<rect class="b" x="20" y="40" width="160" height="60" rx="8"/><text class="t" x="100" y="65" text-anchor="middle">OnPlaybackTick</text><text class="w" x="100" y="85" text-anchor="middle">fires only while Playing</text>
+<rect class="b" x="20" y="180" width="160" height="60" rx="8"/><text class="t" x="100" y="205" text-anchor="middle">ROS2Context</text><text class="s" x="100" y="223" text-anchor="middle">domain 0 (fixed)</text>
+<rect class="b" x="260" y="30" width="200" height="40" rx="8"/><text class="t" x="360" y="55" text-anchor="middle">PublishClock → /clock</text>
+<rect class="b" x="260" y="80" width="200" height="40" rx="8"/><text class="t" x="360" y="105" text-anchor="middle">PublishTransformTree → /tf</text>
+<rect class="b" x="260" y="140" width="200" height="40" rx="8"/><text class="t" x="360" y="157" text-anchor="middle">CameraHelper (×5 images)</text><text class="w" x="360" y="173" text-anchor="middle">sets encoding here</text>
+<rect class="b" x="260" y="190" width="200" height="40" rx="8"/><text class="t" x="360" y="215" text-anchor="middle">CameraInfoHelper (×5)</text>
+<rect class="b" x="260" y="240" width="200" height="30" rx="8"/><text class="t" x="360" y="260" text-anchor="middle">RtxLidarHelper → points</text>
+<path class="a" d="M180 70H258"/><path class="a" d="M180 75L258 100"/><path class="a" d="M180 80L258 158"/><path class="a" d="M180 85L258 205"/><path class="a" d="M180 90L258 250"/>
+<text class="s" x="200" y="60">tick</text>
+<path class="x" d="M180 210H258"/><text class="s" x="196" y="250" fill="var(--acc)">context → all</text>
+<rect class="b" x="560" y="60" width="290" height="60" rx="8"/><text class="t" x="705" y="85" text-anchor="middle">Render products</text><text class="s" x="705" y="103" text-anchor="middle">made by g1_sensors.start() — reused, not created</text>
+<rect class="b" x="560" y="160" width="290" height="60" rx="8"/><text class="t" x="705" y="185" text-anchor="middle">Optical frame Xforms</text><text class="s" x="705" y="203" text-anchor="middle">_optical_frames(): child of each camera, rotated 180° about X</text>
+<path class="a" d="M558 95L462 155"/><text class="s" x="490" y="132">renderProductPath</text>
+<path class="a" d="M558 190L462 100"/><text class="s" x="505" y="168">targetPrims / frameId</text>
+<text class="s" x="440" y="300" text-anchor="middle">Topic names and QoS (best effort, keep last 5) come from config/g1_sensors.json and QOS_SENSOR.</text>
+<text class="s" x="440" y="318" text-anchor="middle">Optical frame: USD cameras look down −Z, +Y up; ROS cameras look down +Z, +Y down.</text>
+</svg>
+
+<h2>3 · What travels: one depth <code>sensor_msgs/Image</code></h2>
+<svg viewBox="0 0 900 230" role="img" aria-label="Fields of an Image message and who reads it">
+<rect class="b" x="10" y="10" width="560" height="130" rx="8"/>
+<text class="m" x="25" y="35">header.frame_id = "g1_d435_depth_optical"   ← which TF frame</text>
+<text class="m" x="25" y="55">header.stamp    = sim time                  ← from /clock</text>
+<text class="m" x="25" y="75">width, height   = 640, 360</text>
+<text class="m" x="25" y="95" style="fill:var(--warn)">encoding        = "32FC1"                   ← how to read data</text>
+<text class="m" x="25" y="115">data            = 921 600 raw bytes          ← 640×360×4</text>
+<text class="s" x="590" y="40">The bytes alone mean nothing:</text>
+<text class="s" x="590" y="58">2347 mm and 2.347 m are different</text>
+<text class="s" x="590" y="76">byte patterns. <tspan style="fill:var(--warn)">encoding</tspan> is the</text>
+<text class="s" x="590" y="94">label that says how to decode them.</text>
+<text class="s" x="590" y="118">Real D435 driver: "16UC1", 2 bytes/pixel.</text>
+<text class="s" x="10" y="165">DDS copies the bytes as-is. Each subscriber decodes:</text>
+<rect class="b" x="10" y="175" width="270" height="44" rx="8"/><text class="t" x="145" y="195" text-anchor="middle">RViz Image display</text><text class="k" x="145" y="211" text-anchor="middle">reads encoding ✓</text>
+<rect class="b" x="300" y="175" width="270" height="44" rx="8"/><text class="t" x="435" y="195" text-anchor="middle">check_sensor_topics.py</text><text class="s" x="435" y="211" text-anchor="middle">counts only, never decodes</text>
+<rect class="b" x="590" y="175" width="300" height="44" rx="8" stroke-dasharray="4 3"/><text class="t" x="740" y="195" text-anchor="middle">your future node</text><text class="w" x="740" y="211" text-anchor="middle">must read encoding — the check goes here</text>
+</svg>
+<h2 id="debug">4 · Where it can break (debug left to right)</h2>
+<svg viewBox="0 0 880 330" role="img" aria-label="Chain from Isaac Sim render to RViz">
+<g>
+<rect class="b" x="10" y="40" width="150" height="70" rx="8"/><text class="t" x="85" y="68" text-anchor="middle">Render product</text><text class="s" x="85" y="88" text-anchor="middle">camera / lidar prim</text>
+<rect class="b" x="190" y="40" width="150" height="70" rx="8"/><text class="t" x="265" y="68" text-anchor="middle">OmniGraph</text><text class="s" x="265" y="88" text-anchor="middle">/G1SensorROS2 writers</text>
+<rect class="b" x="370" y="40" width="150" height="70" rx="8"/><text class="t" x="445" y="68" text-anchor="middle">ROS 2 bridge</text><text class="s" x="445" y="88" text-anchor="middle">bundled rclcpp libs</text>
+<rect class="b" x="550" y="40" width="150" height="70" rx="8"/><text class="t" x="625" y="68" text-anchor="middle">Fast DDS (UDP)</text><text class="s" x="625" y="88" text-anchor="middle">domain 0, host net</text>
+<rect class="b" x="730" y="40" width="140" height="70" rx="8"/><text class="t" x="800" y="68" text-anchor="middle">Checker / RViz</text><text class="s" x="800" y="88" text-anchor="middle">rviz container</text>
+<path class="a" d="M160 75H188"/><path class="a" d="M340 75H368"/><path class="a" d="M520 75H548"/><path class="a" d="M700 75H728"/>
+<text class="q" x="85" y="135" text-anchor="middle">1 · is it Playing?</text>
+<text class="q" x="265" y="135" text-anchor="middle">2 · graph exists,</text><text class="q" x="265" y="150" text-anchor="middle">nodes ticking?</text>
+<text class="q" x="445" y="135" text-anchor="middle">3 · launched with</text><text class="q" x="445" y="150" text-anchor="middle">launch_sim.py?</text>
+<text class="q" x="625" y="135" text-anchor="middle">4 · same domain,</text><text class="q" x="625" y="150" text-anchor="middle">same profile?</text>
+<text class="q" x="800" y="135" text-anchor="middle">5 · QoS best-effort,</text><text class="q" x="800" y="150" text-anchor="middle">TF to World?</text>
+<text class="s" x="440" y="185" text-anchor="middle">Debug left to right: a later box can't be fixed while an earlier one is broken.</text>
+<!-- which check looks at which boxes -->
+<path d="M10 210V218H700V210" stroke="var(--acc)" fill="none" stroke-width="2"/>
+<text class="t" x="355" y="238" text-anchor="middle" style="fill:var(--acc)">Check 2 · Script Editor, inside the sim: "am I set up to send?"</text>
+<path d="M550 262V270H870V262" stroke="var(--acc)" fill="none" stroke-width="2"/>
+<text class="t" x="710" y="290" text-anchor="middle" style="fill:var(--acc)">Check 1 · ros2 CLI, in rviz container: "who can I see?"</text>
+<path d="M10 305V313H870V305" stroke="var(--warn)" fill="none" stroke-width="2"/>
+<text class="t" x="440" y="328" text-anchor="middle" style="fill:var(--warn)">Checker · end to end: "did messages arrive?" (says <i>that</i> it failed, not <i>where</i>)</text>
+</g>
+</svg>
+<table>
+<tr><th>Check</th><th>Runs where</th><th>What it asks</th><th>Key field</th></tr>
+<tr><td>Checker<br><code>check_sensor_topics.py</code></td><td>rviz container</td><td>Subscribe for 10 s; did data arrive on every topic?</td><td><code>publisher_counts</code>: 0 → nobody is sending. <code>discovered_topics</code> lists names even with 0 publishers, because RViz's own subscriptions make them appear.</td></tr>
+<tr><td>Check 1<br><code>ros2 node list</code>, <code>ros2 topic info -v</code></td><td>rviz container</td><td>Which ROS nodes can this side discover, and who publishes <code>/clock</code>?</td><td>Only <code>/rviz</code> nodes → the sim is invisible (boxes 1–4).</td></tr>
+<tr><td>Check 2<br>env + timeline snippet</td><td>Isaac Sim Script Editor</td><td>Is the sim playing, does the graph exist, do its DDS settings match RViz's?</td><td><code>playing</code>, <code>graph</code>, <code>RMW_IMPLEMENTATION</code>, <code>FASTRTPS_DEFAULT_PROFILES_FILE</code>, <code>ROS_LOCALHOST_ONLY</code></td></tr>
+</table>
+<p>2026-11-25: checker 0 publishers → Check 1 no sim nodes → Check 2 <b>playing: False</b> (box 1). After Play: checker passed, lidar on the walls, ZED follows the neck.</p>
+<p>Related: <a href="ros2_dds_zenoh.html">ROS 2 / DDS / Zenoh</a> · <a href="../architecture/g1_sensor.html">g1_sensor</a></p>
+</body>
+</html>

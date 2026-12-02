@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Child Class Jobs</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --base: #e3eef7; --base-s: #1f5f8f; --hook: #fbeedd; --hook-s: #b5651d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --base: #1c2d3b; --base-s: #7db7e3; --hook: #3a2a1b; --hook-s: #e9a25f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --base: #1c2d3b; --base-s: #7db7e3; --hook: #3a2a1b; --hook-s: #e9a25f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 960px; margin: auto; padding: 24px 16px 40px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 680px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 13px system-ui, sans-serif; }
+  .t { font-weight: 700; }
+  .m { font-family: ui-monospace, monospace; font-size: 12px; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .base { fill: var(--base); stroke: var(--base-s); stroke-width: 1.6; }
+  .hook { fill: var(--hook); stroke: var(--hook-s); stroke-width: 1.4; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  #h path { fill: var(--muted); }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  ol { margin: 0; padding-left: 20px; } li { margin: 4px 0; }
+  code { font: 13px ui-monospace, monospace; }
+  a { color: var(--base-s); }
+</style>
+</head>
+<body>
+<main>
+<h1>What a child class does</h1>
+<p class="sub">The base runs the steps. Each child only fills in the blanks for its own device.</p>
+
+<section class="scroll">
+<svg viewBox="0 0 900 400" role="img" aria-label="SensorBase start calls the child's hooks">
+  <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+
+  <rect class="base" x="20" y="20" width="860" height="110" rx="10"/>
+  <text class="t" x="40" y="46">SensorBase.start(stage, robot): same for every sensor</text>
+  <rect class="hook" x="40" y="62" width="230" height="50" rx="8"/>
+  <text x="155" y="83" text-anchor="middle" class="m">1. author_prims(stage)</text>
+  <text x="155" y="101" text-anchor="middle" class="s">blank: child fills in</text>
+  <rect class="base" x="320" y="62" width="250" height="50" rx="8"/>
+  <text x="445" y="83" text-anchor="middle" class="m">2. create_products()</text>
+  <text x="445" y="101" text-anchor="middle" class="s">asks product_options(output)</text>
+  <rect class="hook" x="620" y="62" width="240" height="50" rx="8"/>
+  <text x="740" y="83" text-anchor="middle" class="m">3. annotator_name(output)</text>
+  <text x="740" y="101" text-anchor="middle" class="s">blank: then readers attach</text>
+  <path class="ln" d="M270,87 H316"/><path class="ln" d="M570,87 H616"/>
+
+  <path class="ln" d="M150,130 V170"/><path class="ln" d="M450,130 V170"/><path class="ln" d="M750,130 V170"/>
+
+  <rect class="hook" x="20" y="175" width="270" height="200" rx="10"/>
+  <text class="t" x="35" y="200">RgbDepthSensor (D435)</text>
+  <text class="m" x="35" y="228">author_prims:</text>
+  <text x="35" y="246">two cameras, same spot,</text>
+  <text x="35" y="264">different optics</text>
+  <text class="m" x="35" y="296">annotator_name:</text>
+  <text x="35" y="314">rgb → "rgb"</text>
+  <text x="35" y="332">depth → "distance_to_image_plane"</text>
+  <text class="s" x="35" y="360">product_options: default {}</text>
+
+  <rect class="hook" x="315" y="175" width="270" height="200" rx="10"/>
+  <text class="t" x="330" y="200">StereoRgbSensor (ZED Mini)</text>
+  <text class="m" x="330" y="228">author_prims:</text>
+  <text x="330" y="246">left and right eye,</text>
+  <text x="330" y="264">half a baseline apart</text>
+  <text class="m" x="330" y="296">annotator_name:</text>
+  <text x="330" y="314">always "rgb"</text>
+  <text class="s" x="330" y="360">product_options: default {}</text>
+
+  <rect class="hook" x="610" y="175" width="270" height="200" rx="10"/>
+  <text class="t" x="625" y="200">RotaryLidarSensor (MID-360)</text>
+  <text class="m" x="625" y="228">author_prims:</text>
+  <text x="625" y="246">one OmniLidar prim with</text>
+  <text x="625" y="264">scan attributes</text>
+  <text class="m" x="625" y="296">annotator_name:</text>
+  <text x="625" y="314">"IsaacExtractRTX…PointCloud…"</text>
+  <text class="m" x="625" y="342">product_options:</text>
+  <text x="625" y="360">render_vars for the RTX lidar</text>
+</svg>
+<p class="cap">Blue: written once in the base. Orange: blanks each child fills in. <code>validate</code>, <code>read</code> and <code>close</code> stay in the base, and no child touches them.</p>
+</section>
+
+<section>
+<strong>Converting one child (same pattern in all three files)</strong>
+<ol>
+  <li>Inherit: <code>class X(SensorBase):</code></li>
+  <li>Delete <code>__init__</code>, <code>products</code>, <code>validate</code>, <code>read</code>, <code>close</code> and the imports they used.</li>
+  <li>Rename <code>start(stage, robot, *, attach_readers)</code> to <code>author_prims(stage)</code>. Drop the last <code>if attach_readers:</code> lines.</li>
+  <li>Add <code>annotator_name(output)</code>. Lidar only: add <code>product_options(output)</code>.</li>
+</ol>
+<p class="cap">Line-by-line guide: <a href="phase1_code_changes.html">phase1_code_changes.html</a>. Full structure: <a href="../architecture/sensor_target_structure.html">sensor_target_structure.html</a>.</p>
+</section>
+</main>
+</body>
+</html>

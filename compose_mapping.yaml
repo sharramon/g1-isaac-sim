@@ -1,0 +1,53 @@
+# Lidar map: converter, nvblox, RViz and the mesh packer (for the Quest) on the sim's ROS 2 network.
+# Start Isaac Sim and start_all.py first.
+# Build once: docker compose -f compose_mapping.yaml build   (needs the isaac_ros_dev-x86_64 image)
+x-ros-env: &ros-env
+  HOME: /tmp
+  ROS_DOMAIN_ID: "0"
+  ROS_LOCALHOST_ONLY: "0"
+  RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+  FASTRTPS_DEFAULT_PROFILES_FILE: /workspace/Isaac_test/config/fastdds_udp.xml
+
+x-ros: &ros
+  build: tools/mapping
+  image: isaac-test/mapping:humble
+  network_mode: host
+  user: "${UID:-1000}:${GID:-1000}"
+  working_dir: /workspace/Isaac_test
+  volumes:
+    - .:/workspace/Isaac_test:ro
+  environment: *ros-env
+
+services:
+  lidar_organizer:
+    <<: *ros
+    container_name: isaac-test-lidar-organizer
+    command: [bash, -lc, "source /opt/ros/humble/setup.bash && exec python3 -u tools/lidar_organizer/node.py config/lidar_organizer.json"]
+
+  nvblox:
+    <<: *ros
+    container_name: isaac-test-nvblox
+    gpus: all
+    command: [bash, -lc, "source /opt/ros/humble/setup.bash && exec python3 -u tools/lidar_organizer/run_nvblox.py config/lidar_organizer.json"]
+
+  mesh_packer:
+    <<: *ros
+    container_name: isaac-test-mesh-packer
+    command: [bash, -lc, "source /opt/ros/humble/setup.bash && exec python3 -u tools/mesh_packer/node.py config/mesh_packer.json"]
+
+  nvblox_rviz:
+    <<: *ros
+    container_name: isaac-test-nvblox-rviz
+    environment:
+      <<: *ros-env
+      DISPLAY: ${DISPLAY:-:0}
+      XAUTHORITY: /tmp/.Xauthority
+      # NVIDIA OpenGL through Xwayland crashes RViz here; draw on the CPU (docs/MAPPING_SETUP.md).
+      QT_X11_NO_MITSHM: "1"
+      __GLX_VENDOR_LIBRARY_NAME: mesa
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    volumes:
+      - .:/workspace/Isaac_test:ro
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+      - ${XAUTHORITY:?Set XAUTHORITY to your desktop Xauthority file}:/tmp/.Xauthority:ro
+    command: [bash, -lc, "source /opt/ros/humble/setup.bash && exec rviz2 -d config/nvblox.rviz --ros-args -p use_sim_time:=true"]

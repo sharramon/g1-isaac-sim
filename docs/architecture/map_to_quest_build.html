@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map to Quest Build</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --b: #e5f3ea; --b-s: #2f7d4f; --c: #fbeedd; --c-s: #b5651d;
+    --d: #eceff2; --d-s: #5a6b78; --n: #f1ebfa; --n-s: #6a3fb5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+      --d: #262f36; --d-s: #9aabb8; --n: #241d33; --n-s: #b99bf0;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+    --d: #262f36; --d-s: #9aabb8; --n: #241d33; --n-s: #b99bf0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .a { fill: var(--a); stroke: var(--a-s); stroke-width: 1.4; }
+  .b { fill: var(--b); stroke: var(--b-s); stroke-width: 1.4; }
+  .c { fill: var(--c); stroke: var(--c-s); stroke-width: 1.4; }
+  .d { fill: var(--d); stroke: var(--d-s); stroke-width: 1.2; stroke-dasharray: 5 3; }
+  .num { fill: var(--a-s); }
+  .numt { fill: var(--card) !important; font-weight: 700; font-size: 12px !important; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  #h path { fill: var(--muted); }
+  .what { margin: 0 0 8px; font-size: 14.5px; }
+  .meta { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
+  col.f { width: 34%; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: 12.5px ui-monospace, monospace; }
+  pre { overflow: auto; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font: 12px/1.5 ui-monospace, monospace; margin: 8px 0 0; }
+  .badge { display: inline-block; min-width: 24px; text-align: center; font-weight: 700; font-size: 13px; padding: 1px 7px; border-radius: 12px; background: var(--a-s); color: var(--card); margin-right: 6px; }
+  .new { font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 8px; background: var(--b); color: var(--b-s); }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .hd { font-weight: 700; font-size: 13px !important; fill: var(--muted) !important; text-transform: uppercase; letter-spacing: .04em; }
+  .big { font-size: 14.5px !important; }
+  .fn { font: 600 12.5px ui-monospace, monospace !important; }
+  .step { fill: var(--c); stroke: var(--c-s); stroke-width: 2; }
+  .grp { fill: none; stroke: var(--line); stroke-width: 1.2; }
+  .run { fill: var(--card); stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 2 3; }
+  .code { fill: var(--a); stroke: var(--a-s); stroke-width: 1.2; }
+  .cfg { fill: var(--d); stroke: var(--d-s); stroke-width: 1.1; }
+  .test { fill: var(--b); stroke: var(--b-s); stroke-width: 1.2; stroke-dasharray: 4 2; }
+  .fmt { stroke-width: 2; }
+  .fl, .fla { stroke: var(--a-s); stroke-width: 2; fill: none; }
+  .fla { marker-end: url(#hf); }
+  #hf path { fill: var(--a-s); }
+  .run-t { fill: var(--ink) !important; font-size: 11.5px !important; letter-spacing: -.01em; }
+  a { color: var(--a-s); }
+  .band { fill: var(--n); stroke: var(--n-s); stroke-width: 1.2; stroke-dasharray: 6 4; }
+  .bandt { fill: var(--n-s) !important; font-weight: 700; font-size: 12px !important; letter-spacing: .05em; }
+  .tg-new { fill: var(--n-s); }
+  .tg-chg { fill: var(--card); stroke: var(--n-s); stroke-width: 1.3; }
+  .tgt { font-weight: 800; font-size: 9.5px !important; letter-spacing: .05em; }
+  .tg-new + .tgt { fill: var(--card) !important; }
+  .tg-chg + .tgt { fill: var(--n-s) !important; }
+  .on { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .05em; padding: 1px 8px; border-radius: 10px; background: var(--n-s); color: var(--card); vertical-align: 2px; margin-left: 6px; }
+  .chgd { display: inline-block; font-size: 10.5px; font-weight: 800; padding: 0 6px; border-radius: 8px; border: 1.2px solid var(--n-s); color: var(--n-s); }
+</style>
+</head>
+<body>
+<main>
+<h1>From sim lidar to the Quest: every step and its scripts</h1>
+<p class="sub">Guide to what is built (2026-11-28). Each numbered step below matches a number in the diagram. How to run it all: <a href="../MAPPING_SETUP.md">MAPPING_SETUP.md</a>. Why the mapping parts are set up this way: <a href="mapping_in_sim.html">mapping_in_sim.html</a>. The headset test still to do: <a href="../temp_diagrams/next_steps.html">next_steps.html</a>. Who calls whom in the new code: <a href="../temp_diagrams/new_scripts_calls.html">new_scripts_calls.html</a>.</p>
+
+<section class="scroll">
+<svg viewBox="0 0 1000 1424" role="img" aria-label="The nine steps from sim lidar to the Quest, top to bottom, each with the files that make it on the right and how it is started on the left.">
+<defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="hf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker></defs>
+<text class="hd" x="10" y="22">How it starts</text>
+<text class="hd" x="252" y="22">The steps (what happens)</text>
+<text class="hd" x="572" y="22">The files that do it</text>
+<rect class="code" x="572" y="36" width="16" height="12" rx="3"/><text class="s" x="594" y="46">code</text>
+<rect class="cfg" x="682" y="36" width="16" height="12" rx="3"/><text class="s" x="704" y="46">config / doc</text>
+<rect class="test" x="792" y="36" width="16" height="12" rx="3"/><text class="s" x="814" y="46">test</text>
+<text class="s" x="252" y="46">top to bottom = the order data flows</text>
+<rect class="tg-new" x="572" y="58.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="589.0" y="69.8" text-anchor="middle">NEW</text>
+<text class="s" x="612" y="70">written overnight</text>
+<rect class="tg-chg" x="720" y="58.5" width="62" height="15" rx="7.5"/>
+<text class="tgt" x="751.0" y="69.8" text-anchor="middle">CHANGED</text>
+<text class="s" x="788" y="70">existed; map parts added</text>
+<rect class="band" x="2" y="620" width="996" height="798" rx="12"/>
+<text class="bandt" x="986" y="634" text-anchor="end">BUILT OVERNIGHT · steps 5–9</text>
+<text class="bandt" x="986" y="542" text-anchor="end" opacity="0">.</text>
+<rect class="run" x="10" y="256" width="200" height="502" rx="10"/>
+<text class="bt" x="24" y="499.0">compose_mapping.yaml</text>
+<text class="s" x="24" y="517.0">one command starts 2, 3, 4, 5</text>
+<text class="s" x="24" y="533.0">(4 containers, ROS 2 network)</text>
+<text class="s" x="24" y="553.0">overnight: + mesh_packer</text>
+<rect class="tg-chg" x="142" y="248.5" width="62" height="15" rx="7.5"/>
+<text class="tgt" x="173.0" y="259.8" text-anchor="middle">CHANGED</text>
+<rect class="step" x="252" y="133.0" width="280" height="64" rx="10"/>
+<circle class="num" cx="274" cy="157.0" r="12"/><text class="numt" x="274" y="161.5" text-anchor="middle">1</text>
+<text class="bt big" x="294" y="162.0">Run the sim robot</text>
+<text class="s" x="294" y="182.0">publishes lidar, true pose, clock</text>
+<path class="ln" d="M392.0,197.0 V279.0"/>
+<rect class="run" x="10" y="145.0" width="200" height="40" rx="10"/>
+<text class="s run-t" x="22" y="169.0">Script Editor in Isaac Sim</text>
+<rect class="grp" x="572" y="104.0" width="418" height="122" rx="10"/>
+<path class="ln" d="M572,165.0 H534"/>
+<rect class="code" x="580" y="116.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="135.0">start_all.py</text>
+<text class="s" x="589" y="151.0">start robot, sensors, neck</text>
+<rect class="code" x="783" y="116.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="135.0">stop_all.py</text>
+<text class="s" x="792" y="151.0">undo in reverse, list leftovers</text>
+<rect class="cfg" x="580" y="172.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="191.0">g1_sensors.json</text>
+<text class="s" x="589" y="207.0">lidar model and mount</text>
+<rect class="step" x="252" y="281.0" width="280" height="64" rx="10"/>
+<circle class="num" cx="274" cy="305.0" r="12"/><text class="numt" x="274" y="309.5" text-anchor="middle">2</text>
+<text class="bt big" x="294" y="310.0">Slices → one grid per turn</text>
+<text class="s" x="294" y="330.0">50 × 400 grid, deskewed via /tf</text>
+<path class="ln" d="M392.0,345.0 V427.0"/>
+<rect class="grp" x="572" y="252.0" width="418" height="122" rx="10"/>
+<path class="ln" d="M572,313.0 H534"/>
+<rect class="code" x="580" y="264.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="283.0">organizer.py</text>
+<text class="s" x="589" y="299.0">grid + turn maths (no ROS)</text>
+<rect class="code" x="783" y="264.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="283.0">lidar_organizer/node.py</text>
+<text class="s" x="792" y="299.0">ROS: collect, deskew, publish</text>
+<rect class="cfg" x="580" y="320.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="339.0">lidar_organizer.json</text>
+<text class="s" x="589" y="355.0">grid size, angles (step 3 too)</text>
+<rect class="test" x="783" y="320.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="339.0">check_lidar_organizer.py</text>
+<text class="s" x="792" y="355.0">21 tests</text>
+<rect class="step" x="252" y="429.0" width="280" height="64" rx="10"/>
+<circle class="num" cx="274" cy="453.0" r="12"/><text class="numt" x="274" y="457.5" text-anchor="middle">3</text>
+<text class="bt big" x="294" y="458.0">nvblox builds the map</text>
+<text class="s" x="294" y="478.0">5 cm TSDF → mesh in 0.4 m blocks</text>
+<path class="ln" d="M392.0,493.0 V547.0"/>
+<rect class="grp" x="572" y="400.0" width="418" height="122" rx="10"/>
+<path class="ln" d="M572,461.0 H534"/>
+<rect class="code" x="580" y="412.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="431.0">run_nvblox.py</text>
+<text class="s" x="589" y="447.0">builds nvblox&#x27;s launch line</text>
+<rect class="cfg" x="783" y="412.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="431.0">nvblox.yaml</text>
+<text class="s" x="792" y="447.0">voxels, decay, ranges</text>
+<rect class="cfg" x="580" y="468.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="487.0">tools/mapping/Dockerfile</text>
+<text class="s" x="589" y="503.0">the mapping image</text>
+<rect class="step" x="252" y="549.0" width="280" height="64" rx="10"/>
+<circle class="num" cx="274" cy="573.0" r="12"/><text class="numt" x="274" y="577.5" text-anchor="middle">4</text>
+<text class="bt big" x="294" y="578.0">See it on the PC</text>
+<text class="s" x="294" y="598.0">RViz: mesh + lidar (CPU drawing)</text>
+<path class="ln" d="M392.0,613.0 V667.0"/>
+<rect class="grp" x="572" y="548.0" width="418" height="66" rx="10"/>
+<path class="ln" d="M572,581.0 H534"/>
+<rect class="cfg" x="580" y="560.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="579.0">nvblox.rviz</text>
+<text class="s" x="589" y="595.0">the RViz view</text>
+<rect class="step" x="252" y="669.0" width="280" height="64" rx="10"/>
+<circle class="num" cx="274" cy="693.0" r="12"/><text class="numt" x="274" y="697.5" text-anchor="middle">5</text>
+<text class="bt big" x="294" y="698.0">Send only what changed</text>
+<text class="s" x="294" y="718.0">changed blocks, 1 Hz, ~100 KiB/s</text>
+<rect class="tg-new" x="490" y="661.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="507.0" y="672.8" text-anchor="middle">NEW</text>
+<path class="ln" d="M392.0,733.0 V815.0"/>
+<rect class="grp" x="572" y="640.0" width="418" height="122" rx="10"/>
+<path class="ln" d="M572,701.0 H534"/>
+<rect class="code" x="580" y="652.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="671.0">tracker.py</text>
+<text class="s" x="589" y="687.0">did a block really change?</text>
+<rect class="tg-new" x="739" y="641.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="756.0" y="652.8" text-anchor="middle">NEW</text>
+<rect class="code" x="783" y="652.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="671.0">mesh_packer/node.py</text>
+<text class="s" x="792" y="687.0">ROS: pack and publish</text>
+<rect class="tg-new" x="942" y="641.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="959.0" y="652.8" text-anchor="middle">NEW</text>
+<rect class="code" x="580" y="708.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="727.0">dump_mesh.py</text>
+<text class="s" x="589" y="743.0">save the map to one file</text>
+<rect class="tg-new" x="739" y="697.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="756.0" y="708.8" text-anchor="middle">NEW</text>
+<rect class="cfg" x="783" y="708.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="727.0">mesh_packer.json</text>
+<text class="s" x="792" y="743.0">rate, threshold, size</text>
+<rect class="tg-new" x="942" y="697.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="959.0" y="708.8" text-anchor="middle">NEW</text>
+<rect class="step" x="252" y="817.0" width="280" height="64" rx="10"/>
+<circle class="num" cx="274" cy="841.0" r="12"/><text class="numt" x="274" y="845.5" text-anchor="middle">6</text>
+<text class="bt big" x="294" y="846.0">One byte format</text>
+<text class="s" x="294" y="866.0">BLOCK · DELETE · CLEAR · POSE</text>
+<rect class="tg-new" x="490" y="809.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="507.0" y="820.8" text-anchor="middle">NEW</text>
+<path class="ln" d="M392.0,881.0 V935.0"/>
+<rect class="grp" x="572" y="788.0" width="418" height="122" rx="10"/>
+<path class="ln" d="M572,849.0 H534"/>
+<rect class="cfg" x="580" y="800.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="819.0">protocol.md</text>
+<text class="s" x="589" y="835.0">the written spec</text>
+<rect class="tg-chg" x="711" y="789.5" width="62" height="15" rx="7.5"/>
+<text class="tgt" x="742.0" y="800.8" text-anchor="middle">CHANGED</text>
+<rect class="cfg" x="783" y="800.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="819.0">constants.json</text>
+<text class="s" x="792" y="835.0">channel names, limits</text>
+<rect class="tg-chg" x="914" y="789.5" width="62" height="15" rx="7.5"/>
+<text class="tgt" x="945.0" y="800.8" text-anchor="middle">CHANGED</text>
+<rect class="test" x="580" y="856.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="875.0">check_map_blocks.py</text>
+<text class="s" x="589" y="891.0">14 tests (+ tracker)</text>
+<rect class="tg-new" x="739" y="845.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="756.0" y="856.8" text-anchor="middle">NEW</text>
+<rect class="test" x="783" y="856.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="875.0">check_quest_map.js</text>
+<text class="s" x="792" y="891.0">page decodes = Python packs</text>
+<rect class="tg-new" x="942" y="845.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="959.0" y="856.8" text-anchor="middle">NEW</text>
+<rect class="step" x="252" y="937.0" width="280" height="64" rx="10"/>
+<circle class="num" cx="274" cy="961.0" r="12"/><text class="numt" x="274" y="965.5" text-anchor="middle">7</text>
+<text class="bt big" x="294" y="966.0">Robot side of the link</text>
+<text class="s" x="294" y="986.0">blocks → map · pose → map_pose</text>
+<rect class="tg-chg" x="462" y="929.5" width="62" height="15" rx="7.5"/>
+<text class="tgt" x="493.0" y="940.8" text-anchor="middle">CHANGED</text>
+<path class="ln" d="M392.0,1001.0 V1083.0"/>
+<rect class="run" x="10" y="949.0" width="200" height="40" rx="10"/>
+<text class="s run-t" x="22" y="973.0">compose_sim_neck_agent.yaml</text>
+<rect class="grp" x="572" y="936.0" width="418" height="66" rx="10"/>
+<path class="ln" d="M572,969.0 H534"/>
+<rect class="code" x="580" y="948.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="967.0">sim_neck_agent.py</text>
+<text class="s" x="589" y="983.0">forward blocks, pose at 30 Hz</text>
+<rect class="tg-chg" x="711" y="937.5" width="62" height="15" rx="7.5"/>
+<text class="tgt" x="742.0" y="948.8" text-anchor="middle">CHANGED</text>
+<rect class="test" x="783" y="948.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="967.0">check_sim_neck_agent.py</text>
+<text class="s" x="792" y="983.0">7 tests</text>
+<rect class="step" x="252" y="1085.0" width="280" height="64" rx="10"/>
+<circle class="num" cx="274" cy="1109.0" r="12"/><text class="numt" x="274" y="1113.5" text-anchor="middle">8</text>
+<text class="bt big" x="294" y="1114.0">PC hub</text>
+<text class="s" x="294" y="1134.0">keeps every block; new Quest gets all</text>
+<rect class="tg-new" x="490" y="1077.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="507.0" y="1088.8" text-anchor="middle">NEW</text>
+<path class="ln" d="M392.0,1149.0 V1287.0"/>
+<rect class="run" x="10" y="1097.0" width="200" height="40" rx="10"/>
+<text class="s run-t" x="22" y="1121.0">compose_neck_hub.yaml</text>
+<rect class="tg-new" x="170" y="1089.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="187.0" y="1100.8" text-anchor="middle">NEW</text>
+<rect class="grp" x="572" y="1028.0" width="418" height="178" rx="10"/>
+<path class="ln" d="M572,1117.0 H534"/>
+<rect class="code" x="580" y="1040.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="1059.0">session.py</text>
+<text class="s" x="589" y="1075.0">cache, per-Quest outbox, pacing</text>
+<rect class="tg-chg" x="711" y="1029.5" width="62" height="15" rx="7.5"/>
+<text class="tgt" x="742.0" y="1040.8" text-anchor="middle">CHANGED</text>
+<rect class="code" x="783" y="1040.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="1059.0">peers.py</text>
+<text class="s" x="792" y="1075.0">map channels both sides</text>
+<rect class="tg-chg" x="914" y="1029.5" width="62" height="15" rx="7.5"/>
+<text class="tgt" x="945.0" y="1040.8" text-anchor="middle">CHANGED</text>
+<rect class="code" x="580" y="1096.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="1115.0">app.py</text>
+<text class="s" x="589" y="1131.0">serves page + snapshot</text>
+<rect class="tg-chg" x="711" y="1085.5" width="62" height="15" rx="7.5"/>
+<text class="tgt" x="742.0" y="1096.8" text-anchor="middle">CHANGED</text>
+<rect class="code" x="783" y="1096.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="1115.0">config.py</text>
+<text class="s" x="792" y="1131.0">certs and state outside git</text>
+<rect class="tg-chg" x="914" y="1085.5" width="62" height="15" rx="7.5"/>
+<text class="tgt" x="945.0" y="1096.8" text-anchor="middle">CHANGED</text>
+<rect class="cfg" x="580" y="1152.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="1171.0">UPSTREAM.md</text>
+<text class="s" x="589" y="1187.0">every diff vs desktop repo</text>
+<rect class="tg-new" x="739" y="1141.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="756.0" y="1152.8" text-anchor="middle">NEW</text>
+<rect class="test" x="783" y="1152.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="1171.0">fake_quest.py</text>
+<text class="s" x="792" y="1187.0">acts as a Quest, counts blocks</text>
+<rect class="tg-new" x="942" y="1141.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="959.0" y="1152.8" text-anchor="middle">NEW</text>
+<rect class="step" x="252" y="1289.0" width="280" height="64" rx="10"/>
+<circle class="num" cx="274" cy="1313.0" r="12"/><text class="numt" x="274" y="1317.5" text-anchor="middle">9</text>
+<text class="bt big" x="294" y="1318.0">Draw it on the Quest</text>
+<text class="s" x="294" y="1338.0">life-size, see-through, nearest first</text>
+<rect class="tg-new" x="490" y="1281.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="507.0" y="1292.8" text-anchor="middle">NEW</text>
+<rect class="run" x="10" y="1301.0" width="200" height="40" rx="10"/>
+<text class="s run-t" x="22" y="1325.0">Quest browser, Enter AR</text>
+<rect class="grp" x="572" y="1232.0" width="418" height="178" rx="10"/>
+<path class="ln" d="M572,1321.0 H534"/>
+<rect class="code" x="580" y="1244.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="1263.0">map_blocks.js</text>
+<text class="s" x="589" y="1279.0">decode, group into 3.2 m chunks</text>
+<rect class="tg-new" x="739" y="1233.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="756.0" y="1244.8" text-anchor="middle">NEW</text>
+<rect class="code" x="783" y="1244.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="1263.0">map_math.js</text>
+<text class="s" x="792" y="1279.0">where the map goes (anchor)</text>
+<rect class="tg-new" x="942" y="1233.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="959.0" y="1244.8" text-anchor="middle">NEW</text>
+<rect class="code" x="580" y="1300.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="1319.0">mesh_renderer.js</text>
+<text class="s" x="589" y="1335.0">two-pass see-through drawing</text>
+<rect class="tg-new" x="739" y="1289.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="756.0" y="1300.8" text-anchor="middle">NEW</text>
+<rect class="code" x="783" y="1300.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="1319.0">main.js</text>
+<text class="s" x="792" y="1335.0">A/X anchor, stick, URL knobs</text>
+<rect class="tg-chg" x="914" y="1289.5" width="62" height="15" rx="7.5"/>
+<text class="tgt" x="945.0" y="1300.8" text-anchor="middle">CHANGED</text>
+<rect class="code" x="580" y="1356.0" width="199" height="42" rx="6"/>
+<text class="fn" x="589" y="1375.0">stereo_renderer.js</text>
+<text class="s" x="589" y="1391.0">map between video and HUD</text>
+<rect class="tg-chg" x="711" y="1345.5" width="62" height="15" rx="7.5"/>
+<text class="tgt" x="742.0" y="1356.8" text-anchor="middle">CHANGED</text>
+<rect class="test" x="783" y="1356.0" width="199" height="42" rx="6"/>
+<text class="fn" x="792" y="1375.0">render_check/run.sh</text>
+<text class="s" x="792" y="1391.0">headless draw + screenshots</text>
+<rect class="tg-new" x="942" y="1345.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="959.0" y="1356.8" text-anchor="middle">NEW</text>
+<rect class="code fmt" x="10" y="819.0" width="200" height="60" rx="8"/>
+<text class="fn" x="20" y="840.0">map_blocks.py</text>
+<rect class="tg-new" x="170" y="811.5" width="34" height="15" rx="7.5"/>
+<text class="tgt" x="187.0" y="822.8" text-anchor="middle">NEW</text>
+<text class="s" x="20" y="857.0">defines the format; used</text>
+<text class="s" x="20" y="872.0">by packer, agent and hub</text>
+<path class="fl" d="M210,849.0 H232"/>
+<path class="fl" d="M232,701.0 V1117.0" marker-end="none"/>
+<path class="fla" d="M232,701.0 H250"/>
+<path class="fla" d="M232,849.0 H250"/>
+<path class="fla" d="M232,969.0 H250"/>
+<path class="fla" d="M232,1117.0 H250"/>
+</svg>
+<p class="cap">Read down the middle for what happens; read across for which files make each step happen. The numbers match the sections below. <code>map_blocks.py</code> is the one file several steps share, so it has its own blue arrows. The hub and Quest page (steps 8–9) were copied into this repo overnight; CHANGED there means changed from the desktop copy.</p>
+</section>
+
+<section>
+<h2><span class="badge">1</span>Run the sim robot</h2>
+<p class="what">Isaac Sim publishes the lidar, the true pose (<code>/tf</code>) and the sim clock. <code>start_all</code> brings it up; <code>stop_all</code> undoes it in reverse order and reports what is still running.</p>
+<p class="meta">Commits: <code>8df0c3c</code> (start_all), <code>8af89a6</code> (stop_all).</p>
+<table><colgroup><col class="f"><col></colgroup>
+<tr><th>File</th><th>What it does</th></tr>
+<tr><td><code>Scripts/Launch/start_all.py</code></td><td>Script Editor: robot, then ROS 2 sensors, then the neck on ROS 2.</td></tr>
+<tr><td><code>Scripts/Launch/stop_all.py</code></td><td>Stops neck → ROS 2 graph (<code>/G1SensorROS2</code>) → sensor readers → robot, using the already-loaded modules (a fresh import holds no running state).</td></tr>
+<tr><td><code>config/g1_sensors.json</code></td><td>The lidar's setup (MID-360, mounted upside down as on the G1).</td></tr>
+</table>
+</section>
+
+<section>
+<h2><span class="badge">2</span>Turn lidar slices into a grid nvblox can read</h2>
+<p class="what">nvblox reads a lidar scan as a depth image, so it needs one organised grid per turn. The sim sends unorganised half-turn slices. The converter collects a full turn (100 ms), moves older slices to where the lidar was at the end of the turn (deskew, using <code>/tf</code>), and bins points into 50 rows × 400 columns. Empty cells are NaN.</p>
+<p class="meta">Commit <code>9472aee</code>, then full turns + deskew this session. Explainers: <a href="../temp_diagrams/lidar_grid_size.html">lidar_grid_size</a>, <a href="../temp_diagrams/lidar_missing_rows.html">lidar_missing_rows</a>.</p>
+<table><colgroup><col class="f"><col></colgroup>
+<tr><th>File</th><th>What it does</th></tr>
+<tr><td><code>tools/lidar_organizer/organizer.py</code></td><td>Plain maths, no ROS: <code>LidarGridOrganizer</code> (<code>cells</code>, <code>organize</code>, <code>nvblox_params</code>), <code>TurnCollector</code> (gathers slices into one turn), <code>matrix_from_pose</code>, <code>transform_points</code>.</td></tr>
+<tr><td><code>tools/lidar_organizer/node.py</code></td><td>The ROS node: <code>LidarOrganizerNode.on_points</code> collects slices, <code>in_frame_of</code> deskews them via tf, publishes <code>/g1/lidar/organized</code>.</td></tr>
+<tr><td><code>config/lidar_organizer.json</code></td><td>Grid size, elevation range, topics. Read by both this node and step 3.</td></tr>
+<tr><td><code>tests/check_lidar_organizer.py</code></td><td>21 tests: binning, turn collection, deskew maths. <code>python3 tests/check_lidar_organizer.py</code></td></tr>
+</table>
+</section>
+
+<section>
+<h2><span class="badge">3</span>Build the 3D map (nvblox)</h2>
+<p class="what">nvblox fuses each grid into a 5 cm TSDF on the GPU and outputs a triangle mesh, split into 0.4 m blocks, sending only blocks that changed. Tuned so the map within lidar range does not decay.</p>
+<p class="meta">Commit <code>9472aee</code>, plus tuning this session. Explainer: <a href="../temp_diagrams/tsdf_carving.html">tsdf_carving</a>.</p>
+<table><colgroup><col class="f"><col></colgroup>
+<tr><th>File</th><th>What it does</th></tr>
+<tr><td><code>tools/lidar_organizer/run_nvblox.py</code></td><td><code>nvblox_command</code> builds the launch line: <code>config/nvblox.yaml</code> plus the lidar's grid size and angles from <code>lidar_organizer.json</code>, so the two can't disagree.</td></tr>
+<tr><td><code>config/nvblox.yaml</code></td><td>Voxel size, <code>exclude_last_view_from_decay</code>, clearing radius 50 m, max integration distance 20 m.</td></tr>
+<tr><td><code>tools/mapping/Dockerfile</code></td><td>The mapping image <code>isaac-test/mapping:humble</code>: NVIDIA's <code>isaac_ros_dev</code> base plus the nvblox package.</td></tr>
+</table>
+</section>
+
+<section>
+<h2><span class="badge">4</span>See it on the PC (RViz)</h2>
+<p class="what">RViz shows the mesh and the lidar. It draws on the CPU, because NVIDIA OpenGL through Xwayland crashed it.</p>
+<table><colgroup><col class="f"><col></colgroup>
+<tr><th>File</th><th>What it does</th></tr>
+<tr><td><code>config/nvblox.rviz</code></td><td>The RViz view: mesh, lidar, fixed frame <code>World</code>.</td></tr>
+<tr><td><code>compose_mapping.yaml</code> → <code>nvblox_rviz</code></td><td>Mounts the X display and <code>$XAUTHORITY</code>; sets the CPU drawing variables.</td></tr>
+</table>
+</section>
+
+<section>
+<h2><span class="badge">5</span>Send only what changed (mesh packer)<span class="on">BUILT OVERNIGHT</span></h2>
+<p class="what">nvblox's mesh is ~2 MB/s raw, too much for Wi-Fi. The packer keeps the latest version of each block and once a second sends only blocks that really moved, in the compact step-6 format. nvblox re-meshes blocks with their vertices in a new order, so blocks are compared order-free (rounded to 1 cm, sorted). Standing still: ~100 KiB/s.</p>
+<p class="meta">Commits <code>4bcba11</code>, <code>ef3b55e</code> (order-free compare).</p>
+<table><colgroup><col class="f"><col></colgroup>
+<tr><th>File</th><th>What it does</th></tr>
+<tr><td><code>tools/mesh_packer/tracker.py</code> <span class="on">NEW</span></td><td>No ROS: <code>BlockTracker.update</code> stores a block, <code>_fingerprint</code> / <code>_moved</code> decide if it really changed, <code>take_changes</code> returns the changed and deleted blocks, <code>resync</code> marks everything to send again.</td></tr>
+<tr><td><code>tools/mesh_packer/node.py</code> <span class="on">NEW</span></td><td>ROS node <code>MeshPacker</code>: <code>on_mesh</code> feeds the tracker, <code>flush</code> (1 Hz) packs and publishes <code>/g1/map/blocks</code>, <code>on_resync</code> answers <code>/g1/map/resync</code>.</td></tr>
+<tr><td><code>tools/mesh_packer/dump_mesh.py</code> <span class="on">NEW</span></td><td>Saves the current map to one file (the snapshot the Quest can load without the sim).</td></tr>
+<tr><td><code>config/mesh_packer.json</code> <span class="on">NEW</span></td><td>Rate 1 Hz, change threshold 0.01 m, max 60000 bytes per message, topic names.</td></tr>
+<tr><td><code>compose_mapping.yaml</code> → <code>mesh_packer</code> <span class="on">NEW</span></td><td>Runs it in the mapping image, next to steps 2–4.</td></tr>
+</table>
+</section>
+
+<section>
+<h2><span class="badge">6</span>One byte format for the map<span class="on">BUILT OVERNIGHT</span></h2>
+<p class="what">A message is a version byte, then records: BLOCK (block index, size, vertices as int16 offsets from the block centre, triangles as uint16 indices), DELETE, CLEAR, POSE. ≤ 60000 bytes per message. Python defines it once; the page has a decoder that is tested against it.</p>
+<table><colgroup><col class="f"><col></colgroup>
+<tr><th>File</th><th>What it does</th></tr>
+<tr><td><code>tools/neck_hub/neck_server/map_blocks.py</code> <span class="on">NEW</span></td><td>The definition: <code>pack_block</code>, <code>pack_delete</code>, <code>pack_clear</code>, <code>pack_pose</code>, <code>messages</code> (split into ≤ max bytes), <code>records</code>, <code>unpack_block</code>, <code>unpack_pose</code>, and <code>MapCache</code> (latest copy of each block; used by the hub).</td></tr>
+<tr><td><code>tools/neck_hub/web/map_blocks.js</code> <span class="on">NEW</span></td><td>Page side: <code>decodeMap</code>, and <code>MapStore</code>, which groups blocks into 3.2 m chunks so the Quest draws ~20 buffers, not ~700.</td></tr>
+<tr><td><code>tools/neck_hub/protocol/protocol.md</code> → "Map", <code>constants.json</code> → <code>"map"</code> <span class="chgd">CHANGED</span></td><td>Written spec, channel names, limits (message size, Quest buffer, send period).</td></tr>
+</table>
+</section>
+
+<section>
+<h2><span class="badge">7</span>Robot side of the link (sim_neck_agent)<span class="on">PARTLY OVERNIGHT</span></h2>
+<p class="what">The same program that streams the sim's ZED video to the hub now also opens two data channels: <code>map</code> (ordered, every block arrives) and <code>map_pose</code> (unordered, latest only). When <code>map</code> opens it asks the packer to resend everything.</p>
+<p class="meta">Commit <code>a817e4e</code> (agent), map additions in <code>4bcba11</code>.</p>
+<table><colgroup><col class="f"><col></colgroup>
+<tr><th>File</th><th>What it does</th></tr>
+<tr><td><code>tools/sim_neck_agent/sim_neck_agent.py</code> <span class="chgd">CHANGED</span></td><td><code>SimLink._on_map</code> receives <code>/g1/map/blocks</code>; <code>request_resync</code> publishes <code>/g1/map/resync</code>; <code>robot_pose</code> reads World → <code>g1_lidar</code> from tf. In <code>session</code>: <code>_send_map</code>, <code>_map_open</code>, and the 30 Hz pose sender. Flags <code>--map-frame --robot-frame --pose-hz</code>.</td></tr>
+<tr><td><code>compose_sim_neck_agent.yaml</code></td><td>Runs it (image <code>isaac-test/sim-neck-agent:humble</code>).</td></tr>
+<tr><td><code>tests/check_sim_neck_agent.py</code></td><td>7 tests (pose decoding, video layout, state message).</td></tr>
+</table>
+</section>
+
+<section>
+<h2><span class="badge">8</span>PC hub (neck_hub)<span class="on">BUILT OVERNIGHT</span></h2>
+<p class="what">Copied in from the desktop repo's <code>neck</code> branch, with every difference written down. It sits between robot and Quest: keeps the newest copy of every block, so a Quest that joins late gets CLEAR + the whole map first; then sends updates no faster than the Quest's Wi-Fi drains (merging repeats of the same block). The pose is passed straight through.</p>
+<p class="meta">Commits <code>79772c3</code> (copy in), <code>4bcba11</code> (map).</p>
+<table><colgroup><col class="f"><col></colgroup>
+<tr><th>File</th><th>What it does</th></tr>
+<tr><td><code>tools/neck_hub/UPSTREAM.md</code> <span class="on">NEW</span></td><td>Source commit (<code>origin/neck</code> 9a9fd83), file mapping, and the full diff from upstream.</td></tr>
+<tr><td><code>neck_server/session.py</code> <span class="chgd">CHANGED</span></td><td><code>on_robot_map</code> (into <code>MapCache</code> + every Quest's outbox), <code>on_quest_map_open</code> (whole map), <code>_map_sender</code> (every 50 ms while the buffer is under 1 MB), <code>on_robot_map_pose</code>; map counts in <code>status()</code>.</td></tr>
+<tr><td><code>neck_server/peers.py</code> <span class="chgd">CHANGED</span></td><td>Map channels on the robot and Quest connections; <code>send_map_pose</code>.</td></tr>
+<tr><td><code>neck_server/app.py</code> <span class="chgd">CHANGED</span></td><td>Serves the page and <code>/map_snapshot.bin</code>.</td></tr>
+<tr><td><code>neck_server/config.py</code> <span class="chgd">CHANGED</span></td><td>Paths changed for this repo; state (certificate, <code>view.json</code>, snapshot) in <code>NECK_STATE_DIR</code>.</td></tr>
+<tr><td><code>compose_neck_hub.yaml</code> <span class="on">NEW</span></td><td>Runs the hub; mounts <code>~/.local/share/g1-neck-hub</code> as <code>/state</code>, so the certificate stays out of git.</td></tr>
+</table>
+</section>
+
+<section>
+<h2><span class="badge">9</span>Draw it on the Quest<span class="on">BUILT OVERNIGHT</span></h2>
+<p class="what">The page places the map life-size: the robot stands where you stood when you pressed A / X, facing where you faced, its floor on your floor. Each frame it draws the nearest chunks twice per eye: depth only, then a see-through colour pass, so you only see the nearest surface and passthrough shows through.</p>
+<p class="meta">Commit <code>4bcba11</code>. Explainer: <a href="../temp_diagrams/quest_mesh_path.html">quest_mesh_path</a>.</p>
+<table><colgroup><col class="f"><col></colgroup>
+<tr><th>File</th><th>What it does</th></tr>
+<tr><td><code>web/map_math.js</code> <span class="on">NEW</span></td><td><code>MapMath.placement</code>: the map → room matrix from robot pose + your anchor (also turns ROS axes x-forward/z-up into WebXR's y-up/−z-forward). <code>yawOfQuat</code>, <code>headingOf</code>.</td></tr>
+<tr><td><code>web/mesh_renderer.js</code> <span class="on">NEW</span></td><td><code>MeshRenderer</code>: <code>_sync</code> uploads changed chunks (4 per frame), <code>_pick</code> takes nearest chunks up to <code>maxTriangles</code>, <code>draw</code> does the two passes. The shader finds triangle edges from <code>gl_VertexID</code> and fades edges by 5 m and everything by 9 m. <code>MESH_STYLES</code>: fill + edges / edges / off.</td></tr>
+<tr><td><code>web/main.js</code> <span class="chgd">CHANGED</span></td><td><code>onMap</code> (feed the store), <code>loadSnapshot</code> (<code>?map=snapshot</code>), <code>setAnchor</code> (A / X), <code>stickPressed</code> (style), <code>drawMap</code>, <code>local-floor</code> space choice, <code>?maxtris</code> and <code>?fade</code>.</td></tr>
+<tr><td><code>web/stereo_renderer.js</code> <span class="chgd">CHANGED</span></td><td><code>draw(..., between)</code>: the map is drawn after the video and before the HUD.</td></tr>
+</table>
+</section>
+
+<section>
+<h2><span class="badge">10</span>Checks, one per hop</h2>
+<p class="meta">Every check here except the hub's own tests and <code>check_lidar_organizer.py</code> was written overnight.</p>
+<p class="what">Each check proves one hop without needing the next. None of them prove the Quest's frame rate or the feel: that needs the headset.</p>
+<table><colgroup><col class="f"><col></colgroup>
+<tr><th>File</th><th>What it proves (result 2026-11-28)</th></tr>
+<tr><td><code>tests/check_map_blocks.py</code> <span class="on">NEW</span></td><td>Steps 5–6: pack / unpack round trip, splitting, cache, change tracker incl. reordered vertices. 14 pass.</td></tr>
+<tr><td><code>tests/make_map_fixture.py</code> + <code>tests/check_quest_map.js</code> <span class="on">NEW</span></td><td>Step 6 + 9 maths: Python packs, the page's JS decodes the same triangles; placement maths. 9 pass. <code>--stream</code> runs the decoder on a captured live stream (728 blocks, 76,720 triangles, 21 chunks).</td></tr>
+<tr><td><code>tools/neck_hub/tools/fake_quest.py</code> <span class="on">NEW</span></td><td>Steps 7–8: connects as a Quest, counts what arrives (same 728 / 76,720 as the hub; pose 28.8 Hz). <code>--save</code> captures the stream.</td></tr>
+<tr><td><code>tests/render_check/run.sh MAP OUT</code> <span class="on">NEW</span></td><td>Step 9 shaders: headless Chromium draws a snapshot (no GL error, all triangles drawn) and saves screenshots.</td></tr>
+<tr><td><code>tools/neck_hub/tests/</code></td><td>The hub's own tests (pose gate, stereo), still passing after the copy. 29 pass.</td></tr>
+</table>
+<pre># host Python has no numpy and the host has no node, so these run in containers
+docker run --rm -v $PWD:/w:ro isaac-test/sim-neck-agent:humble bash -lc \
+  'cd /w &amp;&amp; python3 tests/check_lidar_organizer.py &amp;&amp; python3 tests/check_map_blocks.py'
+mkdir -p /tmp/map_fx
+docker run --rm --user $(id -u):$(id -g) -v $PWD:/w:ro -v /tmp/map_fx:/out \
+  isaac-test/sim-neck-agent:humble python3 /w/tests/make_map_fixture.py /out
+docker run --rm -v $PWD:/w:ro -v /tmp/map_fx:/fx:ro node:20-alpine node /w/tests/check_quest_map.js /fx</pre>
+<p class="cap">Exact run lines for the Docker-based checks: <a href="../MAPPING_SETUP.md">MAPPING_SETUP.md</a> → "Checks without a headset".</p>
+</section>
+</main>
+</body>
+</html>

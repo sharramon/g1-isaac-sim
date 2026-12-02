@@ -1,0 +1,20 @@
+# nvblox settings for the lidar map. The lidar's grid size, beam angles and input topic are not here:
+# tools/lidar_organizer/run_nvblox.py adds them from g1_sensors.json and lidar_organizer.json.
+nvblox_node:
+  ros__parameters:
+    global_frame: World
+    use_sim_time: true
+    use_lidar: true
+    use_depth: false
+    use_color: false
+    voxel_size: 0.05
+    # Once a second, free every block beyond this radius around the lidar: this caps nvblox's GPU memory.
+    # The packer keeps the far blocks' meshes for the Quest (keep_beyond_m in mesh_packer.json).
+    map_clearing_frame_id: g1_lidar
+    map_clearing_radius_m: 10.0
+    static_mapper:
+      # Hits further than this are not integrated. Keep it <= map_clearing_radius_m.
+      lidar_projective_integrator_max_integration_distance_m: 10.0
+      # Don't decay what is within the lidar's range: keeps the pillar shadows and the body blind spot.
+      # Things that leave in view are still removed by carving.
+      exclude_last_view_from_decay: true

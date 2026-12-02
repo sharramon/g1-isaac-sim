@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lidar to nvblox</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --b: #e5f3ea; --b-s: #2f7d4f; --c: #fbeedd; --c-s: #b5651d;
+    --d: #eceff2; --d-s: #5a6b78; --p: #ece6f6; --p-s: #6a4fa3; --nan: #e9edf1; --hit: #1f5f8f; --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+      --d: #262f36; --d-s: #9aabb8; --p: #2a2340; --p-s: #b9a2ec; --nan: #232c33; --hit: #7db7e3; --bad: #ef7f72;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+    --d: #262f36; --d-s: #9aabb8; --p: #2a2340; --p-s: #b9a2ec; --nan: #232c33; --hit: #7db7e3; --bad: #ef7f72;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11.5px; fill: var(--muted); }
+  .m { font: 11.5px ui-monospace, monospace; }
+  .a { fill: var(--a); stroke: var(--a-s); stroke-width: 1.4; }
+  .b { fill: var(--b); stroke: var(--b-s); stroke-width: 1.4; }
+  .c { fill: var(--c); stroke: var(--c-s); stroke-width: 1.4; }
+  .p { fill: var(--p); stroke: var(--p-s); stroke-width: 1.4; }
+  .d { fill: var(--d); stroke: var(--d-s); stroke-width: 1.2; stroke-dasharray: 5 3; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  #h path { fill: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code, pre { font: 12.5px ui-monospace, monospace; }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 8px 0 0; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .warn { color: var(--bad); }
+</style>
+</head>
+<body>
+<main>
+<h1>Lidar → converter → nvblox</h1>
+<p class="sub">Exactly what goes in and out of each step. Numbers measured from a recorded sim scan (2026-11-26) unless marked. Plan: <a href="../architecture/mapping_in_sim.html">mapping_in_sim.html</a> phase 2b.</p>
+
+<section class="scroll">
+<h2>The whole path</h2>
+<svg viewBox="0 0 1000 230" role="img" aria-label="Isaac publishes lidar slices and /tf. The converter reshapes each slice into a 50 by 400 grid with the same header. nvblox looks up the lidar pose on /tf at the slice's stamp, turns the grid into a range image, folds it into its TSDF blocks, and publishes mesh blocks to RViz.">
+  <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+  <rect class="a" x="10" y="20" width="190" height="190" rx="10"/>
+  <text class="bt" x="105" y="44" text-anchor="middle">Isaac Sim</text>
+  <text class="m" x="22" y="72">/g1/lidar/points</text>
+  <text class="s" x="22" y="90">slices: 1 × ~1,400 points</text>
+  <text class="s" x="22" y="106">x y z, frame g1_lidar</text>
+  <text class="m" x="22" y="150">/tf</text>
+  <text class="s" x="22" y="168">World → g1_lidar</text>
+  <text class="s" x="22" y="184">position + rotation, stamped</text>
+
+  <rect class="c" x="250" y="20" width="200" height="110" rx="10"/>
+  <text class="bt" x="350" y="44" text-anchor="middle">converter (new)</text>
+  <text class="s" x="350" y="66" text-anchor="middle">each point → (row, column)</text>
+  <text class="s" x="350" y="84" text-anchor="middle">by its angles; empty = NaN</text>
+  <text class="s" x="350" y="102" text-anchor="middle">same header; no pose needed</text>
+  <text class="m" x="350" y="122" text-anchor="middle">/g1/lidar/organized</text>
+
+  <rect class="b" x="500" y="20" width="300" height="190" rx="10"/>
+  <text class="bt" x="650" y="44" text-anchor="middle">nvblox</text>
+  <text class="s" x="515" y="70">1 · tf2: pose of g1_lidar in World</text>
+  <text class="s" x="530" y="86">at this slice's stamp</text>
+  <text class="s" x="515" y="110">2 · grid → range image (50 × 400)</text>
+  <text class="s" x="530" y="126">using its lidar settings</text>
+  <text class="s" x="515" y="150">3 · fold into TSDF blocks</text>
+  <text class="s" x="530" y="166">(distance + weight per voxel)</text>
+  <text class="s" x="515" y="190">4 · marching cubes on changed blocks</text>
+
+  <rect class="p" x="850" y="85" width="140" height="70" rx="10"/>
+  <text class="bt" x="920" y="110" text-anchor="middle">RViz</text>
+  <text class="s" x="920" y="128" text-anchor="middle">mesh blocks</text>
+  <text class="s" x="920" y="144" text-anchor="middle">(nvblox plugin)</text>
+
+  <path class="ln" d="M200,85 H248"/>
+  <path class="ln" d="M450,75 H498"/>
+  <path class="ln" d="M200,168 H498"/>
+  <path class="ln" d="M800,120 H848"/>
+</svg>
+<p class="cap">Only nvblox uses the pose. The converter just rearranges points that are still relative to the sensor.</p>
+</section>
+
+<section>
+<h2>In: one lidar slice from Isaac (measured)</h2>
+<pre>sensor_msgs/PointCloud2  on /g1/lidar/points
+header.frame_id : g1_lidar
+header.stamp    : sim time of this slice
+height          : 1                 ← unorganised: a loose list
+width           : ~1,200–1,500      ← points in this slice
+fields          : x, y, z (float32)  point_step 12   ← no intensity, ring or time
+is_dense        : true
+rate            : ~66 slices/s in the GUI (25/s headless); each is a wedge of a 10 Hz turn</pre>
+<table style="margin-top:10px">
+<tr><th>Layout hidden in the points</th><th>Measured</th></tr>
+<tr><td>columns (azimuth)</td><td>0.9° apart → <b>400</b> per turn</td></tr>
+<tr><td>rows (elevation)</td><td>1.2° apart from <b>−7.0°</b> → <b>50</b> rows up to +52° (as the sensor config says)</td></tr>
+<tr><td class="warn">rows that actually return points</td><td class="warn">only the lowest <b>12</b> (−7.0° … +6.2°); the upper 38 hit nothing in this scene. Open: missing roof, or upper channels not firing?</td></tr>
+</table>
+</section>
+
+<section class="scroll">
+<h2>Converter: put each point back in its cell</h2>
+<svg viewBox="0 0 1000 200" role="img" aria-label="A point's azimuth gives its column and its elevation gives its row in a 50 by 400 grid; cells without a point stay NaN.">
+  <g transform="translate(20,20)">
+    <text class="bt" x="0" y="0">grid: 50 rows × 400 columns (shown shrunk)</text>
+    <g transform="translate(0,12)">
+      <rect x="0" y="0" width="420" height="150" style="fill:var(--nan);stroke:var(--line)"/>
+      <rect x="0" y="114" width="420" height="36" style="fill:var(--hit);opacity:.25"/>
+      <rect x="160" y="114" width="150" height="36" style="fill:var(--hit);opacity:.55"/>
+      <text class="s" x="430" y="10">row 49 = +52°</text>
+      <text class="s" x="430" y="148">row 0 = −7°</text>
+      <text class="s" x="170" y="108">this slice's wedge</text>
+      <text class="s" x="10" y="60">NaN (no return)</text>
+      <text class="s" x="10" y="132">rows 0–11: hits</text>
+      <text class="s" x="0" y="168">column 0 = −180°</text>
+      <text class="s" x="330" y="168">column 399 = +180°</text>
+    </g>
+  </g>
+  <text class="bt" x="560" y="35">for each point (x, y, z):</text>
+  <text class="m" x="560" y="60">azimuth   = atan2(y, x)</text>
+  <text class="m" x="560" y="80">elevation = atan2(z, √(x² + y²))</text>
+  <text class="m" x="560" y="104">column = round((azimuth + 180°) / 0.9°) mod 400</text>
+  <text class="m" x="560" y="124">row    = round((elevation + 7°) / 1.204°)</text>
+  <text class="m" x="560" y="148">grid[row][column] = (x, y, z)</text>
+  <text class="s" x="560" y="176">everything else stays NaN; the header is copied</text>
+</svg>
+<pre>sensor_msgs/PointCloud2  on /g1/lidar/organized   (output)
+header      : copied from the slice (frame g1_lidar, same stamp)
+height      : 50      width : 400      ← organised: rows × columns
+fields      : x, y, z (float32), NaN where no point
+is_dense    : false   (it has NaNs)
+rate        : one per slice (simplest, no motion error)</pre>
+<p class="cap">Mostly NaN per slice (one wedge, 12 live rows): that's fine, nvblox skips NaN cells. To confirm against nvblox's docs: whether row 0 is the bottom or the top beam, and column 0's direction.</p>
+</section>
+
+<section>
+<h2>nvblox: what it does with it</h2>
+<table>
+<tr><th>Step</th><th>What</th><th>Needs from us</th></tr>
+<tr><td>1 · pose</td><td>tf2 lookup of <code>g1_lidar</code> in <code>World</code> at the slice's stamp</td><td><code>global_frame: World</code>, <code>use_sim_time: true</code>; Isaac's <code>/tf</code> (perfect pose for now)</td></tr>
+<tr><td>2 · range image</td><td>reads the organised grid as a 50 × 400 range image, using its lidar model</td><td><code>lidar_height: 50</code>, <code>lidar_width: 400</code>, <code>use_non_equal_vertical_fov_lidar_params: true</code>, 7° below / 52° above level</td></tr>
+<tr><td>3 · TSDF</td><td>for voxels near each return: distance to the surface along the ray, averaged with what's stored; blocks created where needed</td><td>voxel size (e.g. 0.1 m), max range (~15–20 m)</td></tr>
+<tr><td>4 · mesh</td><td>marching cubes on changed blocks; publishes mesh per block</td><td>RViz with nvblox's mesh display</td></tr>
+</table>
+<p class="cap">Parameter names from nvblox's ROS parameter docs; the voxel size, output topic and display plugin names are to be confirmed when installing. If its lidar check fails ("LiDAR intrinsics are inconsistent"), the grid size or angles don't match these settings.</p>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim Launch Flow</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --b: #e5f3ea; --b-s: #2f7d4f; --c: #fbeedd; --c-s: #b5651d;
+    --d: #eceff2; --d-s: #5a6b78; --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+      --d: #262f36; --d-s: #9aabb8; --bad: #ef7f72;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+    --d: #262f36; --d-s: #9aabb8; --bad: #ef7f72;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .a { fill: var(--a); stroke: var(--a-s); stroke-width: 1.4; }
+  .b { fill: var(--b); stroke: var(--b-s); stroke-width: 1.4; }
+  .c { fill: var(--c); stroke: var(--c-s); stroke-width: 1.4; }
+  .d { fill: var(--d); stroke: var(--d-s); stroke-width: 1.2; stroke-dasharray: 5 3; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  .div { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+  #h path { fill: var(--muted); }
+  .bad { fill: var(--bad); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: 12.5px ui-monospace, monospace; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  ul { margin: 6px 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+<h1>What "launch Isaac Sim" actually means</h1>
+<p class="sub">Boxes inside boxes. The launch command opens them from the outside in.</p>
+
+<section class="scroll">
+<svg viewBox="0 0 1000 360" role="img" aria-label="Nested layers: PC, container, Python environment, Isaac Sim app, scene, scripts">
+  <rect class="d" x="10" y="10" width="980" height="340" rx="12"/>
+  <text class="bt" x="26" y="34">Your PC (Ubuntu)</text>
+  <text class="s" x="26" y="52">files live at ~/g1-isaac-sim</text>
+
+  <rect class="c" x="40" y="64" width="930" height="272" rx="12"/>
+  <text class="bt" x="56" y="88">Docker container: a sealed box with Isaac Sim installed</text>
+  <text class="s" x="56" y="106">your folder appears inside it as /workspace/Isaac_test (same files, different path)</text>
+
+  <rect class="b" x="70" y="118" width="880" height="204" rx="12"/>
+  <text class="bt" x="86" y="142">Python environment "unitree_sim_env": the right Python and libraries</text>
+
+  <rect class="a" x="100" y="156" width="830" height="152" rx="12"/>
+  <text class="bt" x="116" y="180">The Isaac Sim app (started by launch_sim.py): the window, renderer, physics</text>
+
+  <rect class="b" x="130" y="194" width="380" height="100" rx="10"/>
+  <text class="bt" x="146" y="218">The stage: one open scene</text>
+  <text class="s" x="146" y="238">your .usd file, e.g. Scenes/Test_Scene_02.usd</text>
+  <text class="s" x="146" y="254">holds /World/G1_Robot, walls, lights</text>
+  <text class="s" x="146" y="270">opening another scene replaces it</text>
+
+  <rect class="c" x="530" y="194" width="380" height="100" rx="10"/>
+  <text class="bt" x="546" y="218">Your scripts (Script Editor)</text>
+  <text class="s" x="546" y="238">start_robot.py: makes the robot balance</text>
+  <text class="s" x="546" y="254">g1_sensors.start(): adds sensors to the stage</text>
+  <text class="s" x="546" y="270">they look up prims on the stage that is open now</text>
+</svg>
+</section>
+
+<section>
+<h2>The launch command, piece by piece</h2>
+<p class="cap" style="margin:0 0 6px">The full command, run from a host terminal:</p>
+<pre style="overflow:auto; padding:12px 14px; background:var(--bg); border:1px solid var(--line); border-radius:8px; font:13px/1.55 ui-monospace, monospace; margin:0 0 14px"><code>cd ~/g1-isaac-sim
+docker compose -f compose_start_unitree.yaml run --rm isaacsim \
+  conda run --no-capture-output -n unitree_sim_env python \
+  /workspace/Isaac_test/launch_sim.py --enable_cameras \
+  --scene /workspace/Isaac_test/Scenes/full_warehouse.usd</code></pre>
+<p class="cap" style="margin:0 0 12px">The <code>\</code> at a line end means "continues on the next line": it's one command. Leave out the <code>--scene</code> line to start with an empty stage. Add <code>--help</code> instead to list every option.</p>
+<table>
+<tr><th>Piece</th><th>Opens which box</th></tr>
+<tr><td><code>docker compose -f compose_start_unitree.yaml run --rm isaacsim</code></td><td>Start the container (<code>--rm</code>: throw it away on exit; your files are safe, they live on the PC)</td></tr>
+<tr><td><code>conda run --no-capture-output -n unitree_sim_env python</code></td><td>Use the right Python inside it</td></tr>
+<tr><td><code>/workspace/Isaac_test/launch_sim.py --enable_cameras</code></td><td>Start the Isaac Sim app, with cameras allowed to render</td></tr>
+<tr><td><code>--scene /workspace/Isaac_test/Scenes/….usd</code></td><td>Open your scene on the stage (optional; container path)</td></tr>
+</table>
+<p class="cap">Paths after <code>/workspace</code> are container paths. On the PC the same file is under <code>~/g1-isaac-sim</code>.</p>
+</section>
+
+<section>
+<h2>Our compose file</h2>
+<p style="margin:0 0 8px; font-size:14.5px"><code>compose_start_unitree.yaml</code> tells Docker how to build the box for Isaac Sim:</p>
+<ul style="margin:0 0 10px; font-size:14.5px">
+<li><b>Which image:</b> <code>unitree-sim:latest</code>.</li>
+<li><b>Hardware:</b> your graphics card, and your screen so the window can appear.</li>
+<li><b>Network:</b> the box shares your PC's network, so ROS 2 messages reach RViz directly.</li>
+<li><b>Shared folders:</b> your <code>Isaac_test</code> folder (read and write), Unitree's robot models and <code>sim_main.py</code> (read only), and <code>Downloads</code>.</li>
+<li><b>Default program:</b> the old <code>sim_main.py</code> start. Our launch command replaces it.</li>
+</ul>
+<details>
+<summary style="cursor:pointer; font-weight:600; font-size:14px">Show the file, with notes</summary>
+<pre style="overflow:auto; padding:12px 14px; background:var(--bg); border:1px solid var(--line); border-radius:8px; font:12.5px/1.55 ui-monospace, monospace; margin:8px 0 0"><code>services:
+  isaacsim:                          # the name used in "run ... isaacsim"
+    image: unitree-sim:latest        # which image (mould)
+    container_name: unitree-g1-scene # name of the box
+    network_mode: host               # share the PC's network: ROS 2 reaches RViz directly
+    gpus: all                        # use the graphics card
+    devices:
+      - /dev/dri:/dev/dri            # graphics device, for rendering
+    environment:                     # settings passed into the box
+      DISPLAY: ${DISPLAY}            # which screen to draw on (copied from your terminal)
+      XAUTHORITY: /tmp/.Xauthority   # permission to draw on it
+      NVIDIA_DRIVER_CAPABILITIES: all
+      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/nvidia_icd.json   # Vulkan: use the NVIDIA driver
+      OMNI_KIT_ACCEPT_EULA: "YES"    # skip NVIDIA's licence prompt
+    volumes:                         # mounts, written  PC path : inside path : ro|rw
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw         # the screen connection
+      - ${XAUTHORITY}:/tmp/.Xauthority:ro        # screen permission file
+      - /usr/share/vulkan/icd.d:/usr/share/vulkan/icd.d:ro
+      - ~/unitree_sim_isaaclab/assets:/home/code/unitree_sim_isaaclab/assets:ro   # robot models
+      - ~/unitree_sim_isaaclab/sim_main.py:/home/code/unitree_sim_isaaclab/sim_main.py:ro
+      - ~/g1-isaac-sim:/workspace/Isaac_test:rw   # your work
+      - ~/Downloads:/root/Downloads:rw
+    command:                         # default program; "run ... &lt;program&gt;" replaces it
+      - python
+      - /workspace/Isaac_test/docker/launch_with_usd_path_fix.py</code></pre>
+<p class="cap">Snapshot from 2026-11-22 with notes added; the real file has no comments. Check <code>compose_start_unitree.yaml</code> if they differ.</p>
+</details>
+</section>
+
+</main>
+</body>
+</html>

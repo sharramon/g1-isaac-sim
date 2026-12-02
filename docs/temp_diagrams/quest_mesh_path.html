@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quest Mesh Path</title>
+<style>
+:root{--bg:#fafaf8;--fg:#1d1d1f;--mut:#6b6b70;--bd:#c9c9cf;--have:#2e8b47;--new:#c08a2c;--box:#fff;--line:#8a8a92}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--fg:#ececef;--mut:#a0a0a8;--bd:#44444c;--have:#5fcf7d;--new:#e0b25a;--box:#222226;--line:#9a9aa3}}
+:root[data-theme="dark"]{--bg:#17171a;--fg:#ececef;--mut:#a0a0a8;--bd:#44444c;--have:#5fcf7d;--new:#e0b25a;--box:#222226;--line:#9a9aa3}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif;margin:0;padding:16px}
+main{max-width:1000px;margin:auto}h1{font-size:22px;margin:4px 0}h2{font-size:17px;margin:22px 0 6px}
+p.cap{color:var(--mut);margin:4px 0 12px}.scroll{overflow-x:auto}svg{width:100%;min-width:760px;height:auto;display:block}
+svg text{fill:var(--fg);font:13px system-ui,sans-serif}svg .s{font-size:11.5px;fill:var(--mut)}svg .t{font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--mut)}
+code{font-size:13px}
+</style>
+</head>
+<body><main>
+<h1>Mesh to the Quest: what exists, what's new</h1>
+<p class="cap">Green: exists today. Orange: to build. The shading (wireframe or transparent) is the small box at the end.</p>
+<div class="scroll">
+<svg viewBox="0 0 1000 230" role="img" aria-label="nvblox mesh to packer to robot agent to neck_server to Quest page">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--line)"/></marker></defs>
+<rect x="10" y="40" width="150" height="70" rx="8" fill="var(--box)" stroke="var(--have)" stroke-width="2"/><text x="22" y="64" class="t">nvblox</text><text x="22" y="82" class="s">/nvblox_node/mesh</text><text x="22" y="98" class="s">~2 MB/s as sent</text>
+<rect x="190" y="40" width="160" height="70" rx="8" fill="var(--box)" stroke="var(--new)" stroke-width="2"/><text x="202" y="64" class="t">① mesh packer</text><text x="202" y="82" class="s">1 Hz, changed blocks,</text><text x="202" y="98" class="s">int16 xyz, no normals</text>
+<rect x="380" y="40" width="160" height="70" rx="8" fill="var(--box)" stroke="var(--have)" stroke-width="2"/><text x="392" y="64" class="t">robot peer</text><text x="392" y="82" class="s">sim_neck_agent (sim)</text><text x="392" y="98" class="s">+ ② "map" channel</text>
+<rect x="570" y="40" width="160" height="70" rx="8" fill="var(--box)" stroke="var(--have)" stroke-width="2"/><text x="582" y="64" class="t">neck_server (hub)</text><text x="582" y="82" class="s">aiortc; pose + ctrl now</text><text x="582" y="98" class="s">+ ② relay "map"</text>
+<rect x="760" y="20" width="230" height="110" rx="8" fill="var(--box)" stroke="var(--have)" stroke-width="2"/><text x="772" y="44" class="t">Quest page (WebXR AR)</text><text x="772" y="62" class="s">raw WebGL2, no three.js</text><text x="772" y="80" class="s">+ ③ block store + mesh draw</text><text x="772" y="98" class="s">+ ④ placement (robot pose)</text><text x="772" y="116" class="s" style="fill:var(--new)">+ ⑤ wireframe / transparent shader</text>
+<line x1="160" y1="75" x2="188" y2="75" stroke="var(--line)" stroke-width="2" marker-end="url(#a)"/>
+<line x1="350" y1="75" x2="378" y2="75" stroke="var(--line)" stroke-width="2" marker-end="url(#a)"/>
+<line x1="540" y1="75" x2="568" y2="75" stroke="var(--line)" stroke-width="2" marker-end="url(#a)"/>
+<line x1="730" y1="75" x2="758" y2="75" stroke="var(--line)" stroke-width="2" marker-end="url(#a)"/>
+<text x="190" y="160" class="s">ROS topic (bytes)</text><text x="380" y="160" class="s">WebRTC data channel, ordered + reliable</text><text x="760" y="160" class="s">⑥ budget: nearest blocks first, ~100k triangles</text>
+<text x="10" y="200" class="s">Measured 2026-11-28 after a short walk: 802 blocks, 72k triangles, 46 mesh messages in 10 s averaging 185 changed blocks and 439 KiB each.</text>
+</svg>
+</div>
+<h2>Shading options</h2>
+<table>
+<tr><th>Style</th><th>How in WebGL2</th><th>Catch</th></tr>
+<tr><td>Wireframe</td><td>barycentric shader: each triangle draws only its edges, one draw call; or GL_LINES from an edge list</td><td>WebGL has no line polygon mode; GL_LINES are 1 px and doubles index data</td></tr>
+<tr><td>Transparent</td><td>alpha blending, depth pre-pass so only the nearest surface shows</td><td>without the pre-pass, overlapping walls stack and flicker</td></tr>
+<tr><td>Both</td><td>faint fill + brighter edges in one shader</td><td>usually reads best over passthrough</td></tr>
+</table>
+</main></body>
+</html>

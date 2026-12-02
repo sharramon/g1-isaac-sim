@@ -1,0 +1,55 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: World
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Cell Size: 1
+      Plane Cell Count: 40
+      Reference Frame: <Fixed Frame>
+      Color: 100; 100; 100
+    - Class: nvblox_rviz_plugin/NvbloxMesh
+      Name: nvblox mesh
+      Enabled: true
+      Topic:
+        Value: /nvblox_node/mesh
+    - Class: rviz_default_plugins/PointCloud2
+      Name: lidar
+      Enabled: true
+      Topic:
+        Value: /g1/lidar/points
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 5
+      Style: Points
+      Size (Pixels): 2
+      Color Transformer: AxisColor
+      Position Transformer: XYZ
+      Axis: Z
+      Autocompute Value Bounds: true
+      Decay Time: 0.1
+  Tools:
+    - Class: rviz_default_plugins/Interact
+      Hide Inactive Objects: true
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 12
+      Pitch: 0.8
+      Yaw: 0.8
+      Focal Point: {X: 0, Y: 0, Z: 0}
+      Target Frame: g1_lidar
+Window Geometry:
+  Width: 1400
+  Height: 900

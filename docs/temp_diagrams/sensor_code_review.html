@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensor Code Review</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --good: #2f7d4f; --good-bg: #e5f3ea; --weak: #b5651d; --weak-bg: #fbeedd;
+    --plain: #5a6b78; --plain-bg: #eceff2; --accent: #1f5f8f; --accent-bg: #e3eef7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --good: #6cc790; --good-bg: #1d3327; --weak: #e9a25f; --weak-bg: #3a2a1b;
+      --plain: #9aabb8; --plain-bg: #262f36; --accent: #7db7e3; --accent-bg: #1c2d3b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 980px; margin: auto; padding: 28px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin: 18px 0; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .title { font-weight: 700; }
+  svg .mono { font-family: ui-monospace, monospace; font-size: 12px; }
+  .good { fill: var(--good-bg); stroke: var(--good); stroke-width: 1.5; }
+  .weak { fill: var(--weak-bg); stroke: var(--weak); stroke-width: 1.5; stroke-dasharray: 5 3; }
+  .plain { fill: var(--plain-bg); stroke: var(--plain); stroke-width: 1.2; }
+  .accent { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; }
+  .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#head); }
+  #head path { fill: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: middle; }
+  .l-good::before { background: var(--good-bg); border: 1.5px solid var(--good); }
+  .l-weak::before { background: var(--weak-bg); border: 1.5px dashed var(--weak); }
+  .l-plain::before { background: var(--plain-bg); border: 1.2px solid var(--plain); }
+  .caption { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sensor code review</h1>
+  <p class="sub">Scripts/Sensors: what is solid, what is weak, and how Isaac Sim's sensor stack is layered.</p>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker>
+    </defs>
+  </svg>
+
+  <section>
+    <h2>1 · Isaac Sim sensor layers (what the code is built on)</h2>
+    <svg viewBox="0 0 940 250" role="img" aria-label="Isaac Sim sensor layers from USD prim to data">
+      <rect class="accent" x="10" y="30" width="200" height="110" rx="10"/>
+      <text class="title" x="110" y="56" text-anchor="middle">USD prim</text>
+      <text class="mono" x="110" y="82" text-anchor="middle">UsdGeom.Camera</text>
+      <text class="mono" x="110" y="102" text-anchor="middle">OmniLidar</text>
+      <text class="small" x="110" y="126" text-anchor="middle">describes the sensor</text>
+
+      <rect class="accent" x="250" y="30" width="200" height="110" rx="10"/>
+      <text class="title" x="350" y="56" text-anchor="middle">Render product</text>
+      <text class="mono" x="350" y="82" text-anchor="middle">rep.create.render_product</text>
+      <text class="small" x="350" y="126" text-anchor="middle">asks the renderer to draw it</text>
+
+      <rect class="accent" x="490" y="30" width="200" height="110" rx="10"/>
+      <text class="title" x="590" y="56" text-anchor="middle">Annotator</text>
+      <text class="mono" x="590" y="82" text-anchor="middle">rgb</text>
+      <text class="mono" x="590" y="100" text-anchor="middle">distance_to_image_plane</text>
+      <text class="small" x="590" y="126" text-anchor="middle">pulls one kind of data out</text>
+
+      <rect class="accent" x="730" y="30" width="200" height="110" rx="10"/>
+      <text class="title" x="830" y="56" text-anchor="middle">Consumer</text>
+      <text class="mono" x="830" y="82" text-anchor="middle">get_data()</text>
+      <text class="mono" x="830" y="100" text-anchor="middle">ROS 2 OmniGraph</text>
+      <text class="small" x="830" y="126" text-anchor="middle">Python array or topic</text>
+
+      <path class="arrow" d="M210,85 L246,85"/>
+      <path class="arrow" d="M450,85 L486,85"/>
+      <path class="arrow" d="M690,85 L726,85"/>
+
+      <rect class="plain" x="10" y="170" width="920" height="56" rx="10"/>
+      <text class="title" x="470" y="194" text-anchor="middle">Isaac wrappers (not used here): isaacsim.sensors.camera.Camera · rtx.LidarRtx · physics.IMUSensor</text>
+      <text class="small" x="470" y="214" text-anchor="middle">They wrap the layers above. This code uses the layers directly: more control and more visible, but more to maintain.</text>
+    </svg>
+  </section>
+
+  <section>
+    <h2>2 · File structure with review notes</h2>
+    <svg viewBox="0 0 940 430" role="img" aria-label="Module dependency diagram with review notes">
+      <rect class="plain" x="370" y="10" width="200" height="44" rx="8"/>
+      <text class="mono" x="470" y="37" text-anchor="middle">g1_sensors.start()</text>
+
+      <rect class="good" x="40" y="90" width="240" height="70" rx="8"/>
+      <text class="mono" x="160" y="114" text-anchor="middle">sensor_config.py</text>
+      <text class="small" x="160" y="134" text-anchor="middle">JSON → frozen dataclasses, no USD</text>
+      <text class="small" x="160" y="150" text-anchor="middle">testable without Isaac Sim</text>
+
+      <rect class="good" x="370" y="90" width="200" height="70" rx="8"/>
+      <text class="mono" x="470" y="114" text-anchor="middle">sensor_manager.py</text>
+      <text class="small" x="470" y="134" text-anchor="middle">validate all, then start all</text>
+      <text class="small" x="470" y="150" text-anchor="middle">SENSOR_TYPES registry</text>
+
+      <rect class="weak" x="660" y="90" width="240" height="70" rx="8"/>
+      <text class="mono" x="780" y="114" text-anchor="middle">cleanup / retry paths</text>
+      <text class="small" x="780" y="134" text-anchor="middle">ExceptionGroup, cleanup_errors, add_note</text>
+      <text class="small" x="780" y="150" text-anchor="middle">heavy before a live run exists</text>
+
+      <rect class="weak" x="250" y="200" width="440" height="70" rx="8"/>
+      <text class="title" x="470" y="224" text-anchor="middle">3 sensor classes</text>
+      <text class="small" x="470" y="244" text-anchor="middle">RgbDepthSensor · StereoRgbSensor · RotaryLidarSensor</text>
+      <text class="small" x="470" y="260" text-anchor="middle">4 of 5 methods are copy-paste; only start() differs</text>
+
+      <rect class="good" x="40" y="320" width="260" height="90" rx="8"/>
+      <text class="mono" x="170" y="344" text-anchor="middle">sensor_usd.py</text>
+      <text class="small" x="170" y="364" text-anchor="middle">session layer + EditContext: robot file stays clean</text>
+      <text class="small" x="170" y="380" text-anchor="middle">handles stage units and parent scale</text>
+      <text class="small" x="170" y="396" text-anchor="middle">owner tag prevents overwriting others' prims</text>
+
+      <rect class="weak" x="340" y="320" width="260" height="90" rx="8"/>
+      <text class="mono" x="470" y="344" text-anchor="middle">sensor_readers.py</text>
+      <text class="small" x="470" y="364" text-anchor="middle">annotator choice hardcoded per kind</text>
+      <text class="small" x="470" y="380" text-anchor="middle">read() returns data with no timestamp</text>
+      <text class="small" x="470" y="396" text-anchor="middle">lidar needs fake 128×128 resolution</text>
+
+      <rect class="weak" x="640" y="320" width="260" height="90" rx="8"/>
+      <text class="mono" x="770" y="344" text-anchor="middle">output_rate_hz (cameras)</text>
+      <text class="small" x="770" y="364" text-anchor="middle">parsed and validated</text>
+      <text class="small" x="770" y="380" text-anchor="middle">but never applied anywhere</text>
+      <text class="small" x="770" y="396" text-anchor="middle">a config field that does nothing</text>
+
+      <path class="arrow" d="M420,54 L200,86"/>
+      <path class="arrow" d="M470,54 L470,86"/>
+      <path class="arrow" d="M570,125 L656,125"/>
+      <path class="arrow" d="M470,160 L470,196"/>
+      <path class="arrow" d="M380,270 L200,316"/>
+      <path class="arrow" d="M470,270 L470,316"/>
+      <path class="arrow" d="M560,270 L740,316"/>
+    </svg>
+    <div class="legend"><span class="l-good">solid, worth learning from</span><span class="l-weak">weak or over-built</span><span class="l-plain">entry point</span></div>
+  </section>
+
+  <section>
+    <h2>3 · The duplication in the sensor classes</h2>
+    <svg viewBox="0 0 940 260" role="img" aria-label="Table comparing methods across the three sensor classes">
+      <text class="title" x="100" y="30" text-anchor="middle">method</text>
+      <text class="title" x="340" y="30" text-anchor="middle">RgbDepthSensor</text>
+      <text class="title" x="580" y="30" text-anchor="middle">StereoRgbSensor</text>
+      <text class="title" x="820" y="30" text-anchor="middle">RotaryLidarSensor</text>
+
+      <g>
+        <text class="mono" x="100" y="68" text-anchor="middle">__init__</text>
+        <rect class="plain" x="230" y="48" width="220" height="30" rx="5"/><text class="small" x="340" y="68" text-anchor="middle">identical</text>
+        <rect class="plain" x="470" y="48" width="220" height="30" rx="5"/><text class="small" x="580" y="68" text-anchor="middle">identical</text>
+        <rect class="plain" x="710" y="48" width="220" height="30" rx="5"/><text class="small" x="820" y="68" text-anchor="middle">identical</text>
+      </g>
+      <g>
+        <text class="mono" x="100" y="106" text-anchor="middle">products</text>
+        <rect class="plain" x="230" y="86" width="220" height="30" rx="5"/><text class="small" x="340" y="106" text-anchor="middle">identical</text>
+        <rect class="plain" x="470" y="86" width="220" height="30" rx="5"/><text class="small" x="580" y="106" text-anchor="middle">identical</text>
+        <rect class="plain" x="710" y="86" width="220" height="30" rx="5"/><text class="small" x="820" y="106" text-anchor="middle">identical</text>
+      </g>
+      <g>
+        <text class="mono" x="100" y="144" text-anchor="middle">validate()</text>
+        <rect class="plain" x="230" y="124" width="220" height="30" rx="5"/><text class="small" x="340" y="144" text-anchor="middle">identical</text>
+        <rect class="plain" x="470" y="124" width="220" height="30" rx="5"/><text class="small" x="580" y="144" text-anchor="middle">identical</text>
+        <rect class="plain" x="710" y="124" width="220" height="30" rx="5"/><text class="small" x="820" y="144" text-anchor="middle">identical</text>
+      </g>
+      <g>
+        <text class="mono" x="100" y="182" text-anchor="middle">start()</text>
+        <rect class="good" x="230" y="162" width="220" height="30" rx="5"/><text x="340" y="182" text-anchor="middle">2 cameras, own optics</text>
+        <rect class="good" x="470" y="162" width="220" height="30" rx="5"/><text x="580" y="182" text-anchor="middle">2 cameras ± baseline</text>
+        <rect class="good" x="710" y="162" width="220" height="30" rx="5"/><text x="820" y="182" text-anchor="middle">OmniLidar attributes</text>
+      </g>
+      <g>
+        <text class="mono" x="100" y="220" text-anchor="middle">read() / close()</text>
+        <rect class="plain" x="230" y="200" width="220" height="30" rx="5"/><text class="small" x="340" y="220" text-anchor="middle">identical</text>
+        <rect class="plain" x="470" y="200" width="220" height="30" rx="5"/><text class="small" x="580" y="220" text-anchor="middle">identical</text>
+        <rect class="plain" x="710" y="200" width="220" height="30" rx="5"/><text class="small" x="820" y="220" text-anchor="middle">identical</text>
+      </g>
+    </svg>
+    <p class="caption">Only the green row is real behaviour. A small base class that owns the shared parts, with each subclass writing only how it authors its prims, would remove most of these three files.</p>
+  </section>
+
+  <section>
+    <h2>4 · Recommended structure</h2>
+    <p>A thin <code>SensorBase</code> for the shared glue, with each sensor holding a separate readers object. Diagrams, call sequence and skeleton are in <a href="../architecture/sensor_target_structure.html">architecture/sensor_target_structure.html</a>.</p>
+  </section>
+
+  <section>
+    <h2>5 · Each issue and its fix</h2>
+    <svg viewBox="0 0 940 360" role="img" aria-label="Six issues each mapped to a fix">
+      <text class="head title" x="200" y="20" text-anchor="middle">ISSUE</text>
+      <text class="head title" x="680" y="20" text-anchor="middle">FIX</text>
+
+      <rect class="weak" x="10" y="32" width="390" height="44" rx="6"/>
+      <text x="205" y="59" text-anchor="middle">1. Copy-paste in the 3 sensor classes</text>
+      <rect class="good" x="460" y="32" width="470" height="44" rx="6"/>
+      <text x="695" y="59" text-anchor="middle">SensorBase; subclasses write only author_prims()</text>
+      <path class="arrow" d="M400,54 L456,54"/>
+
+      <rect class="weak" x="10" y="86" width="390" height="44" rx="6"/>
+      <text x="205" y="113" text-anchor="middle">2. Camera output_rate_hz does nothing</text>
+      <rect class="good" x="460" y="86" width="470" height="44" rx="6"/>
+      <text x="695" y="113" text-anchor="middle">Apply it (skip frames) or delete the field</text>
+      <path class="arrow" d="M400,108 L456,108"/>
+
+      <rect class="weak" x="10" y="140" width="390" height="44" rx="6"/>
+      <text x="205" y="167" text-anchor="middle">3. read() returns data with no time</text>
+      <rect class="good" x="460" y="140" width="470" height="44" rx="6"/>
+      <text x="695" y="167" text-anchor="middle">Attach simulation time to every sample</text>
+      <path class="arrow" d="M400,162 L456,162"/>
+
+      <rect class="weak" x="10" y="194" width="390" height="44" rx="6"/>
+      <text x="205" y="221" text-anchor="middle">4. Readers hardcode annotators; fake 128×128</text>
+      <rect class="good" x="460" y="194" width="470" height="44" rx="6"/>
+      <text x="695" y="221" text-anchor="middle">Each class supplies reader_specs(); readers stay generic</text>
+      <path class="arrow" d="M400,216 L456,216"/>
+
+      <rect class="weak" x="10" y="248" width="390" height="44" rx="6"/>
+      <text x="205" y="275" text-anchor="middle">5. Heavy cleanup and retry machinery</text>
+      <rect class="good" x="460" y="248" width="470" height="44" rx="6"/>
+      <text x="695" y="275" text-anchor="middle">One try/except that closes started devices; keep SceneTransaction</text>
+      <path class="arrow" d="M400,270 L456,270"/>
+
+      <rect class="weak" x="10" y="302" width="390" height="44" rx="6"/>
+      <text x="205" y="329" text-anchor="middle">6. Dead check at sensor_config.py:193</text>
+      <rect class="good" x="460" y="302" width="470" height="44" rx="6"/>
+      <text x="695" y="329" text-anchor="middle">Delete it</text>
+      <path class="arrow" d="M400,324 L456,324"/>
+    </svg>
+    <p class="caption">Suggested order: 1 and 4 together (one refactor), then 3 (needed for SLAM), then 2, 5 and 6. Run tests/check_sensor_lifecycle.py after each step.</p>
+  </section>
+</main>
+</body>
+</html>

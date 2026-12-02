@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim to Robot Roadmap</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --b: #e5f3ea; --b-s: #2f7d4f; --c: #fbeedd; --c-s: #b5651d;
+    --d: #eceff2; --d-s: #5a6b78; --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+      --d: #262f36; --d-s: #9aabb8; --bad: #ef7f72;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+    --d: #262f36; --d-s: #9aabb8; --bad: #ef7f72;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .a { fill: var(--a); stroke: var(--a-s); stroke-width: 1.4; }
+  .b { fill: var(--b); stroke: var(--b-s); stroke-width: 1.4; }
+  .c { fill: var(--c); stroke: var(--c-s); stroke-width: 1.4; }
+  .d { fill: var(--d); stroke: var(--d-s); stroke-width: 1.2; stroke-dasharray: 5 3; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  .div { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+  #h path { fill: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: 12.5px ui-monospace, monospace; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  svg a rect { cursor: pointer; transition: stroke-width .15s; }
+  svg a:hover rect, svg a:focus rect { stroke-width: 3; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  details.launch > summary { cursor: pointer; font-weight: 700; font-size: 17px; list-style: none; }
+  details.launch > summary::-webkit-details-marker { display: none; }
+  details.launch > summary::before { content: "▸ "; color: var(--muted); }
+  details.launch[open] > summary::before { content: "▾ "; }
+  details.launch > summary .s2 { font-weight: 400; color: var(--muted); font-size: 14px; }
+  .launch ol { margin: 10px 0 0; padding-left: 22px; }
+  .launch li { margin: 0 0 10px; }
+  .launch .where { display: inline-block; min-width: 92px; font-size: 12px; font-weight: 700; color: var(--a-s); }
+  .launch pre { margin: 6px 0 0; padding: 8px 10px; background: var(--d); border-radius: 8px; overflow-x: auto; font: 12.5px/1.45 ui-monospace, monospace; }
+  .launch .opt { color: var(--muted); }
+  .quick { border: 2px solid var(--a-s); }
+  .quick .s2 { color: var(--muted); font-size: 14px; }
+  .qgrid > div { margin-top: 10px; }
+  .quick .where { display: inline-block; font-size: 12px; font-weight: 700; color: var(--a-s); }
+  .quick pre { margin: 4px 0 6px; padding: 8px 10px; background: var(--d); border-radius: 8px; overflow-x: auto; font: 12.5px/1.45 ui-monospace, monospace; }
+  .quick .opt { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<h1>From here to the real robot and Quest</h1>
+<p class="sub">Seven mapping chunks (1–5 in the sim, 6–7 on hardware), plus a body lane B for the parts that move: walking and the neck. "Steps" refer to the status table in <a href="../MAPPING_PLAN.md">MAPPING_PLAN.md</a>. Full system: <a href="mapping_architecture.html">mapping_architecture.html</a>. Click a block to open its page.</p>
+
+<section class="quick">
+<b>Quick launch</b> <span class="s2">(host terminal, from <code>~/g1-isaac-sim</code>; full order in Launch below)</span>
+<div class="qgrid">
+<div><span class="where">Isaac Sim</span>
+<pre>docker compose -f compose_start_unitree.yaml run --rm isaacsim \
+  conda run --no-capture-output -n unitree_sim_env python \
+  /workspace/Isaac_test/launch_sim.py --enable_cameras \
+  --scene /workspace/Isaac_test/Scenes/full_warehouse.usd</pre>
+<span class="opt">then Script Editor: <code>Scripts/Launch/start_all.py</code> → wait <code>START ALL: ready</code> (once per session; stop with <code>Scripts/Launch/stop_all.py</code>)</span></div>
+<div><span class="where">RViz</span>
+<pre>docker compose -f compose_rviz.yaml up -d</pre>
+<span class="opt">Stop when done (run on its own):</span>
+<pre>docker stop isaac-test-rviz</pre></div>
+<div><span class="where">Quest link (hub + sim robot side)</span>
+<pre>docker compose -f compose_neck_hub.yaml up -d
+docker compose -f compose_sim_neck_agent.yaml up -d</pre>
+<span class="opt">Quest browser: <code>https://&lt;pc-ip&gt;:8443</code>; stop with <code>down</code> on both (run on its own)</span></div>
+<div><span class="where">Mapping (converter, nvblox, mesh packer, its RViz)</span>
+<pre>docker compose -f compose_mapping.yaml up -d</pre>
+<span class="opt">Stop when done (run on its own):</span>
+<pre>docker compose -f compose_mapping.yaml down</pre></div>
+</div>
+</section>
+
+<section>
+<details class="launch">
+<summary>Launch: everything, in order <span class="s2">(updated 2026-11-27 · click to open)</span></summary>
+<ol>
+<li><span class="where">Host</span> two neck containers. Usually already up: they keep running across sim restarts.
+<table style="margin-top:6px">
+<tr><th>Container</th><th>Plays</th><th>Code</th></tr>
+<tr><td><code>sim-neck-server</code></td><td>the <b>PC hub</b>: the Quest connects here (https :8443, arm on :8444)</td><td>desktop repo, <code>neck</code> branch</td></tr>
+<tr><td><code>isaac-test-sim-neck-agent</code></td><td>the <b>robot's neck agent</b>: relays between the hub and Isaac</td><td>this repo</td></tr>
+</table>
+<pre># check: both names should print
+docker ps --format '{{.Names}}' | grep neck
+
+# PC hub, only if missing. The folder is a temporary copy of the desktop repo's neck branch (gone after a reboot)
+docker run -d --name sim-neck-server --network host --user $(id -u):$(id -g) \
+  -v &lt;desk_neck_dir&gt;:/desk \
+  -w /desk/neck/pc isaac-test/sim-neck-agent:humble python3 -m neck_server
+
+# robot's neck agent, only if missing
+docker compose -f compose_sim_neck_agent.yaml up -d</pre></li>
+<li><span class="where">Host</span> launch the sim
+<pre>cd ~/g1-isaac-sim
+docker compose -f compose_start_unitree.yaml run --rm isaacsim \
+  conda run --no-capture-output -n unitree_sim_env python \
+  /workspace/Isaac_test/launch_sim.py --enable_cameras \
+  --scene /workspace/Isaac_test/Scenes/full_warehouse.usd</pre></li>
+<li><span class="where">Script Editor</span> <code>Scripts/Launch/start_all.py</code> → wait <code>START ALL: ready</code>
+<span class="opt">(robot: Play, balance, walking input → ROS 2 sensors → neck on <code>/g1/neck/target</code>; stops at the first failed step and names it. One at a time: <code>start_robot.py</code>, <code>start_sensor_ros2.py</code>, <code>neck.start(source="ros2_target")</code>)</span></li>
+<li><span class="where">Quest</span> <code>https://&lt;pc-ip&gt;:8443</code> → <b>Enter AR</b> → look ahead, <b>A/X</b> recenter · <b>B/Y</b> cropped ↔ full picture</li>
+<li><span class="where">Host</span> arm, then disarm when done
+<pre>curl -s -X POST -H 'Content-Type: application/json' -d '{"source":"quest"}' http://127.0.0.1:8444/source
+curl -s -X POST -H 'Content-Type: application/json' -d '{"recenter":true}' http://127.0.0.1:8444/arm
+curl -s -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8444/disarm</pre></li>
+<li><span class="where">Host</span> walk: W/S, A/D, Z/X <span class="opt">(reads the whole desktop keyboard: Ctrl+C before typing elsewhere)</span>
+<pre>conda activate unitree_sim_env
+python ~/g1-isaac-sim/Scripts/send_commands_keyboard.py</pre></li>
+<li><span class="where">Stop</span> disarm → Ctrl+C the sender → Script Editor <code>Scripts/Launch/stop.py</code> → close the sim <b>without saving</b> the scene
+<pre># done for the day: the two neck containers (agent first, then the hub)
+docker compose -f compose_sim_neck_agent.yaml down
+docker rm -f sim-neck-server     # rm, not stop: a stopped one keeps the name and blocks the next start</pre></li>
+</ol>
+<table style="margin-top:6px">
+<tr><th>Optional</th><th>How</th></tr>
+<tr><td>Hang still (before starting odometry)</td><td><code>Launch/hang_robot.py</code> → wait 1–2 s → start odometry → <code>Launch/release_robot.py</code></td></tr>
+<tr><td>RViz</td><td><code>docker compose -f compose_rviz.yaml up -d</code></td></tr>
+<tr><td>Mapping (OctoMap, nvblox)</td><td>after step 3 and RViz: <a href="../MAPPING_SETUP.md">MAPPING_SETUP.md</a>; general how-to in the cheat sheet, OctoMap and nvblox tabs</td></tr>
+<tr><td>No Quest video after a sim restart</td><td><code>docker compose -f compose_sim_neck_agent.yaml restart</code></td></tr>
+<tr><td>"START ALL FAILED at sensors: An unrelated prim already occupies …/g1_rgb"</td><td>saved-scene leftovers; see <code>experiments/odom/README.md</code> "Things found"</td></tr>
+</table>
+<p class="cap">The hub's folder is still a temporary scratch copy of the desktop repo's <code>neck</code> branch, with the AR-only Quest page; it needs a permanent checkout.</p>
+</details>
+</section>
+
+<section class="scroll">
+<svg viewBox="0 0 1000 510" role="img" aria-label="Roadmap: five sim chunks, then two hardware chunks, with a robot body lane for walking and the neck underneath">
+  <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+
+  <a href="sim_launch_flow.html">
+  <rect class="c" x="20" y="10" width="520" height="52" rx="10"/>
+  <text class="bt" x="36" y="32">0 · Launch Isaac Sim with your scene</text>
+  <text class="s" x="36" y="50">launch_sim.py --scene … · then start_robot.py, g1_sensors.start()</text>
+  </a>
+  <path class="ln" d="M95,62 L95,108"/>
+  <g transform="translate(0,70)">
+  <text class="bt" x="120" y="24">In the sim · one PC · true pose available</text>
+  <text class="bt" x="720" y="24">On hardware</text>
+  <line class="div" x1="705" y1="10" x2="705" y2="345"/>
+
+  <!-- 1 -->
+  <a href="sensor_checks.html">
+  <rect class="a" x="20" y="40" width="150" height="105" rx="10"/>
+  <text class="bt" x="95" y="62" text-anchor="middle">1 · Trust the sensors</text>
+  <text class="s" x="95" y="84" text-anchor="middle">see them on the robot</text>
+  <text class="s" x="95" y="100" text-anchor="middle">timestamps (Phase 3)</text>
+  <text class="s" x="95" y="116" text-anchor="middle">ROS 2 topics in RViz</text>
+  <text class="s" x="95" y="136" text-anchor="middle">step 0 · Phases 1c, 3</text>
+
+  
+  </a>
+
+<!-- 2 -->
+  <a href="mapping_in_sim.html">
+  <rect class="a" x="205" y="40" width="150" height="105" rx="10"/>
+  <text class="bt" x="280" y="62" text-anchor="middle">2 · Map from the sim</text>
+  <text class="s" x="280" y="84" text-anchor="middle">true pose → voxel grid</text>
+  <text class="s" x="280" y="100" text-anchor="middle">→ mesh chunks</text>
+  <text class="s" x="280" y="116" text-anchor="middle">→ swap in nvblox</text>
+  <text class="s" x="280" y="136" text-anchor="middle">steps 2, 4, 5</text>
+
+  
+  </a>
+
+<!-- 4 -->
+  <a href="odometry_in_sim.html">
+  <rect class="a" x="390" y="40" width="150" height="105" rx="10"/>
+  <text class="bt" x="465" y="62" text-anchor="middle">4 · Odometry in sim</text>
+  <text class="s" x="465" y="84" text-anchor="middle">IMU class, point time</text>
+  <text class="s" x="465" y="100" text-anchor="middle">run FAST-LIO2</text>
+  <text class="s" x="465" y="116" text-anchor="middle">compare to true pose</text>
+  <text class="s" x="465" y="136" text-anchor="middle">step 6</text>
+
+  
+  </a>
+
+<!-- 3 -->
+  <a href="mapping_architecture.html#real">
+  <rect class="b" x="205" y="175" width="335" height="70" rx="10"/>
+  <text class="bt" x="372" y="198" text-anchor="middle">3 · Quest draws the map (steps 1, 3)</text>
+  <text class="s" x="372" y="218" text-anchor="middle">static scan from a file first, then mesh chunks over</text>
+  <text class="s" x="372" y="234" text-anchor="middle">a new data channel in neck_server (teleop desktop repo)</text>
+
+  
+  </a>
+
+<!-- 5 -->
+  <a href="../temp_diagrams/ros2_dds_zenoh.html">
+  <rect class="c" x="565" y="40" width="125" height="205" rx="10"/>
+  <text class="bt" x="627" y="62" text-anchor="middle">5 · Rehearse</text>
+  <text class="bt" x="627" y="78" text-anchor="middle">the port</text>
+  <text class="s" x="627" y="102" text-anchor="middle">sim plays the robot:</text>
+  <text class="s" x="627" y="118" text-anchor="middle">its own ROS domain</text>
+  <text class="s" x="627" y="134" text-anchor="middle">map over a 2nd</text>
+  <text class="s" x="627" y="150" text-anchor="middle">zenoh bridge pair</text>
+  <text class="s" x="627" y="166" text-anchor="middle">sim ZED → PC hub</text>
+  <text class="s" x="627" y="182" text-anchor="middle">(optional)</text>
+  <text class="s" x="627" y="204" text-anchor="middle">measure control gap</text>
+  <text class="s" x="627" y="232" text-anchor="middle">new step</text>
+
+  
+  </a>
+
+<!-- 6 -->
+  <a href="mapping_architecture.html#real">
+  <rect class="a" x="720" y="40" width="125" height="105" rx="10"/>
+  <text class="bt" x="782" y="62" text-anchor="middle">6 · Real sources</text>
+  <text class="s" x="782" y="84" text-anchor="middle">real drivers</text>
+  <text class="s" x="782" y="100" text-anchor="middle">calibration, clocks</text>
+  <text class="s" x="782" y="116" text-anchor="middle">neck /tf, FAST-LIO2</text>
+  <text class="s" x="782" y="136" text-anchor="middle">step 7</text>
+
+  
+  </a>
+
+<!-- 7 -->
+  <a href="mapping_architecture.html#latency">
+  <rect class="b" x="860" y="40" width="125" height="105" rx="10"/>
+  <text class="bt" x="922" y="62" text-anchor="middle">7 · Robot + Quest</text>
+  <text class="s" x="922" y="84" text-anchor="middle">walk the real G1</text>
+  <text class="s" x="922" y="100" text-anchor="middle">mesh within 1 s</text>
+  <text class="s" x="922" y="116" text-anchor="middle">tune</text>
+  <text class="s" x="922" y="136" text-anchor="middle">step 7</text>
+  </a>
+
+  <path class="ln" d="M170,92 L203,92"/>
+  <path class="ln" d="M355,92 L388,92"/>
+  <path class="ln" d="M540,92 L563,92"/>
+  <path class="ln" d="M95,145 L95,210 L203,210"/>
+  <path class="ln" d="M280,145 L280,173"/>
+  <path class="ln" d="M540,210 L563,210"/>
+  <path class="ln" d="M690,92 L718,92"/>
+  <path class="ln" d="M845,92 L858,92"/>
+
+  <!-- B: robot body -->
+  <a href="sim_robot_control.html">
+  <rect class="b" x="20" y="272" width="670" height="70" rx="10"/>
+  <text class="bt" x="36" y="294">B · Robot body in sim (servos, separate from sensors)</text>
+  <text class="s" x="36" y="314">walking: balance policy, keyboard / DDS commands ✓ · neck: Xforms, Watchdog + driver,</text>
+  <text class="s" x="36" y="330">arrow keys ✓ → ROS 2 /g1/neck/target ✓ → sim_neck_agent (next) → Quest</text>
+  </a>
+  <a href="sim_robot_control.html">
+  <rect class="d" x="720" y="272" width="265" height="70" rx="10"/>
+  <text class="bt" x="736" y="294">B · Body on the robot</text>
+  <text class="s" x="736" y="314">G1 walking over Unitree DDS</text>
+  <text class="s" x="736" y="330">neck_agent → 2 Dynamixel servos</text>
+  </a>
+  <path class="ln" d="M690,307 L718,307"/>
+
+  <a href="mapping_architecture.html#pieces">
+  <rect class="d" x="20" y="362" width="965" height="66" rx="10"/>
+  <text class="bt" x="36" y="384">Stays the same from sim to real (the seam is ROS 2 topics with the real drivers' names and frames)</text>
+  <text class="s" x="36" y="404">nvblox on the PC · mesh chunks · map channel in neck_server · Quest page · the existing control tunnel</text>
+  <text class="s" x="36" y="420">Only the source changes: Isaac Sim publishers + true pose → Livox / RealSense drivers + FAST-LIO2 + neck /tf</text>
+  </a>
+  </g>
+</svg>
+<p class="cap"><b>Order of work (2026-11-26):</b> everything except mapping first: B neck → Quest, then 4 (odometry), then 5 (rehearse with lidar and pose topics), and 2–3 (mapping and the Quest map) last. Chunk numbers are names, not the order. Status: 1 mostly done (ROS 2 live; timestamps open); B walking and neck keys / ROS 2 done.</p>
+<p class="cap">2 and 3 can overlap: start the Quest's static scan as soon as 1 gives you a lidar topic. 3 does not wait for 4: the map and the Quest only need <i>a</i> pose, and in the sim the true pose is a perfect one. Publish it in the same form FAST-LIO2 will (topic, message type, frames), so 4 is a swap. 5 is the cheap place to find network problems; on hardware you'd be debugging them alongside driver and calibration problems. B runs alongside 1–5: the sensors need the robot standing, and the ZED needs the neck to move.</p>
+</section>
+
+<section>
+<h2>What "done" looks like</h2>
+<table>
+<tr><th>Chunk</th><th>Done when</th><th>Repo</th></tr>
+<tr><td>B Robot body in sim</td><td>Robot stands and walks on keyboard / DDS commands; arrow keys turn the neck smoothly within its limits and the ZED view follows; later the Quest turns it through <code>/g1/neck/target</code></td><td>Isaac_test</td></tr>
+<tr><td>1 Trust the sensors</td><td>Frames look right in the stage, <code>read()</code> numbers check out, RViz shows points and images with sim timestamps</td><td>Isaac_test</td></tr>
+<tr><td>2 Map from the sim</td><td>Walking the sim robot grows a mesh that matches the warehouse; changed chunks come out as a ROS 2 topic</td><td>Isaac_test</td></tr>
+<tr><td>3 Quest draws the map</td><td>Mesh chunks appear around you in the Quest, correct scale and axes, within 1 s</td><td>G1_teleoperation_desktop (<code>neck</code>)</td></tr>
+<tr><td>4 Odometry in sim</td><td>FAST-LIO2's pose stays within a few cm of the true pose on a walk; the map built from it still looks right</td><td>Isaac_test</td></tr>
+<tr><td>5 Rehearse the port</td><td>Same result with map topics crossing a second bridge pair, and the control gap unchanged</td><td>both, plus bridge config</td></tr>
+<tr><td>6 Real sources</td><td>Real topics have the same names and frames as the sim ones; nothing downstream was edited</td><td>G1_teleoperation_robot + drivers</td></tr>
+<tr><td>7 Robot + Quest</td><td>The 1 s target met on the real G1</td><td>all</td></tr>
+</table>
+</section>
+
+<section>
+<h2>Zenoh: add to it, don't rebuild it</h2>
+<ul>
+<li><b>Keep</b> the control tunnel exactly as it is. It's measured working, and nothing in mapping needs it changed.</li>
+<li><b>Add</b> one bridge pair for mapping, on its own ROS domain and port. You don't need it until chunk 5; in 1–4 everything runs on one PC.</li>
+<li><b>Only if</b> chunk 5's measurements fail: change the bridge config first (QUIC, priorities, or <code>zenoh-bridge-ros2dds</code> for the mapping pair). Rewriting your own transport comes last.</li>
+</ul>
+<p class="cap">Background: <a href="../temp_diagrams/ros2_dds_zenoh.html">ros2_dds_zenoh.html</a>, <a href="../temp_diagrams/zenoh_crash_course.html">zenoh_crash_course.html</a>.</p>
+</section>
+</main>
+</body>
+</html>

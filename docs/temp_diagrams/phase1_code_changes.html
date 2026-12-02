@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1 Code Changes</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc; --accent: #1f5f8f;
+    --del: #f9e0e0; --del-edge: #b03a3a; --chg: #fbeedd; --chg-edge: #b5651d;
+    --keep: #e5f3ea; --keep-edge: #2f7d4f; --new: #efe6f8; --new-edge: #7a4fa0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d; --accent: #7db7e3;
+      --del: #3a1f1f; --del-edge: #e58b8b; --chg: #3a2a1b; --chg-edge: #e9a25f;
+      --keep: #1d3327; --keep-edge: #6cc790; --new: #2a2236; --new-edge: #c3a0e6;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d; --accent: #7db7e3;
+    --del: #3a1f1f; --del-edge: #e58b8b; --chg: #3a2a1b; --chg-edge: #e9a25f;
+    --keep: #1d3327; --keep-edge: #6cc790; --new: #2a2236; --new-edge: #c3a0e6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 28px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 19px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 16px 0 2px; }
+  .sub, .caption { color: var(--muted); } .sub { margin: 0 0 16px; } .caption { font-size: 14px; margin: 8px 0 0; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin: 18px 0; }
+  a { color: var(--accent); }
+  .file { font: 600 15px ui-monospace, monospace; }
+  .phase { display: inline-block; font: 600 12px system-ui, sans-serif; padding: 1px 9px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); margin-right: 6px; vertical-align: 1px; }
+  pre { overflow: auto; padding: 12px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font: 13px/1.55 ui-monospace, monospace; margin: 6px 0 0; }
+  .new { background: var(--new); } .del { background: var(--del); text-decoration: line-through; } .chg { background: var(--chg); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; margin-top: 10px; }
+  .legend span { padding: 1px 8px; border-radius: 3px; }
+  .warn { border-left: 4px solid var(--chg-edge); background: var(--chg); padding: 8px 12px; border-radius: 4px; font-size: 14px; margin-top: 10px; }
+  .test { border-left: 4px solid var(--keep-edge); background: var(--keep); padding: 8px 12px; border-radius: 4px; font-size: 14px; margin-top: 10px; }
+  ul, ol { margin: 6px 0 0; padding-left: 22px; } li { margin: 3px 0; }
+  .order { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 14px; }
+  .order span { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Phase 1: SensorBase turns the cameras on</h1>
+  <p class="sub">Target: <a href="../architecture/sensor_target_structure.html">sensor_target_structure.html</a> · decisions: <a href="../SENSOR_REFACTOR.md">SENSOR_REFACTOR.md</a> · why: <a href="render_product_coupling.html">render_product_coupling.html</a></p>
+
+  <section>
+    <h2>The idea in five points</h2>
+    <ul>
+      <li><b>Base turns the camera on.</b> <code>SensorBase</code> creates and destroys the render products and owns <code>self.products</code>.</li>
+      <li><b>Readers only run the cable.</b> They're handed products and annotator names, plug in, read, and unplug. They know nothing about sensor kinds.</li>
+      <li><b>Each sensor names its own annotator.</b> A small <code>annotator_name(output)</code> method on each child replaces the hardcoded <code>annotator_names</code> table in the readers.</li>
+      <li><b>One hook for extra options.</b> <code>product_options()</code> returns nothing by default, and the lidar returns its render settings.</li>
+      <li><b>Children only place prims.</b> Each child's <code>start()</code> becomes <code>author_prims()</code>, and the shared methods are deleted.</li>
+    </ul>
+    <p class="caption" style="margin-top:12px">Order:</p>
+    <div class="order">
+      <span><b>1</b> readers: final form</span>
+      <span><b>2</b> base</span>
+      <span><b>3</b> rgb_depth <i>(review here)</i></span>
+      <span><b>4</b> stereo, lidar → tests green again</span>
+    </div>
+    <p class="caption">No bridge: the tests stay red from step 1 until step 4 is done. "Before you start" lists the failures to expect.</p>
+    <div class="legend"><span class="new">new</span><span class="del">delete</span><span class="chg">change</span></div>
+  </section>
+
+  <section>
+    <h2>Before you start</h2>
+    <div class="test">Baseline, 2026-11-20: lifecycle <b>7/7</b>, g1_sensors <b>12/12</b>, ros2 <b>8/8</b>. Run after every step:
+<pre><code>cd ~/g1-isaac-sim
+E=~/miniforge3/envs/unitree_sim_env
+export LD_LIBRARY_PATH=$E/lib/python3.11/site-packages/isaacsim/extscache/omni.usd.libs-1.0.1+69cbf6ad.lx64.r.cp311/bin:$E/lib
+$E/bin/python tests/check_sensor_lifecycle.py
+$E/bin/python tests/check_g1_sensors.py
+$E/bin/python tests/check_g1_sensor_ros2.py</code></pre></div>
+    <p class="caption"><b>Must not change:</b> sensor.py, sensor_manager.py, sensor_usd.py, g1_sensors.py, g1_ros2.py, anything in tests/.</p>
+    <div class="warn"><b>Expected failures, steps 1-3</b> (checked on a copy): lifecycle 5 of 7, g1_sensors 1 of 12, all <code>AttributeError: 'SensorReaders' object has no attribute 'attach'</code>. ros2 stays 8/8. Any other error is a real bug. After step 4, everything should be green: this plan was run end to end on a copy, 7/7, 12/12, 8/8.</div>
+    <p class="caption">Step 2 shows the moved code in full, so you don't need the old file. The original is always available with <code>git show eee2f3d:Scripts/Sensors/sensor_readers.py</code>.</p>
+  </section>
+
+  <section>
+    <div class="file">Scripts/Sensors/sensor_readers.py</div>
+
+    <h3><span class="phase">Step 1</span>Readers only run the cable</h3>
+    <ol>
+      <li><b>Rename</b> <code>attach(self, outputs)</code> to <code>attach_annotators(self, products, annotator_names)</code>. Both arguments are dicts keyed by output name.</li>
+      <li><b>Delete</b> the hardcoded <code>annotator_names</code> table (lines 12-16), <code>kind</code> (18), all product code (19-25), <code>self.products</code> in <code>__init__</code>, and the product loop in <code>close()</code> (43-48).</li>
+      <li><b>Change</b> the loop to go over <code>products</code>, and look up the annotator by output name.</li>
+      <li><b>Change</b> the docstring on line 1 and the error message on line 50.</li>
+    </ol>
+    <p class="caption">The whole file after step 1 (red = deleted, orange = changed):</p>
+<pre><code><span class="chg">"""Annotator ownership: plug CPU annotators into render products the sensor already created."""</span>
+
+
+class SensorReaders:
+    def __init__(self):
+        <span class="del">self.products = {}</span>
+        self.annotators = {}
+
+    <span class="chg">def attach_annotators(self, products, annotator_names):</span>
+        import omni.replicator.core as rep
+
+        <span class="del">annotator_names = {"rgb": ..., "depth": ..., "lidar": ...}     # lines 12-16</span>
+        <span class="chg">for name, product in products.items():</span>
+            <span class="del">kind = output.settings.kind                                  # line 18
+            options = ... render_product(...) ... self.products[name]     # lines 19-25</span>
+            <span class="chg">annotator = rep.AnnotatorRegistry.get_annotator(annotator_names[name], device="cpu")</span>
+            # Track before attaching: attach() itself can fail partway through.
+            self.annotators[name] = annotator
+            annotator.attach([product.path])
+
+    def read(self):
+        ...   # unchanged
+
+    def close(self):
+        """Attempt every release; retain failed handles so callers can retry."""
+        errors = []
+        for name, annotator in reversed(list(self.annotators.items())):
+            ...   # unchanged
+        <span class="del">for name, product in reversed(list(self.products.items())):   # lines 43-48
+            ...</span>
+        if errors:
+            <span class="chg">raise ExceptionGroup("Could not release all annotators", errors)</span></code></pre>
+    <p class="caption">The readers no longer need <code>outputs</code> at all. Everything they need comes in the two dicts.</p>
+  </section>
+
+  <section>
+    <div class="file">Scripts/Sensors/sensor_base.py</div>
+    <h3><span class="phase">Step 2</span>Turn the camera on</h3>
+    <p class="caption" style="margin:0">Only the changed methods are shown. <code>validate()</code>, <code>read()</code>, and <code>author_prims()</code> stay as they are.</p>
+<pre><code>def __init__(self, settings):
+    ...                                                # keep lines 10-12
+    <span class="new">self.products: dict = {}                           # owned here now</span>
+
+<span class="del">@property                                              # lines 14-16
+def products(self) -> dict:
+    return self.readers.products</span>
+
+def start(self, stage, robot, *, attach_readers=True) -> None:
+    self.author_prims(stage)
+    if attach_readers:
+        <span class="new">self.create_products()
+        names = {name: self.annotator_name(output) for name, output in self.outputs.items()}
+        self.readers.attach_annotators(self.products, names)</span>
+        # names looks like {"d435_rgb": "rgb", "d435_depth": "distance_to_image_plane"}
+
+<span class="new">def create_products(self) -> None:
+    """Turn each output's camera on. A sensor with no render product overrides this to do nothing."""</span>
+    import omni.replicator.core as rep
+
+    for name, output in self.outputs.items():
+        product = rep.create.render_product(                       # moved from the old readers
+            output.path, output.settings.resolution_px, name="G1_" + name,
+            <span class="chg">**self.product_options(output)</span>,                       # was **options
+        )
+        self.products[name] = product                              # store right away, so close() can clean it up
+
+<span class="new">def product_options(self, output) -> dict:
+    """Extra render_product options for one output. Default: none."""
+    return {}
+
+def annotator_name(self, output) -> str:
+    """Which annotator reads this output. No default: every render sensor must answer."""
+    raise NotImplementedError(f"{type(self).__name__} must implement annotator_name()")</span>
+
+def close(self) -> None:
+    <span class="new">"""Unplug the readers first, then turn the cameras off. Keep failed handles so close() can be retried."""</span>
+    errors = []
+    try:                                                           # 1. unplug the cables
+        self.readers.close()
+    except ExceptionGroup as group:
+        errors.extend(group.exceptions)
+    for name, product in reversed(list(self.products.items())):  # 2. turn cameras off (moved from the old readers)
+        try:
+            product.destroy()
+            del self.products[name]
+        except Exception as error:
+            errors.append(error)                                   #    a failed one stays in self.products for a retry
+    if errors:                                                     # 3. report everything that failed at once
+        raise ExceptionGroup("Could not release all sensor resources", errors)</code></pre>
+    <ul>
+      <li><b>Import inside the method:</b> <code>omni.replicator</code> only exists inside Isaac Sim. The tests swap in a fake through <code>sys.modules</code>, so the import has to run when the method is called.</li>
+      <li><b>The Protocol still matches:</b> <code>Sensor</code> asks for something called <code>products</code>, and a plain attribute counts.</li>
+    </ul>
+    <div class="warn">Tests stay red (same failures as step 1). No child uses the base yet, so this step can't be tested on its own.</div>
+  </section>
+
+  <section>
+    <h2>The children: one class per kind of device</h2>
+    <p class="caption" style="margin:0">From <code>config/g1_sensors.json</code>. Each physical device is one instance. Its outputs (one render product each) live inside that one instance.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Device (config key)</th><th>Class</th><th>Outputs</th><th>Annotator per output</th><th>Enabled</th></tr>
+      <tr><td>RealSense D435 (<code>front_d435</code>)</td><td><code>RgbDepthSensor</code></td><td>rgb, depth</td><td><code>"rgb"</code>, <code>"distance_to_image_plane"</code></td><td>yes</td></tr>
+      <tr><td>ZED Mini (<code>swivel_zed</code>)</td><td><code>StereoRgbSensor</code></td><td>left, right</td><td><code>"rgb"</code>, <code>"rgb"</code></td><td>no (off in config)</td></tr>
+      <tr><td>Livox MID-360 (<code>mid360</code>)</td><td><code>RotaryLidarSensor</code></td><td>points</td><td><code>"IsaacExtractRTXSensorPointCloudNoAccumulator"</code></td><td>yes</td></tr>
+    </table></div>
+    <p class="caption">For every child: the imports change, the class inherits <code>SensorBase</code>, the shared methods are deleted, <code>start()</code> becomes <code>author_prims(stage)</code> without the attach lines, and <code>annotator_name()</code> is added. Each box shows the whole file afterwards.</p>
+  </section>
+
+  <section>
+    <div class="file">Scripts/Sensors/rgb_depth_sensor.py</div>
+    <h3><span class="phase">Step 3</span>RealSense D435: one class, two cameras (rgb + depth)</h3>
+<pre><code>"""An ideal RGB/depth device; hardware identity and output names come from settings."""
+
+from pxr import Gf
+
+<span class="new">from .sensor_base import SensorBase</span>
+<span class="chg">from .sensor_usd import OPTICAL_ROTATION, configure_camera</span>          # prepare_outputs dropped
+
+
+<span class="chg">class RgbDepthSensor(SensorBase):</span>
+    <span class="new">def annotator_name(self, output) -> str:
+        return "rgb" if output.settings.role == "rgb" else "distance_to_image_plane"</span>
+
+    <span class="chg">def author_prims(self, stage) -> None:</span>                     # was start(stage, robot, *, attach_readers)
+        settings = self.settings
+        rotation = Gf.Quatf(*settings.pose.rotation_wxyz) * OPTICAL_ROTATION
+        for output in self.outputs.values():
+            is_rgb = output.settings.role == "rgb"
+            configure_camera(
+                stage, output,
+                optics=settings.rgb_optics if is_rgb else settings.depth_optics,
+                clipping_m=settings.rgb_clipping_m if is_rgb else settings.depth_clipping_m,
+                translation_m=settings.pose.translation_m, rotation=rotation,
+                description=f"{settings.model}: ideal RGB and rendered depth; no active-IR stereo processing",
+            )</code></pre>
+    <p class="caption">Deleted: imports of <code>SensorOutput</code>, <code>RgbDepthSettings</code>, <code>SensorReaders</code>; <code>__init__</code>, <code>products</code>, <code>validate</code>, <code>read</code>, <code>close</code>; the <code>if attach_readers:</code> lines.</p>
+    <p class="caption"><b>Stop here and ask for a review</b> before doing the other two. Tests stay red until all three are done.</p>
+  </section>
+
+  <section>
+    <div class="file">Scripts/Sensors/stereo_rgb_sensor.py</div>
+    <h3><span class="phase">Step 4</span>ZED Mini: one class, both eyes</h3>
+<pre><code>"""Ideal stereo RGB eyes under a supplied rig frame; no stereo depth estimator."""
+
+from pxr import Gf
+
+<span class="new">from .sensor_base import SensorBase</span>
+<span class="chg">from .sensor_usd import OPTICAL_ROTATION, configure_camera</span>          # prepare_outputs dropped
+
+
+<span class="chg">class StereoRgbSensor(SensorBase):</span>
+    <span class="new">def annotator_name(self, output) -> str:
+        return "rgb"</span>                                                 # both eyes are color cameras
+
+    <span class="chg">def author_prims(self, stage) -> None:</span>                     # was start(stage, robot, *, attach_readers)
+        settings = self.settings
+        device_rotation = Gf.Quatf(*settings.pose.rotation_wxyz)
+        for output in self.outputs.values():
+            side = 1 if output.settings.role == "left" else -1
+            # Rig coordinates: +X forward, +Y left, +Z up.
+            offset = device_rotation.Transform(Gf.Vec3f(0, side * settings.baseline_m / 2, 0))
+            position = Gf.Vec3d(*settings.pose.translation_m) + Gf.Vec3d(offset)
+            configure_camera(
+                stage, output, optics=settings.optics, clipping_m=settings.clipping_m,
+                translation_m=position, rotation=device_rotation * OPTICAL_ROTATION,
+                description=f"{settings.model}: ideal stereo RGB; datasheet FOV approximation, no stereo depth estimator",
+            )</code></pre>
+    <p class="caption">The ZED is off in the config, so most tests don't run it. <code>test_zed_baseline_and_swivel_motion…</code> in check_g1_sensors does.</p>
+  </section>
+
+  <section>
+    <div class="file">Scripts/Sensors/rotary_lidar_sensor.py</div>
+    <h3><span class="phase">Step 4</span>MID-360: one class, one output, both hooks</h3>
+<pre><code>"""Uniform rotary lidar coverage approximation, not Livox non-repetitive sampling."""
+
+from pxr import Gf
+
+<span class="new">from .sensor_base import SensorBase</span>
+<span class="chg">from .sensor_usd import OWNER_KEY, set_pose</span>                        # prepare_outputs dropped
+
+
+<span class="chg">class RotaryLidarSensor(SensorBase):</span>
+    <span class="new">def annotator_name(self, output) -> str:
+        return "IsaacExtractRTXSensorPointCloudNoAccumulator"
+
+    def product_options(self, output) -> dict:
+        return {"render_vars": ["GenericModelOutput", "RtxSensorMetadata"]}</span>
+
+    <span class="chg">def author_prims(self, stage) -> None:</span>                     # was start(stage, robot, *, attach_readers)
+        settings = self.settings
+        output = next(iter(self.outputs.values()))
+        lidar = stage.DefinePrim(output.path, "OmniLidar")
+        lidar.SetCustomDataByKey(OWNER_KEY, True)
+        lidar.SetCustomDataByKey("sensorApproximation", "Uniform rotary coverage; not the Livox scan pattern")
+        if not lidar.ApplyAPI("OmniSensorGenericLidarCoreAPI"):
+            raise RuntimeError("Enable isaacsim.sensors.rtx before configuring lidar")
+        set_pose(lidar, settings.pose.translation_m, Gf.Quatf(*settings.pose.rotation_wxyz), output)
+        near, far = settings.range_m
+        channels = settings.vertical_channels
+        attributes = {
+            "scanType": "ROTARY",
+            "scanRateBaseHz": settings.output_rate_hz,
+            "reportRateBaseHz": settings.reports_per_second,
+            "numberOfEmitters": channels,
+            "numberOfChannels": channels,
+            "maxReturns": settings.max_returns,
+            "nearRangeM": near,
+            "farRangeM": far,
+            "minReflectance": settings.min_reflectance,
+            "minReflectionRangeM": settings.min_reflection_range_m,
+            "rayType": settings.ray_type,
+            "rangeAccuracyM": settings.range_accuracy_m,
+            "azimuthErrorStd": settings.azimuth_error_std_deg,
+            "elevationErrorStd": settings.elevation_error_std_deg,
+            "outputFrameOfReference": settings.output_frame_of_reference,
+            "auxOutputType": settings.aux_output_type,
+        }
+        for name, value in attributes.items():
+            if not lidar.GetAttribute("omni:sensor:Core:" + name).Set(value):
+                raise RuntimeError(f"Could not set lidar attribute: {name}")
+        lower, upper = settings.elevation_deg
+        emitters = {
+            "azimuthDeg": [0.0] * channels,
+            "elevationDeg": [lower + (upper - lower) * i / (channels - 1) for i in range(channels)],
+            "fireTimeNs": [0] * channels,
+            "channelId": list(range(channels)),
+        }
+        for name, value in emitters.items():
+            if not lidar.GetAttribute("omni:sensor:Core:emitterState:s001:" + name).Set(value):
+                raise RuntimeError(f"Could not set lidar emitter attribute: {name}")</code></pre>
+    <div class="test">After this file, all three test files should pass again: 7/7, 12/12, 8/8.</div>
+    <div class="warn">No test checks <code>render_vars</code> or any annotator name, because the fake render API accepts anything. Compare the names with <code>git show eee2f3d:Scripts/Sensors/sensor_readers.py</code>, they are on lines 12-21 there. Then run the sim and confirm the lidar's <code>read()</code> returns point data.</div>
+  </section>
+
+  <section>
+    <h2>Check your understanding</h2>
+    <p class="caption" style="margin:0">In <code>close()</code>, why must the readers unplug before the cameras are turned off? Hint: what does an annotator hold on to?</p>
+  </section>
+</main>
+</body>
+</html>

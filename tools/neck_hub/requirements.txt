@@ -1,0 +1,6 @@
+# aiortc is pinned: media_relay.py's passthrough mode hooks the receiver's
+# private decoder queue. Re-check that hook before raising the version.
+aiortc==1.15.0
+aiohttp>=3.9
+PyYAML>=6
+cryptography>=42

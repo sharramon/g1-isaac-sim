@@ -1,0 +1,389 @@
+{
+  "stage": "/workspace/Isaac_test/Scenes/Test_Scene_01.usd",
+  "robot_prim": "/World/G1_Robot",
+  "articulation_root": "/World/G1_Robot/pelvis",
+  "root_world_position": [
+    0.0,
+    0.0,
+    80.0
+  ],
+  "root_world_orientation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "joint_states": [
+    {
+      "name": "left_hip_pitch_joint",
+      "path": "/World/G1_Robot/joints/left_hip_pitch_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "left_hip_roll_joint",
+      "path": "/World/G1_Robot/joints/left_hip_roll_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "left_hip_yaw_joint",
+      "path": "/World/G1_Robot/joints/left_hip_yaw_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "left_knee_joint",
+      "path": "/World/G1_Robot/joints/left_knee_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "left_ankle_pitch_joint",
+      "path": "/World/G1_Robot/joints/left_ankle_pitch_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "left_ankle_roll_joint",
+      "path": "/World/G1_Robot/joints/left_ankle_roll_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "right_hip_pitch_joint",
+      "path": "/World/G1_Robot/joints/right_hip_pitch_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "right_hip_roll_joint",
+      "path": "/World/G1_Robot/joints/right_hip_roll_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "right_hip_yaw_joint",
+      "path": "/World/G1_Robot/joints/right_hip_yaw_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "right_knee_joint",
+      "path": "/World/G1_Robot/joints/right_knee_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "right_ankle_pitch_joint",
+      "path": "/World/G1_Robot/joints/right_ankle_pitch_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "right_ankle_roll_joint",
+      "path": "/World/G1_Robot/joints/right_ankle_roll_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "waist_yaw_joint",
+      "path": "/World/G1_Robot/joints/waist_yaw_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "waist_roll_joint",
+      "path": "/World/G1_Robot/joints/waist_roll_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "waist_pitch_joint",
+      "path": "/World/G1_Robot/joints/waist_pitch_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "left_shoulder_pitch_joint",
+      "path": "/World/G1_Robot/joints/left_shoulder_pitch_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "left_shoulder_roll_joint",
+      "path": "/World/G1_Robot/joints/left_shoulder_roll_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "left_shoulder_yaw_joint",
+      "path": "/World/G1_Robot/joints/left_shoulder_yaw_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "left_elbow_joint",
+      "path": "/World/G1_Robot/joints/left_elbow_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "left_wrist_roll_joint",
+      "path": "/World/G1_Robot/joints/left_wrist_roll_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "left_wrist_pitch_joint",
+      "path": "/World/G1_Robot/joints/left_wrist_pitch_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "left_wrist_yaw_joint",
+      "path": "/World/G1_Robot/joints/left_wrist_yaw_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "L_index_proximal_joint",
+      "path": "/World/G1_Robot/joints/L_index_proximal_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "L_index_intermediate_joint",
+      "path": "/World/G1_Robot/joints/L_index_intermediate_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "L_middle_proximal_joint",
+      "path": "/World/G1_Robot/joints/L_middle_proximal_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "L_middle_intermediate_joint",
+      "path": "/World/G1_Robot/joints/L_middle_intermediate_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "L_pinky_proximal_joint",
+      "path": "/World/G1_Robot/joints/L_pinky_proximal_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "L_pinky_intermediate_joint",
+      "path": "/World/G1_Robot/joints/L_pinky_intermediate_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "L_ring_proximal_joint",
+      "path": "/World/G1_Robot/joints/L_ring_proximal_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "L_ring_intermediate_joint",
+      "path": "/World/G1_Robot/joints/L_ring_intermediate_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "L_thumb_proximal_yaw_joint",
+      "path": "/World/G1_Robot/joints/L_thumb_proximal_yaw_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "L_thumb_proximal_pitch_joint",
+      "path": "/World/G1_Robot/joints/L_thumb_proximal_pitch_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "L_thumb_intermediate_joint",
+      "path": "/World/G1_Robot/joints/L_thumb_intermediate_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "L_thumb_distal_joint",
+      "path": "/World/G1_Robot/joints/L_thumb_distal_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "right_shoulder_pitch_joint",
+      "path": "/World/G1_Robot/joints/right_shoulder_pitch_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "right_shoulder_roll_joint",
+      "path": "/World/G1_Robot/joints/right_shoulder_roll_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "right_shoulder_yaw_joint",
+      "path": "/World/G1_Robot/joints/right_shoulder_yaw_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "right_elbow_joint",
+      "path": "/World/G1_Robot/joints/right_elbow_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "right_wrist_roll_joint",
+      "path": "/World/G1_Robot/joints/right_wrist_roll_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "right_wrist_pitch_joint",
+      "path": "/World/G1_Robot/joints/right_wrist_pitch_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "right_wrist_yaw_joint",
+      "path": "/World/G1_Robot/joints/right_wrist_yaw_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "R_index_proximal_joint",
+      "path": "/World/G1_Robot/joints/R_index_proximal_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "R_index_intermediate_joint",
+      "path": "/World/G1_Robot/joints/R_index_intermediate_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "R_middle_proximal_joint",
+      "path": "/World/G1_Robot/joints/R_middle_proximal_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "R_middle_intermediate_joint",
+      "path": "/World/G1_Robot/joints/R_middle_intermediate_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "R_pinky_proximal_joint",
+      "path": "/World/G1_Robot/joints/R_pinky_proximal_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "R_pinky_intermediate_joint",
+      "path": "/World/G1_Robot/joints/R_pinky_intermediate_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "R_ring_proximal_joint",
+      "path": "/World/G1_Robot/joints/R_ring_proximal_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "R_ring_intermediate_joint",
+      "path": "/World/G1_Robot/joints/R_ring_intermediate_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "R_thumb_proximal_yaw_joint",
+      "path": "/World/G1_Robot/joints/R_thumb_proximal_yaw_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "R_thumb_proximal_pitch_joint",
+      "path": "/World/G1_Robot/joints/R_thumb_proximal_pitch_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "R_thumb_intermediate_joint",
+      "path": "/World/G1_Robot/joints/R_thumb_intermediate_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    },
+    {
+      "name": "R_thumb_distal_joint",
+      "path": "/World/G1_Robot/joints/R_thumb_distal_joint",
+      "position": null,
+      "units": "degrees",
+      "authored_in_usd": false
+    }
+  ]
+}

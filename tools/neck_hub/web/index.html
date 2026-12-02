@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G1 Neck</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>G1 Neck</h1>
+
+  <ul class="checks">
+    <li id="chk-link"><span class="dot"></span><span class="what">Link to the PC</span><span class="detail">connecting…</span></li>
+    <li id="chk-video"><span class="dot"></span><span class="what">Robot video</span><span class="detail">waiting</span></li>
+    <li id="chk-armed"><span class="dot"></span><span class="what">Neck</span><span class="detail">not armed</span></li>
+  </ul>
+
+  <button id="btn-ar" disabled>Enter AR</button>
+  <p class="hint" id="hint">Checking this headset…</p>
+
+  <video id="video" autoplay playsinline muted></video>
+  <p class="hint">In AR you see the room, with the robot's view as a small window at the top
+     right. Press <strong>A</strong> or <strong>X</strong> while looking straight ahead to
+     recenter; <strong>B</strong> or <strong>Y</strong> cycles the view: corner → center → full.
+     The neck only follows your head after it is armed on the PC.</p>
+  <p class="hint">The robot's map is drawn life-size around you: the robot stands where you stood
+     when you last pressed <strong>A</strong> / <strong>X</strong>, facing where you faced.
+     <strong>Click a thumbstick</strong> to cycle the map: fill + edges → edges only → off.
+     Push the <strong>right thumbstick</strong> up / down to make the video bigger / smaller.</p>
+  <p class="hint">If the 3D looks off: <strong>hold the grip</strong> and push the
+     <strong>thumbstick</strong> left/right to change the eye spacing, up/down to line the
+     eyes up vertically. Your setting is saved on the PC.</p>
+</main>
+<canvas id="xr-canvas"></canvas>
+
+<script src="stereo_renderer.js"></script>
+<script src="map_blocks.js"></script>
+<script src="map_math.js"></script>
+<script src="mesh_renderer.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

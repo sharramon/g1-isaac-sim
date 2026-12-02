@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROS 2, DDS, Zenoh</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --api: #e3eef7; --api-s: #1f5f8f; --dds: #e5f3ea; --dds-s: #2f7d4f;
+    --zen: #fbeedd; --zen-s: #b5651d; --dev: #eceff2; --dev-s: #5a6b78; --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --api: #1c2d3b; --api-s: #7db7e3; --dds: #1d3327; --dds-s: #6cc790;
+      --zen: #3a2a1b; --zen-s: #e9a25f; --dev: #262f36; --dev-s: #9aabb8; --bad: #ef7f72;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --api: #1c2d3b; --api-s: #7db7e3; --dds: #1d3327; --dds-s: #6cc790;
+    --zen: #3a2a1b; --zen-s: #e9a25f; --dev: #262f36; --dev-s: #9aabb8; --bad: #ef7f72;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 780px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .b { font-weight: 700; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .m { font-family: ui-monospace, monospace; font-size: 11.5px; }
+  .api { fill: var(--api); stroke: var(--api-s); stroke-width: 1.4; }
+  .dds { fill: var(--dds); stroke: var(--dds-s); stroke-width: 1.4; }
+  .zen { fill: var(--zen); stroke: var(--zen-s); stroke-width: 1.6; }
+  .dev { fill: var(--dev); stroke: var(--dev-s); stroke-width: 1.2; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .thick { stroke: var(--zen-s); stroke-width: 3; fill: none; }
+  .badln { stroke: var(--bad); stroke-width: 1.6; fill: none; stroke-dasharray: 5 3; }
+  .bad { fill: var(--bad); font-weight: 700; }
+  .net { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: 12.5px ui-monospace, monospace; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>ROS 2, DDS and Zenoh</h1>
+<p class="sub">ROS 2 or Cyclone DDS is not a choice between two options: ROS 2 runs <i>on</i> a DDS. The real question is which DDS sits under it, and what crosses the network.</p>
+
+<section class="scroll">
+<h2>1 · Same layers, sim and robot</h2>
+<svg viewBox="0 0 980 230" role="img" aria-label="Layer cake for Isaac Sim and the real robot">
+  <text class="b" x="20" y="20">Isaac Sim (today)</text>
+  <rect class="api" x="20" y="30" width="200" height="40" rx="6"/><text x="120" y="55" text-anchor="middle">ROS 2 sensor topics</text>
+  <rect class="api" x="240" y="30" width="200" height="40" rx="6"/><text x="340" y="55" text-anchor="middle">unitree_sdk2py walking</text>
+  <rect class="dds" x="20" y="78" width="200" height="40" rx="6"/><text x="120" y="98" text-anchor="middle" class="m">Fast DDS</text><text x="120" y="112" text-anchor="middle" class="s">rmw_fastrtps_cpp, domain 0</text>
+  <rect class="dds" x="240" y="78" width="200" height="40" rx="6"/><text x="340" y="98" text-anchor="middle" class="m">Cyclone DDS</text><text x="340" y="112" text-anchor="middle" class="s">python cyclonedds 0.10.2, domain 1</text>
+
+  <text class="b" x="540" y="20">Real G1 + teleop PC</text>
+  <rect class="api" x="540" y="30" width="200" height="40" rx="6"/><text x="640" y="55" text-anchor="middle">ROS 2 (unitree_ros2)</text>
+  <rect class="api" x="760" y="30" width="200" height="40" rx="6"/><text x="860" y="55" text-anchor="middle">unitree_sdk2 rt/lowstate…</text>
+  <rect class="dds" x="540" y="78" width="420" height="40" rx="6"/><text x="750" y="98" text-anchor="middle" class="m">Cyclone DDS everywhere</text><text x="750" y="112" text-anchor="middle" class="s">rmw_cyclonedds_cpp, domain 0</text>
+
+  <rect class="dev" x="20" y="126" width="420" height="30" rx="6"/><text x="230" y="146" text-anchor="middle" class="s">UDP: RTPS wire protocol (standard, vendors interoperate)</text>
+  <rect class="dev" x="540" y="126" width="420" height="30" rx="6"/><text x="750" y="146" text-anchor="middle" class="s">UDP: RTPS wire protocol</text>
+
+  <text x="20" y="186">Isaac Sim already ships <tspan class="m">librmw_cyclonedds_cpp.so</tspan> (humble and jazzy).</text>
+  <text x="20" y="206">Switch = <tspan class="m">RMW_IMPLEMENTATION=rmw_cyclonedds_cpp</tspan> at launch; <tspan class="m">ROS2/ros2_environment.py:23</tspan> only sets a default.</text>
+</svg>
+</section>
+
+<section class="scroll">
+<h2>2 · Where the Zenoh bridge sits, and the trap</h2>
+<svg viewBox="0 0 980 260" role="img" aria-label="Zenoh bridge topology with the simulator on the same PC">
+  <rect class="net" x="10" y="20" width="330" height="160" rx="12"/><text class="s" x="22" y="38">robot net 192.168.123.x</text>
+  <rect class="net" x="430" y="20" width="540" height="160" rx="12"/><text class="s" x="442" y="38">lab net 192.168.50.x (user PC)</text>
+
+  <rect class="dev" x="30" y="60" width="130" height="50" rx="8"/><text x="95" y="82" text-anchor="middle" class="b">Internal PC</text><text x="95" y="99" text-anchor="middle" class="s">~300 DDS topics</text>
+  <rect class="zen" x="190" y="60" width="130" height="50" rx="8"/><text x="255" y="82" text-anchor="middle" class="b">Bridge A</text><text x="255" y="99" text-anchor="middle" class="s">Jetson, -d 0</text>
+  <path class="ln" d="M160,85 H190"/>
+  <path class="thick" d="M320,85 H470"/><text class="s" x="395" y="76" text-anchor="middle">TCP :7447</text>
+  <rect class="zen" x="470" y="60" width="130" height="50" rx="8"/><text x="535" y="82" text-anchor="middle" class="b">Bridge B</text><text x="535" y="99" text-anchor="middle" class="s">PC, -d 0</text>
+  <rect class="api" x="640" y="60" width="140" height="50" rx="8"/><text x="710" y="82" text-anchor="middle" class="b">Teleop / WBC</text><text x="710" y="99" text-anchor="middle" class="s">domain 0</text>
+  <path class="ln" d="M600,85 H640"/>
+  <rect class="api" x="810" y="60" width="140" height="50" rx="8"/><text x="880" y="82" text-anchor="middle" class="b">Isaac Sim</text><text x="880" y="99" text-anchor="middle" class="s">sensors: domain 0 !</text>
+  <path class="badln" d="M810,100 C740,150 600,150 560,112"/>
+  <text class="bad" x="690" y="160" text-anchor="middle">same domain → sim /tf, /clock can reach the robot</text>
+
+  <text x="20" y="210">Fix: run the sim on its own domain (e.g. <tspan class="m">ROS_DOMAIN_ID=2</tspan>), or limit the bridge with its allow / deny topic filters.</text>
+  <text x="20" y="232">Today the real robot's cameras skip the tunnel (ZMQ JPEG → <tspan class="m">cameraRos.py</tspan>): raw images are too heavy for it.</text>
+</svg>
+</section>
+
+<section class="scroll">
+<h2>3 · One message through the bridge</h2>
+<svg viewBox="0 0 980 250" role="img" aria-label="Sequence of one lowstate message through the zenoh bridge">
+  <text class="b" x="80" y="20" text-anchor="middle">Internal PC</text>
+  <text class="b" x="330" y="20" text-anchor="middle">Bridge A (Jetson)</text>
+  <text class="b" x="640" y="20" text-anchor="middle">Bridge B (PC)</text>
+  <text class="b" x="890" y="20" text-anchor="middle">Your node</text>
+  <path class="ln" d="M80,28 V240 M330,28 V240 M640,28 V240 M890,28 V240" stroke-dasharray="3 4"/>
+
+  <path class="ln" d="M80,50 H330"/><text class="s" x="205" y="44" text-anchor="middle">0. A discovers the rt/lowstate writer</text>
+  <rect class="zen" x="250" y="56" width="160" height="30" rx="5"/><text class="s" x="330" y="75" text-anchor="middle">A: DDS reader + zenoh publisher</text>
+  <path class="ln" d="M890,104 H640"/><text class="s" x="765" y="98" text-anchor="middle">1. you subscribe; B discovers your reader</text>
+  <path class="thick" d="M640,126 H330"/><text class="s" x="485" y="120" text-anchor="middle">2. B declares interest in key rt/lowstate</text>
+  <path class="ln" d="M80,156 H330"/><text class="s" x="205" y="150" text-anchor="middle">3. DDS sample (CDR bytes)</text>
+  <path class="thick" d="M330,186 H640"/><text class="s" x="485" y="180" text-anchor="middle">4. same bytes, zenoh put (TCP)</text>
+  <path class="ln" d="M640,214 H890"/><text class="s" x="765" y="208" text-anchor="middle">5. B republishes as local DDS</text>
+  <text class="s" x="20" y="240">Bytes are never decoded. Commands (rt/lowcmd) go the other way over the same TCP link.</text>
+</svg>
+</section>
+
+<section class="scroll">
+<h2>4 · Mapping topics through the bridge: keep control first</h2>
+<svg viewBox="0 0 980 190" role="img" aria-label="Two ways to keep bulk mapping data from delaying control over the zenoh tunnel">
+  <text class="b" x="20" y="20">Option 1 · one bridge, priorities</text>
+  <rect class="zen" x="20" y="34" width="420" height="56" rx="8"/>
+  <text x="34" y="56">lowcmd / lowstate: high priority, never dropped</text>
+  <text x="34" y="76">points, depth: low priority, drop when congested</text>
+  <text class="s" x="20" y="108">simple; relies on zenoh priority + congestion settings (check bridge docs)</text>
+  <text class="b" x="520" y="20">Option 2 · separate domain, second link</text>
+  <rect class="zen" x="520" y="34" width="200" height="56" rx="8"/><text x="620" y="58" text-anchor="middle">bridge -d 0</text><text class="s" x="620" y="76" text-anchor="middle">control (as today)</text>
+  <rect class="api" x="740" y="34" width="220" height="56" rx="8"/><text x="850" y="58" text-anchor="middle">bridge -d 2, other port</text><text class="s" x="850" y="76" text-anchor="middle">mapping topics only</text>
+  <text class="s" x="520" y="108">different domains, so no routing loop; one bulk link can't stall the other</text>
+  <text class="s" x="520" y="124">stop the two bridges finding each other: no multicast scouting, or different --scope</text>
+  <text class="s" x="20" y="146">Also check: /tf_static (transient-local QoS) arrives on the far side · both ends use the same message definitions and ROS distro</text>
+  <text class="s" x="20" y="166">· for ROS 2 graphs, eclipse-zenoh's zenoh-bridge-ros2dds is the ROS-aware successor to zenoh-bridge-dds</text>
+</svg>
+<table style="margin-top:12px">
+  <tr><th>Link</th><th>Lost packet</th><th>Big message ahead of a small one</th><th>Typical use</th></tr>
+  <tr><td>TCP (today, <code>tcp/…:7447</code>)</td><td>resent, everything behind waits</td><td>small one waits (head-of-line)</td><td>tunnels across routers and Wi-Fi; rosbridge, Foxglove</td></tr>
+  <tr><td>UDP</td><td>gone (newest message wins)</td><td>independent</td><td>DDS on a LAN, WebRTC media, high-rate control</td></tr>
+  <tr><td>QUIC</td><td>resent, but only that stream waits</td><td>independent streams</td><td>reliable and low-latency together; needs TLS certs</td></tr>
+</table>
+</section>
+
+<section>
+<h2>5 · How heavy is each stream raw?</h2>
+<table>
+  <tr><th>Stream</th><th>Size per second</th><th>Over the Wi-Fi tunnel?</th></tr>
+  <tr><td>D435 RGB 640×360 @ 30</td><td>≈ 21 MB/s (≈ 166 Mbit/s)</td><td>Heavy; compress or keep local</td></tr>
+  <tr><td>D435 depth 32-bit @ 30</td><td>≈ 28 MB/s (≈ 221 Mbit/s)</td><td>Heavy; keep local</td></tr>
+  <tr><td>MID-360 points (≈ 200k pts/s × 16 B)</td><td>≈ 3 MB/s</td><td>OK</td></tr>
+  <tr><td>Fused map updates to the Quest</td><td>small, changes only</td><td>Yes: this is what should travel</td></tr>
+</table>
+<p class="cap">Rule: run fusion next to the sensors (sim PC in sim, Jetson on the robot); send the map, not raw frames.</p>
+</section>
+</main>
+</body>
+</html>

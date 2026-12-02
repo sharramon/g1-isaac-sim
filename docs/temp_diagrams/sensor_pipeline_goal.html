@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensor Pipeline Goal</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --have: #2f7d4f; --have-bg: #e5f3ea; --gap: #b5651d; --gap-bg: #fbeedd;
+    --later: #5a6b78; --later-bg: #eceff2; --accent: #1f5f8f; --accent-bg: #e3eef7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --have: #6cc790; --have-bg: #1d3327; --gap: #e9a25f; --gap-bg: #3a2a1b;
+      --later: #9aabb8; --later-bg: #262f36; --accent: #7db7e3; --accent-bg: #1c2d3b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 980px; margin: auto; padding: 28px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin: 18px 0; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .title { font-weight: 700; }
+  .have { fill: var(--have-bg); stroke: var(--have); stroke-width: 1.5; }
+  .gap { fill: var(--gap-bg); stroke: var(--gap); stroke-width: 1.5; stroke-dasharray: 5 3; }
+  .later { fill: var(--later-bg); stroke: var(--later); stroke-width: 1.2; }
+  .contract { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#head); }
+  .arrow-bad { stroke: var(--gap); stroke-width: 1.8; fill: none; marker-end: url(#headbad); }
+  #head path { fill: var(--muted); } #headbad path { fill: var(--gap); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: middle; }
+  .l-have::before { background: var(--have-bg); border: 1.5px solid var(--have); }
+  .l-gap::before { background: var(--gap-bg); border: 1.5px dashed var(--gap); }
+  .l-later::before { background: var(--later-bg); border: 1.2px solid var(--later); }
+  .caption { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  ol { margin: 0; padding-left: 22px; } li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sensor pipeline: where it is going</h1>
+  <p class="sub">Simulated sensors on the G1, feeding SLAM, sensor fusion, and finally a Quest 3 view.</p>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="headbad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker>
+    </defs>
+  </svg>
+
+  <section>
+    <h2>1 · Layers: the ROS 2 interface is the boundary</h2>
+    <svg viewBox="0 0 940 300" role="img" aria-label="Four layers from robot USD to consumers">
+      <!-- Layer 1 -->
+      <rect class="have" x="10" y="40" width="190" height="220" rx="10"/>
+      <text class="title" x="105" y="64" text-anchor="middle">Robot in USD</text>
+      <text x="105" y="100" text-anchor="middle">d435_link</text>
+      <text x="105" y="124" text-anchor="middle">mid360_link</text>
+      <text x="105" y="148" text-anchor="middle">(ZED mount: none yet)</text>
+      <text class="small" x="105" y="235" text-anchor="middle">mount points from URDF</text>
+
+      <!-- Layer 2 -->
+      <rect class="have" x="240" y="40" width="200" height="220" rx="10"/>
+      <text class="title" x="340" y="64" text-anchor="middle">Simulated sensors</text>
+      <rect class="have" x="258" y="82" width="164" height="30" rx="6"/><text x="340" y="102" text-anchor="middle">D435 RGB + depth</text>
+      <rect class="have" x="258" y="120" width="164" height="30" rx="6"/><text x="340" y="140" text-anchor="middle">MID-360 lidar</text>
+      <rect class="later" x="258" y="158" width="164" height="30" rx="6"/><text x="340" y="178" text-anchor="middle">ZED stereo (off)</text>
+      <rect class="gap" x="258" y="196" width="164" height="30" rx="6"/><text x="340" y="216" text-anchor="middle">IMU (missing)</text>
+      <text class="small" x="340" y="248" text-anchor="middle">Scripts/Sensors/*</text>
+
+      <!-- Layer 3: contract -->
+      <rect class="contract" x="480" y="40" width="200" height="220" rx="10"/>
+      <text class="title" x="580" y="64" text-anchor="middle">ROS 2 interface</text>
+      <text x="580" y="100" text-anchor="middle">image / depth / points</text>
+      <text x="580" y="124" text-anchor="middle">CameraInfo</text>
+      <text x="580" y="148" text-anchor="middle">/tf  (frames)</text>
+      <text x="580" y="172" text-anchor="middle">/clock  (timestamps)</text>
+      <text x="580" y="196" text-anchor="middle">/imu  (missing)</text>
+      <text class="small" x="580" y="235" text-anchor="middle">g1_ros2.py</text>
+
+      <!-- Layer 4 -->
+      <rect class="later" x="720" y="40" width="210" height="220" rx="10"/>
+      <text class="title" x="825" y="64" text-anchor="middle">Consumers (later)</text>
+      <rect class="later" x="738" y="86" width="174" height="34" rx="6"/><text x="825" y="108" text-anchor="middle">SLAM</text>
+      <rect class="later" x="738" y="132" width="174" height="34" rx="6"/><text x="825" y="154" text-anchor="middle">Sensor fusion</text>
+      <rect class="later" x="738" y="178" width="174" height="34" rx="6"/><text x="825" y="200" text-anchor="middle">Quest 3 map view</text>
+
+      <path class="arrow" d="M200,150 L236,150"/>
+      <path class="arrow" d="M440,150 L476,150"/>
+      <path class="arrow" d="M680,150 L716,150"/>
+
+      <text class="small" x="580" y="290" text-anchor="middle">Same topics and frames on the real robot, so consumers do not change</text>
+    </svg>
+    <div class="legend"><span class="l-have">exists</span><span class="l-gap">gap for the goal</span><span class="l-later">disabled or later</span></div>
+  </section>
+
+  <section>
+    <h2>2 · TF tree: what is published now vs what SLAM needs</h2>
+    <svg viewBox="0 0 940 290" role="img" aria-label="Current flat TF tree compared with the standard robot TF tree">
+      <text class="title" x="200" y="24" text-anchor="middle">Now: World → each sensor</text>
+      <rect class="gap" x="140" y="44" width="120" height="34" rx="6"/><text x="200" y="66" text-anchor="middle">World</text>
+      <rect class="have" x="20" y="170" width="160" height="34" rx="6"/><text x="100" y="192" text-anchor="middle">g1_d435_rgb_optical</text>
+      <rect class="have" x="220" y="170" width="160" height="34" rx="6"/><text x="300" y="192" text-anchor="middle">g1_lidar</text>
+      <path class="arrow-bad" d="M185,78 L110,166"/>
+      <path class="arrow-bad" d="M215,78 L290,166"/>
+      <text class="small" x="200" y="236" text-anchor="middle">This is the true pose from the simulator.</text>
+      <text class="small" x="200" y="254" text-anchor="middle">SLAM would be given the answer it should compute.</text>
+
+      <line x1="470" y1="20" x2="470" y2="270" stroke="var(--line)"/>
+
+      <text class="title" x="705" y="24" text-anchor="middle">Needed: standard robot chain</text>
+      <rect class="later" x="645" y="40" width="120" height="30" rx="6"/><text x="705" y="60" text-anchor="middle">map</text>
+      <rect class="later" x="645" y="92" width="120" height="30" rx="6"/><text x="705" y="112" text-anchor="middle">odom</text>
+      <rect class="later" x="645" y="144" width="120" height="30" rx="6"/><text x="705" y="164" text-anchor="middle">pelvis (base)</text>
+      <rect class="have" x="500" y="214" width="130" height="30" rx="6"/><text x="565" y="234" text-anchor="middle">d435_link</text>
+      <rect class="have" x="640" y="214" width="130" height="30" rx="6"/><text x="705" y="234" text-anchor="middle">mid360_link</text>
+      <rect class="gap" x="780" y="214" width="130" height="30" rx="6"/><text x="845" y="234" text-anchor="middle">imu_link</text>
+      <path class="arrow" d="M705,70 L705,88"/>
+      <path class="arrow" d="M705,122 L705,140"/>
+      <path class="arrow" d="M690,174 L580,210"/>
+      <path class="arrow" d="M705,174 L705,210"/>
+      <path class="arrow" d="M720,174 L830,210"/>
+      <text class="small" x="840" y="60">SLAM publishes</text>
+      <text class="small" x="840" y="112">odometry publishes</text>
+      <text class="small" x="840" y="164">joint states / URDF</text>
+      <text class="small" x="705" y="272" text-anchor="middle">Below pelvis: fixed mount offsets (extrinsics)</text>
+    </svg>
+    <p class="caption">The World → sensor transforms are still useful as ground truth for checking SLAM accuracy. Publish them under a separate name, not as the robot's own TF.</p>
+  </section>
+
+  <section>
+    <h2>3 · Suggested build order</h2>
+    <svg viewBox="0 0 940 120" role="img" aria-label="Five build steps in order">
+      <rect class="have" x="10" y="20" width="168" height="70" rx="8"/>
+      <text class="title" x="94" y="46" text-anchor="middle">1. Verify live</text>
+      <text class="small" x="94" y="68" text-anchor="middle">D435 + lidar in RViz</text>
+      <rect class="gap" x="198" y="20" width="168" height="70" rx="8"/>
+      <text class="title" x="282" y="46" text-anchor="middle">2. Fix TF tree</text>
+      <text class="small" x="282" y="68" text-anchor="middle">robot chain + ground truth</text>
+      <rect class="gap" x="386" y="20" width="168" height="70" rx="8"/>
+      <text class="title" x="470" y="46" text-anchor="middle">3. Add IMU class</text>
+      <text class="small" x="470" y="68" text-anchor="middle">MID-360 has a built-in IMU</text>
+      <rect class="later" x="574" y="20" width="168" height="70" rx="8"/>
+      <text class="title" x="658" y="46" text-anchor="middle">4. Run lidar SLAM</text>
+      <text class="small" x="658" y="68" text-anchor="middle">compare to ground truth</text>
+      <rect class="later" x="762" y="20" width="168" height="70" rx="8"/>
+      <text class="title" x="846" y="46" text-anchor="middle">5. Map → Quest 3</text>
+      <text class="small" x="846" y="68" text-anchor="middle">stream map, not raw data</text>
+      <path class="arrow" d="M178,55 L194,55"/>
+      <path class="arrow" d="M366,55 L382,55"/>
+      <path class="arrow" d="M554,55 L570,55"/>
+      <path class="arrow" d="M742,55 L758,55"/>
+    </svg>
+  </section>
+</main>
+</body>
+</html>

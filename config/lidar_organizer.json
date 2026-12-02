@@ -1,0 +1,10 @@
+{
+  "sensor_config": "g1_sensors.json",
+  "sensor": "mid360",
+  "output_topic": "/g1/lidar/organized",
+  "queue_depth": 10,
+  "fixed_frame": "World",
+  "use_sim_time": true,
+  "tf_timeout_s": 0.1,
+  "nvblox_params": "nvblox.yaml"
+}

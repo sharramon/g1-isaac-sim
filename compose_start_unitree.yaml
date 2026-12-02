@@ -1,0 +1,25 @@
+services:
+  isaacsim:
+    image: unitree-sim:latest
+    container_name: unitree-g1-scene
+    network_mode: host
+    gpus: all
+    devices:
+      - /dev/dri:/dev/dri
+    environment:
+      DISPLAY: ${DISPLAY}
+      XAUTHORITY: /tmp/.Xauthority
+      NVIDIA_DRIVER_CAPABILITIES: all
+      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/nvidia_icd.json
+      OMNI_KIT_ACCEPT_EULA: "YES"
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ${XAUTHORITY}:/tmp/.Xauthority:ro
+      - /usr/share/vulkan/icd.d:/usr/share/vulkan/icd.d:ro
+      - ${UNITREE_SIM_DIR:?Set UNITREE_SIM_DIR to your unitree_sim_isaaclab checkout}/assets:/home/code/unitree_sim_isaaclab/assets:ro
+      - ${UNITREE_SIM_DIR:?Set UNITREE_SIM_DIR to your unitree_sim_isaaclab checkout}/sim_main.py:/home/code/unitree_sim_isaaclab/sim_main.py:ro
+      - .:/workspace/Isaac_test:rw
+      - ${HOME}/Downloads:/root/Downloads:rw
+    command:
+      - python
+      - /workspace/Isaac_test/docker/launch_with_usd_path_fix.py

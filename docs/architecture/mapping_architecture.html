@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapping Architecture</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --robot: #e3eef7; --robot-s: #1f5f8f; --pc: #e5f3ea; --pc-s: #2f7d4f;
+    --quest: #fbeedd; --quest-s: #b5651d; --sim: #efe8f7; --sim-s: #6a4c93;
+    --plain: #eceff2; --plain-s: #5a6b78;
+    --c-dds: #1f5f8f; --c-ros: #2f7d4f; --c-rtc: #b5651d; --c-map: #6a4c93;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --robot: #1c2d3b; --robot-s: #7db7e3; --pc: #1d3327; --pc-s: #6cc790;
+      --quest: #3a2a1b; --quest-s: #e9a25f; --sim: #2a2238; --sim-s: #b79ce0;
+      --plain: #262f36; --plain-s: #9aabb8;
+      --c-dds: #7db7e3; --c-ros: #6cc790; --c-rtc: #e9a25f; --c-map: #b79ce0;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --robot: #1c2d3b; --robot-s: #7db7e3; --pc: #1d3327; --pc-s: #6cc790;
+    --quest: #3a2a1b; --quest-s: #e9a25f; --sim: #2a2238; --sim-s: #b79ce0;
+    --plain: #262f36; --plain-s: #9aabb8;
+    --c-dds: #7db7e3; --c-ros: #6cc790; --c-rtc: #e9a25f; --c-map: #b79ce0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1060px; margin: auto; padding: 28px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin: 18px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 900px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .b { font-weight: 700; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .m { font-family: ui-monospace, monospace; font-size: 11px; }
+  .zone { stroke-width: 1.5; stroke-dasharray: 7 4; }
+  .robot { fill: var(--robot); stroke: var(--robot-s); stroke-width: 1.4; }
+  .pc { fill: var(--pc); stroke: var(--pc-s); stroke-width: 1.4; }
+  .quest { fill: var(--quest); stroke: var(--quest-s); stroke-width: 1.4; }
+  .sim { fill: var(--sim); stroke: var(--sim-s); stroke-width: 1.4; }
+  .plain { fill: var(--plain); stroke: var(--plain-s); stroke-width: 1.2; }
+  .todo { stroke-dasharray: 5 3; }
+  .dds { stroke: var(--c-dds); stroke-width: 2.2; fill: none; marker-end: url(#hd); }
+  .ros { stroke: var(--c-ros); stroke-width: 2.2; fill: none; marker-end: url(#hr); }
+  .rtc { stroke: var(--c-rtc); stroke-width: 2.2; fill: none; marker-end: url(#ht); }
+  .map { stroke: var(--c-map); stroke-width: 3; fill: none; marker-end: url(#hm); }
+  .ln { stroke: var(--muted); stroke-width: 1.3; fill: none; marker-end: url(#hg); }
+  #hd path { fill: var(--c-dds); } #hr path { fill: var(--c-ros); } #ht path { fill: var(--c-rtc); }
+  #hm path { fill: var(--c-map); } #hg path { fill: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; color: var(--muted); margin-top: 12px; }
+  .sw { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+  .box { display: inline-block; width: 14px; height: 12px; border: 1.5px solid; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+  .caption { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: 12.5px ui-monospace, monospace; }
+  .done { color: var(--c-ros); font-weight: 600; }
+  .part { color: var(--c-rtc); font-weight: 600; }
+  .next { color: var(--muted); }
+  a { color: var(--robot-s); }
+</style>
+</head>
+<body>
+<main>
+<h1>Mapping architecture: robot to room mesh in the Quest</h1>
+<p class="sub">The structure we decided to build: the operator sees a live, low-resolution room mesh around the robot, updated within 1 s. Decisions and status: <a href="../MAPPING_PLAN.md">MAPPING_PLAN.md</a>. Sensor classes: <a href="sensor_target_structure.html">sensor_target_structure.html</a>. Order of work: <a href="roadmap_sim_to_robot.html">roadmap_sim_to_robot.html</a>.</p>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <marker id="hd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker>
+  <marker id="hr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker>
+  <marker id="ht" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker>
+  <marker id="hm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker>
+  <marker id="hg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker>
+</defs></svg>
+
+<section id="real">
+<h2>1 · The whole system (real robot)</h2>
+<div class="scroll">
+<svg viewBox="0 0 1040 560" role="img" aria-label="Full system map: robot, PC and Quest with all channels">
+  <!-- zones -->
+  <rect class="zone" x="8" y="8" width="404" height="520" rx="14" fill="none" stroke="var(--robot-s)"/>
+  <text class="b" x="24" y="32">G1 robot · wired net 192.168.123.x</text>
+  <rect class="zone" x="440" y="8" width="380" height="520" rx="14" fill="none" stroke="var(--pc-s)"/>
+  <text class="b" x="456" y="32">Desktop PC · lab net 192.168.50.x</text>
+  <rect class="zone" x="848" y="8" width="184" height="520" rx="14" fill="none" stroke="var(--quest-s)"/>
+  <text class="b" x="864" y="32">Quest 3</text>
+
+  <!-- robot: internal PC -->
+  <rect class="robot" x="24" y="48" width="170" height="64" rx="8"/>
+  <text class="b" x="109" y="72" text-anchor="middle">Internal PC (locked)</text>
+  <text class="m" x="109" y="90" text-anchor="middle">rt/lowstate · rt/lowcmd</text>
+  <text class="s" x="109" y="104" text-anchor="middle">Cyclone DDS, domain 0</text>
+
+  <!-- sensors -->
+  <rect class="robot" x="24" y="140" width="170" height="104" rx="8"/>
+  <text class="b" x="109" y="162" text-anchor="middle">Sensors</text>
+  <text class="s" x="109" y="182" text-anchor="middle">MID-360 lidar + IMU (Ethernet)</text>
+  <text class="s" x="109" y="198" text-anchor="middle">D435 RGB + depth (USB)</text>
+  <text class="s" x="109" y="214" text-anchor="middle">ZED Mini on the neck (USB)</text>
+  <text class="s" x="109" y="232" text-anchor="middle">Dynamixel neck (U2D2)</text>
+
+  <!-- jetson -->
+  <rect class="robot" x="222" y="48" width="176" height="464" rx="10" fill-opacity=".5"/>
+  <text class="b" x="310" y="70" text-anchor="middle">Jetson</text>
+  <rect class="robot" x="236" y="84" width="148" height="44" rx="6"/>
+  <text class="b" x="310" y="104" text-anchor="middle">zenoh bridge A</text><text class="s" x="310" y="119" text-anchor="middle">exists</text>
+  <rect class="robot todo" x="236" y="144" width="148" height="56" rx="6"/>
+  <text class="b" x="310" y="164" text-anchor="middle">Sensor drivers</text><text class="s" x="310" y="180" text-anchor="middle">livox_ros_driver2,</text><text class="s" x="310" y="193" text-anchor="middle">realsense2_camera</text>
+  <rect class="robot todo" x="236" y="216" width="148" height="50" rx="6"/>
+  <text class="b" x="310" y="238" text-anchor="middle">FAST-LIO2</text><text class="s" x="310" y="254" text-anchor="middle">pose, always on robot</text>
+  <rect class="robot todo" x="236" y="282" width="148" height="50" rx="6"/>
+  <text class="b" x="310" y="302" text-anchor="middle">Depth shrink</text><text class="s" x="310" y="318" text-anchor="middle">e.g. 320×180 @ 15</text>
+  <rect class="plain todo" x="236" y="348" width="148" height="50" rx="6"/>
+  <text class="b" x="310" y="368" text-anchor="middle">nvblox (later)</text><text class="s" x="310" y="384" text-anchor="middle">if Wi-Fi is the limit</text>
+  <rect class="robot" x="236" y="430" width="148" height="66" rx="6"/>
+  <text class="b" x="310" y="450" text-anchor="middle">neck_agent</text><text class="s" x="310" y="466" text-anchor="middle">ZED → H.264 SBS</text><text class="s" x="310" y="480" text-anchor="middle">servos, watchdog · exists</text>
+
+  <!-- robot internal arrows -->
+  <path class="dds" d="M194,80 H232"/>
+  <path class="ros" d="M194,180 H232"/>
+  <path class="ros" d="M310,200 V212"/>
+  <path class="ros" d="M310,266 V278"/>
+  <path class="ln" d="M194,226 C214,226 214,462 232,462"/>
+
+  <!-- PC -->
+  <rect class="pc" x="456" y="84" width="168" height="44" rx="6"/>
+  <text class="b" x="540" y="104" text-anchor="middle">zenoh bridge B</text><text class="s" x="540" y="119" text-anchor="middle">exists</text>
+  <rect class="pc" x="456" y="144" width="168" height="56" rx="6"/>
+  <text class="b" x="540" y="164" text-anchor="middle">Teleop: WBC, mixer,</text><text class="s" x="540" y="182" text-anchor="middle">hands, XR arms · exists</text>
+  <rect class="pc todo" x="456" y="228" width="168" height="80" rx="6"/>
+  <text class="b" x="540" y="250" text-anchor="middle">nvblox (start here)</text>
+  <text class="s" x="540" y="268" text-anchor="middle">TSDF 10 cm, ±0.2 m band</text>
+  <text class="s" x="540" y="282" text-anchor="middle">lidar + depth + pose in</text>
+  <text class="s" x="540" y="296" text-anchor="middle">changed mesh blocks out</text>
+  <rect class="pc todo" x="456" y="324" width="168" height="44" rx="6"/>
+  <text class="b" x="540" y="344" text-anchor="middle">Map bridge</text><text class="s" x="540" y="359" text-anchor="middle">ROS topic → hub</text>
+  <rect class="pc" x="644" y="228" width="160" height="268" rx="10"/>
+  <text class="b" x="724" y="252" text-anchor="middle">neck_server (hub)</text>
+  <text class="s" x="724" y="274" text-anchor="middle">wss :8443 signaling</text>
+  <text class="s" x="724" y="292" text-anchor="middle">video relay, passthrough</text>
+  <text class="s" x="724" y="310" text-anchor="middle">pose gate → servos</text>
+  <text class="s" x="724" y="328" text-anchor="middle">exists</text>
+  <rect class="pc todo" x="656" y="346" width="136" height="60" rx="6"/>
+  <text class="b" x="724" y="368" text-anchor="middle">+ map channel</text><text class="s" x="724" y="384" text-anchor="middle">reliable, binary</text><text class="s" x="724" y="398" text-anchor="middle">blocks + robot pose</text>
+  <rect class="plain" x="456" y="382" width="168" height="40" rx="6"/>
+  <text class="b" x="540" y="400" text-anchor="middle">RViz</text><text class="s" x="540" y="414" text-anchor="middle">debug view of everything</text>
+
+  <!-- tunnel -->
+  <path class="dds" d="M384,100 H452"/>
+  <path class="dds" d="M452,112 H388"/>
+  <text class="s" x="420" y="92" text-anchor="middle">7447</text>
+  <path class="dds" d="M540,128 V140"/>
+  <!-- ROS over tunnel: pose, points, small depth -->
+  <path class="ros" d="M384,240 C420,240 420,262 452,262"/>
+  <path class="ros" d="M384,306 C420,306 420,282 452,282"/>
+  <text class="s" x="540" y="218" text-anchor="middle">in via bridge: pose, points, small depth</text>
+  <path class="map" d="M540,308 V320"/>
+  <path class="map" d="M624,346 H652"/>
+  <path class="ros" d="M540,368 V378"/>
+  <!-- WebRTC robot <-> hub -->
+  <path class="rtc" d="M384,452 H640"/>
+  <path class="rtc" d="M640,476 H388"/>
+  <text class="s" x="512" y="446" text-anchor="middle">WebRTC: stereo video →</text>
+  <text class="s" x="512" y="492" text-anchor="middle">← yaw / pitch, neck_state</text>
+
+  <!-- Quest -->
+  <rect class="quest" x="864" y="228" width="152" height="268" rx="10"/>
+  <text class="b" x="940" y="252" text-anchor="middle">WebXR page</text>
+  <text class="s" x="940" y="276" text-anchor="middle">stereo video</text>
+  <text class="s" x="940" y="292" text-anchor="middle">(stereo_renderer.js)</text>
+  <text class="s" x="940" y="308" text-anchor="middle">exists</text>
+  <rect class="quest todo" x="876" y="324" width="128" height="78" rx="6"/>
+  <text class="b" x="940" y="344" text-anchor="middle">Room mesh</text><text class="s" x="940" y="360" text-anchor="middle">mesh per block</text><text class="s" x="940" y="374" text-anchor="middle">ROS z-up → XR y-up</text><text class="s" x="940" y="388" text-anchor="middle">robot marker</text>
+  <text class="s" x="940" y="430" text-anchor="middle">head pose 32 B</text>
+  <text class="s" x="940" y="444" text-anchor="middle">every XR frame</text>
+  <path class="rtc" d="M804,300 H860"/>
+  <path class="rtc" d="M860,440 H808"/>
+  <path class="map" d="M804,372 H872"/>
+</svg>
+</div>
+<div class="legend">
+  <span><span class="sw" style="border-color:var(--c-dds)"></span>Unitree DDS / zenoh (control)</span>
+  <span><span class="sw" style="border-color:var(--c-ros)"></span>ROS 2 topics (sensors, pose)</span>
+  <span><span class="sw" style="border-color:var(--c-rtc)"></span>WebRTC (video, head pose)</span>
+  <span><span class="sw" style="border-color:var(--c-map)"></span>Map blocks</span>
+  <span><span class="box" style="border-color:var(--muted);border-style:dashed"></span>to build</span>
+</div>
+<p class="caption">Heavy data stays next to the sensors. Only pose, points, shrunk depth and finished mesh blocks cross Wi-Fi. Every hand-off between pieces is a ROS 2 topic, so nvblox can move from the PC to the Jetson without changing code.</p>
+</section>
+
+<section id="sim">
+<h2>2 · The same system in Isaac Sim</h2>
+<div class="scroll">
+<svg viewBox="0 0 1040 250" role="img" aria-label="What Isaac Sim replaces">
+  <rect class="sim" x="10" y="14" width="400" height="216" rx="12"/>
+  <text class="b" x="210" y="38" text-anchor="middle">Isaac Sim (this repo, all on the PC)</text>
+  <rect class="sim" x="26" y="52" width="176" height="78" rx="6"/>
+  <text class="b" x="114" y="72" text-anchor="middle">Sensor classes</text><text class="s" x="114" y="90" text-anchor="middle">D435, MID-360, ZED</text><text class="s" x="114" y="104" text-anchor="middle">Scripts/Sensors · done</text><text class="s" x="114" y="118" text-anchor="middle">+ ImuSensor (to add)</text>
+  <rect class="sim" x="218" y="52" width="176" height="78" rx="6"/>
+  <text class="b" x="306" y="72" text-anchor="middle">g1_ros2.py graph</text><text class="s" x="306" y="90" text-anchor="middle">images, points, /tf, /clock</text><text class="s" x="306" y="104" text-anchor="middle">built, live delivery unverified</text><text class="s" x="306" y="118" text-anchor="middle">+ IMU, per-point lidar time</text>
+  <rect class="sim todo" x="26" y="144" width="176" height="72" rx="6"/>
+  <text class="b" x="114" y="166" text-anchor="middle">True pose</text><text class="s" x="114" y="184" text-anchor="middle">from physics, replaces</text><text class="s" x="114" y="198" text-anchor="middle">FAST-LIO2 at first</text>
+  <rect class="sim todo" x="218" y="144" width="176" height="72" rx="6"/>
+  <text class="b" x="306" y="166" text-anchor="middle">Sim neck robot</text><text class="s" x="306" y="184" text-anchor="middle">like fake_robot.py: ZED SBS</text><text class="s" x="306" y="198" text-anchor="middle">video out, yaw/pitch in</text>
+  <path class="ros" d="M410,110 H500"/><text class="s" x="455" y="100" text-anchor="middle">same topics,</text><text class="s" x="455" y="128" text-anchor="middle">own domain</text>
+  <path class="rtc" d="M410,180 H500"/>
+  <rect class="pc" x="504" y="70" width="190" height="80" rx="8"/>
+  <text class="b" x="599" y="94" text-anchor="middle">nvblox · RViz</text><text class="s" x="599" y="112" text-anchor="middle">unchanged</text><text class="s" x="599" y="128" text-anchor="middle">later: FAST-LIO2 vs truth</text>
+  <rect class="pc" x="504" y="160" width="190" height="56" rx="8"/>
+  <text class="b" x="599" y="184" text-anchor="middle">neck_server</text><text class="s" x="599" y="200" text-anchor="middle">unchanged</text>
+  <path class="map" d="M694,110 H780"/><path class="rtc" d="M694,188 H780"/>
+  <rect class="quest" x="784" y="70" width="240" height="146" rx="8"/>
+  <text class="b" x="904" y="96" text-anchor="middle">Quest page</text><text class="s" x="904" y="116" text-anchor="middle">unchanged</text>
+  <text class="s" x="904" y="146" text-anchor="middle">Goal: switch sim ↔ real by</text><text class="s" x="904" y="162" text-anchor="middle">changing only who publishes</text>
+</svg>
+</div>
+<p class="caption">Give the sim its own ROS domain so its /tf and /clock never mix with the real robot through the zenoh bridge (open question in the plan).</p>
+</section>
+
+<section id="latency">
+<h2>3 · One new wall, end to end</h2>
+<div class="scroll">
+<svg viewBox="0 0 1040 150" role="img" aria-label="Latency budget">
+  <rect class="robot" x="10" y="30" width="150" height="56" rx="6"/><text class="b" x="85" y="52" text-anchor="middle">Lidar sweep</text><text class="s" x="85" y="70" text-anchor="middle">100 ms</text>
+  <path class="ln" d="M160,58 H180"/>
+  <rect class="robot" x="184" y="30" width="150" height="56" rx="6"/><text class="b" x="259" y="52" text-anchor="middle">FAST-LIO2</text><text class="s" x="259" y="70" text-anchor="middle">~10–30 ms</text>
+  <path class="ln" d="M334,58 H354"/>
+  <rect class="plain" x="358" y="30" width="150" height="56" rx="6"/><text class="b" x="433" y="52" text-anchor="middle">Wi-Fi + zenoh</text><text class="s" x="433" y="70" text-anchor="middle">tens of ms</text>
+  <path class="ln" d="M508,58 H528"/>
+  <rect class="pc" x="532" y="30" width="150" height="56" rx="6"/><text class="b" x="607" y="52" text-anchor="middle">Integrate + mesh</text><text class="s" x="607" y="70" text-anchor="middle">tens of ms</text>
+  <path class="ln" d="M682,58 H702"/>
+  <rect class="pc" x="706" y="30" width="150" height="56" rx="6"/><text class="b" x="781" y="52" text-anchor="middle">Hub → Wi-Fi</text><text class="s" x="781" y="70" text-anchor="middle">&lt; 100 ms</text>
+  <path class="ln" d="M856,58 H876"/>
+  <rect class="quest" x="880" y="30" width="150" height="56" rx="6"/><text class="b" x="955" y="52" text-anchor="middle">Next XR frame</text><text class="s" x="955" y="70" text-anchor="middle">~11–14 ms</text>
+  <text x="10" y="120">≈ 0.3 s typical. Target is 1 s, so updates can be batched to save Wi-Fi. Estimates, not measurements.</text>
+</svg>
+</div>
+</section>
+
+<section id="pieces">
+<h2>4 · Pieces, where they run, status</h2>
+<div class="scroll">
+<table>
+  <tr><th>Piece</th><th>Runs on</th><th>In → out</th><th>Status</th></tr>
+  <tr><td>Sensor classes (D435, ZED, MID-360)</td><td>Isaac Sim</td><td>settings → prims, render products, <code>read()</code></td><td class="done">Done (Phase 1)</td></tr>
+  <tr><td>ROS 2 sensor graph <code>g1_ros2.py</code></td><td>Isaac Sim</td><td>render products → <code>/g1/d435/*</code>, <code>/g1/lidar/points</code>, <code>/tf</code>, <code>/clock</code></td><td class="part">Built; live delivery unverified</td></tr>
+  <tr><td>IMU class + per-point lidar time</td><td>Isaac Sim</td><td>physics → IMU topic; lidar points with time</td><td class="next">To build</td></tr>
+  <tr><td>Sensor drivers</td><td>Jetson</td><td>hardware → the same kinds of topics</td><td class="next">To check: where each sensor plugs in</td></tr>
+  <tr><td>FAST-LIO2</td><td>Jetson (sim: true pose first)</td><td>lidar + IMU → robot pose, TF</td><td class="next">To build</td></tr>
+  <tr><td>Depth shrink</td><td>Jetson</td><td>D435 depth → ~320×180 @ 15</td><td class="next">To build</td></tr>
+  <tr><td>nvblox</td><td>PC first, Jetson later</td><td>points + depth + pose → changed mesh blocks</td><td class="next">To build (first: numpy grid in sim)</td></tr>
+  <tr><td>Map bridge + hub map channel</td><td>PC</td><td>mesh-block topic → data channel to the Quest</td><td class="next">To build</td></tr>
+  <tr><td>Room mesh on the Quest</td><td>Quest browser</td><td>blocks + robot pose → three.js meshes</td><td class="next">To build (first: one static scan file)</td></tr>
+  <tr><td>Zenoh bridges, neck_agent, neck_server, stereo view</td><td>Jetson, PC, Quest</td><td>control topics; stereo video and head pose</td><td class="done">Exist (teleop repos)</td></tr>
+</table>
+</div>
+<p class="caption">Out of scope for now (future extensions in MAPPING_PLAN.md): labelled walls and floors, colour and textures on the mesh.</p>
+<p class="caption">Background pages: <a href="sensor_checks.html">sensor next steps</a> · <a href="../temp_diagrams/ros2_dds_zenoh.html">ROS 2, DDS and zenoh</a> · <a href="../temp_diagrams/neck_camera_webrtc.html">neck WebRTC</a> · <a href="../temp_diagrams/quest_map_rendering.html">map rendering basics</a> · <a href="../temp_diagrams/room_mesh_lasertag.html">Lasertag room mesh</a>.</p>
+</section>
+</main>
+</body>
+</html>

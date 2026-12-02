@@ -1,0 +1,17 @@
+# neck_server (the PC hub) and the Quest page, from tools/neck_hub.
+# The certificate and saved view settings live in ~/.local/share/g1-neck-hub, not in the repo.
+services:
+  neck_hub:
+    image: isaac-test/sim-neck-agent:humble
+    container_name: isaac-test-neck-hub
+    network_mode: host
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /workspace/Isaac_test/tools/neck_hub
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      NECK_STATE_DIR: /state
+    volumes:
+      - .:/workspace/Isaac_test:ro
+      - ${HOME}/.local/share/g1-neck-hub:/state
+    command: [python3, -u, -m, neck_server]

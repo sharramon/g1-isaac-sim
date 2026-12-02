@@ -1,0 +1,8 @@
+bags/
+build/
+*.db3
+*.mcap
+results/**/*.png
+results/**/*.log
+results/*/no_dds.py
+*_console.log

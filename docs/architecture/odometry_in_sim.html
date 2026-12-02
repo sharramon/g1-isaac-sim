@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odometry in Sim</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --b: #e5f3ea; --b-s: #2f7d4f; --c: #fbeedd; --c-s: #b5651d;
+    --d: #eceff2; --d-s: #5a6b78; --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+      --d: #262f36; --d-s: #9aabb8; --bad: #ef7f72;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+    --d: #262f36; --d-s: #9aabb8; --bad: #ef7f72;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .a { fill: var(--a); stroke: var(--a-s); stroke-width: 1.4; }
+  .b { fill: var(--b); stroke: var(--b-s); stroke-width: 1.4; }
+  .c { fill: var(--c); stroke: var(--c-s); stroke-width: 1.4; }
+  .d { fill: var(--d); stroke: var(--d-s); stroke-width: 1.2; stroke-dasharray: 5 3; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  .div { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+  #h path { fill: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: 12.5px ui-monospace, monospace; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  ul { margin: 6px 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Chunk 4 · Odometry in sim</h1>
+<p class="sub">FAST-LIO2 turns IMU + lidar into the robot's pose. In the sim it is a rehearsal: mapping uses the true pose, and this chunk checks the plumbing and finds out early what works. Roadmap: <a href="roadmap_sim_to_robot.html">roadmap_sim_to_robot.html</a> · plan: <a href="../MAPPING_PLAN.md">MAPPING_PLAN.md</a> step 6.</p>
+<section class="scroll">
+<svg viewBox="0 0 1000 225" role="img" aria-label="FAST-LIO2 predict and correct loop">
+  <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+
+  <rect class="c" x="20" y="30" width="150" height="60" rx="10"/>
+  <text class="bt" x="95" y="55" text-anchor="middle">IMU</text>
+  <text class="s" x="95" y="74" text-anchor="middle">~200 Hz gyro + accel</text>
+
+  <rect class="c" x="20" y="150" width="150" height="60" rx="10"/>
+  <text class="bt" x="95" y="175" text-anchor="middle">Lidar scan</text>
+  <text class="s" x="95" y="194" text-anchor="middle">10 Hz, time per point</text>
+
+  <rect class="a" x="230" y="30" width="170" height="60" rx="10"/>
+  <text class="bt" x="315" y="55" text-anchor="middle">1 · Predict</text>
+  <text class="s" x="315" y="74" text-anchor="middle">integrate IMU → pose guess</text>
+
+  <rect class="a" x="230" y="150" width="170" height="60" rx="10"/>
+  <text class="bt" x="315" y="175" text-anchor="middle">2 · Deskew</text>
+  <text class="s" x="315" y="194" text-anchor="middle">undo motion during the sweep</text>
+
+  <rect class="a" x="460" y="90" width="190" height="60" rx="10"/>
+  <text class="bt" x="555" y="115" text-anchor="middle">3 · Correct</text>
+  <text class="s" x="555" y="134" text-anchor="middle">match scan to local map (EKF)</text>
+
+  <rect class="b" x="710" y="30" width="270" height="60" rx="10"/>
+  <text class="bt" x="845" y="55" text-anchor="middle">Pose out = the odometry</text>
+  <text class="s" x="845" y="74" text-anchor="middle">nav_msgs/Odometry + /tf → mapping, Quest</text>
+
+  <rect class="b" x="710" y="150" width="270" height="60" rx="10"/>
+  <text class="bt" x="845" y="175" text-anchor="middle">Registered points out</text>
+  <text class="s" x="845" y="194" text-anchor="middle">also added to its own local map</text>
+
+  <path class="ln" d="M170,60 L228,60"/>
+  <path class="ln" d="M170,180 L228,180"/>
+  <path class="ln" d="M315,90 L315,148"/>
+  <path class="ln" d="M400,60 L458,108"/>
+  <path class="ln" d="M400,180 L458,132"/>
+  <path class="ln" d="M650,110 L708,65"/>
+  <path class="ln" d="M650,130 L708,175"/>
+  <path class="ln" d="M555,90 L555,14 L330,14 L330,28"/>
+  <text class="s" x="565" y="18">corrected pose resets the IMU drift for the next prediction</text>
+</svg>
+<p class="cap">The IMU predicts between scans; the lidar corrects. That's why chunk 4 adds an IMU class and per-point lidar time to the sim, not an odometry input. On the G1, the MID-360's own built-in IMU is the usual choice: it shares the lidar's clock and mount.</p>
+</section>
+<section>
+<h2>Where the pose comes from in the sim: use all three, in order</h2>
+<table>
+<tr><th>Pose source</th><th>Good for</th><th>Blind spot</th></tr>
+<tr><td>1 · True pose</td><td>Building mapping and the Quest view; ground truth to compare against</td><td>Never tests the estimator</td></tr>
+<tr><td>2 · True pose + fake drift</td><td>Cheap check that the map and Quest cope with drift (a few cm per metre)</td><td>Fake drift is too smooth</td></tr>
+<tr><td>3 · FAST-LIO2 on sim sensors</td><td>Frames, timestamps, deskew, IMU mount: the plumbing bugs</td><td>Sim sensors are too clean, so accuracy looks too good</td></tr>
+<tr><td>Then · FAST-LIO2 on a recorded real rosbag</td><td>Real noise, real timing; replay offline as often as you like</td><td>Needs the drivers running on the robot</td></tr>
+</table>
+<p class="cap">Add mild IMU noise and bias in step 3 (a composed noise object, per the refactor decision), but don't try to match the real sensors: the real rosbag does that job.</p>
+</section>
+<section>
+<h2>Findings (2026-11-26): odometry works, after one start-up fix</h2>
+<table>
+<tr><th>Walk (true path)</th><th>FAST-LIO2 as shipped</th><th>Bias starts at 0, with noise</th><th>KISS-ICP, with noise</th></tr>
+<tr><td>14.5 m, 44 s</td><td style="color:var(--bad)">diverged</td><td><b>5.8 cm (0.40 %)</b></td><td>0.81 m (5.5 %)</td></tr>
+<tr><td>tight loops left + right, 26 s</td><td style="color:var(--bad)">diverged</td><td><b>3.6 cm (0.46 %)</b></td><td>1.41 m (18 %)</td></tr>
+</table>
+<p class="cap">Error = position error at the end, after lining up the start poses. Heading error with the fix stayed under 0.1°. Noise: lidar 2 cm, gyro 0.005 rad/s + a hidden 0.01 rad/s bias, accel 0.05 m/s² + bias.</p>
+</section>
+<section>
+<h2>Our guesses: which were true</h2>
+<table>
+<tr><th>Guess</th><th>True?</th><th>What happened</th></tr>
+<tr><td>No per-point lidar time breaks it (the "likeliest")</td><td style="color:var(--bad)">No</td><td>Slice time is enough. A finer per-point time made it <i>worse</i>.</td></tr>
+<tr><td>It drifts or diverges</td><td>Yes</td><td>Diverged by kilometres on every run longer than ~15 s.</td></tr>
+<tr><td>…because the sim is too clean / the aisle looks the same</td><td style="color:var(--bad)">No</td><td>Real cause: the start-up gyro bias (below). Adding noise changed nothing.</td></tr>
+<tr><td>The sim needs an IMU</td><td>Yes</td><td>Isaac's IMU prim wouldn't create headless; computed one from the lidar mount's motion, 200 Hz, matches the true pose.</td></tr>
+<tr><td>KISS-ICP as the fallback</td><td>Partly</td><td>Never diverged, but 10–40× worse than FAST-LIO2.</td></tr>
+<tr><td>Sim lidar ≠ MID-360, so the sim says nothing real</td><td>Open</td><td>Still needs a real MID-360 rosbag.</td></tr>
+</table>
+</section>
+<section class="scroll">
+<h2>The bias: what it is and why it broke</h2>
+<svg viewBox="0 0 1000 250" role="img" aria-label="Gyro readings sway up and down. FAST-LIO2 averages the first 0.1 s and calls that the bias, but in that window the robot was rolling, so it learns a fake 0.37 rad/s bias and subtracts it forever.">
+  <defs><marker id="h7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+  <style>.l7{stroke:var(--muted);stroke-width:1.4;fill:none;marker-end:url(#h7)}.w{stroke:var(--a-s);stroke-width:2;fill:none}.z{stroke:var(--line);stroke-width:1}.f{stroke:var(--bad);stroke-width:2;stroke-dasharray:6 4}</style>
+  <text class="bt" x="20" y="22">Gyro roll rate while the G1 "stands" (sketch)</text>
+  <rect x="60" y="40" width="50" height="150" style="fill:var(--c);stroke:var(--c-s)"/>
+  <text class="s" x="85" y="206" text-anchor="middle">first 0.1 s</text>
+  <line class="z" x1="60" y1="115" x2="560" y2="115"/>
+  <text class="s" x="565" y="119">0 = real bias (≈ 0)</text>
+  <path class="w" d="M60,150 C85,170 110,165 135,115 S185,55 210,115 S260,175 285,115 S335,60 360,115 S410,170 435,115 S485,60 510,115 S545,150 560,140"/>
+  <line class="f" x1="60" y1="160" x2="560" y2="160"/>
+  <text class="s" x="565" y="164" style="fill:var(--bad)">FAST-LIO2's bias = mean of the window ≈ −0.37 rad/s</text>
+  <text class="s" x="60" y="232">The real gyro averages ≈ 0 over the run. The start window caught one side of a sway, so the "bias" is really motion.</text>
+
+  <rect class="c" x="640" y="30" width="340" height="44" rx="8"/>
+  <text class="s" x="652" y="50">every later reading − (−0.37) → it thinks the robot</text>
+  <text class="s" x="652" y="66">rolls ~21°/s that never happened</text>
+  <rect class="c" x="640" y="92" width="340" height="44" rx="8"/>
+  <text class="s" x="652" y="112">tilted guess → gravity points the wrong way,</text>
+  <text class="s" x="652" y="128">scans land in the wrong place</text>
+  <rect class="d" x="640" y="154" width="340" height="44" rx="8"/>
+  <text class="s" x="652" y="174">"No Effective Points!" → only the IMU is left</text>
+  <text class="s" x="652" y="190">→ position runs away (km)</text>
+  <path class="l7" d="M810,74 V90"/><path class="l7" d="M810,136 V152"/>
+</svg>
+<p class="cap"><b>Bias</b> = the constant offset a gyro reads when it isn't turning. FAST-LIO2 removes it from every reading, so getting it wrong adds a fake rotation forever. At start-up it assumes the robot is <b>still</b> and takes the mean of its first ~10 samples as the bias (<code>IMU_Processing.hpp</code>: <code>init_state.bg = mean_gyr</code>). The G1's balance policy never stands still (torso sways 0.4–1.2 rad/s). Measured fake bias: 0.36–0.38 rad/s in all three runs. The 14 s line survived because the filter corrected it just fast enough.</p>
+</section>
+<section class="scroll">
+<h2>The fix: start the bias at 0, let the lidar correct it</h2>
+<svg viewBox="0 0 1000 150" role="img" aria-label="With the bias starting at zero, each lidar match updates the bias estimate in the EKF, so it converges to the real bias.">
+  <defs><marker id="h8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+  <style>.l8{stroke:var(--muted);stroke-width:1.4;fill:none;marker-end:url(#h8)}</style>
+  <rect class="b" x="10" y="45" width="190" height="60" rx="10"/>
+  <text class="bt" x="105" y="70" text-anchor="middle">bias = 0 at start</text>
+  <text class="s" x="105" y="88" text-anchor="middle">small error, not a huge one</text>
+  <rect class="a" x="250" y="45" width="190" height="60" rx="10"/>
+  <text class="bt" x="345" y="70" text-anchor="middle">predict with IMU</text>
+  <text class="s" x="345" y="88" text-anchor="middle">gyro − bias</text>
+  <rect class="a" x="490" y="45" width="210" height="60" rx="10"/>
+  <text class="bt" x="595" y="70" text-anchor="middle">lidar match (EKF)</text>
+  <text class="s" x="595" y="88" text-anchor="middle">corrects pose <i>and</i> bias</text>
+  <rect class="b" x="750" y="45" width="230" height="60" rx="10"/>
+  <text class="bt" x="865" y="70" text-anchor="middle">bias → real value</text>
+  <text class="s" x="865" y="88" text-anchor="middle">found the hidden 0.01 rad/s</text>
+  <path class="l8" d="M200,75 H248"/><path class="l8" d="M440,75 H488"/><path class="l8" d="M700,75 H748"/>
+  <path class="l8" d="M595,105 V130 H345 V107"/><text class="s" x="400" y="144">every scan, 10 Hz</text>
+</svg>
+<table>
+<tr><th>Start-up option</th><th>Long walk</th><th>Loops</th><th>Real robot</th></tr>
+<tr><td>As shipped: average first ~0.1 s</td><td style="color:var(--bad)">diverged</td><td style="color:var(--bad)">diverged</td><td>only if started while still</td></tr>
+<tr><td>Average 2 s instead</td><td>0.29 %</td><td style="color:var(--bad)">37 m</td><td>no: fails if it moves in the window</td></tr>
+<tr><td><b>Bias starts at 0</b> (two-line patch)</td><td>0.43 %</td><td>0.47 %</td><td>yes</td></tr>
+<tr><td><b>Balance → <code>hang_robot.py</code>, FAST-LIO2 starts ~1 s into the hang</b> (torso settled)</td><td>2.6 cm / 15 m (0.17 %) · noise 0.22 %</td><td>–</td><td>yes, no patch: wait for the gantry swing to stop</td></tr>
+<tr><td>Hang, but FAST-LIO2 starts with it</td><td style="color:var(--bad)">diverged</td><td>–</td><td>no: the torso still swings ~2 s on its waist joints</td></tr>
+</table>
+<p class="cap">The bias is one of the EKF's state variables, so the lidar match can correct it, as long as it starts near the truth. 0 is close (real gyro biases are ~0.01 rad/s); 0.37 is not. Not yet tested: long paths with big turns, featureless corridors, real MID-360 data. Method and reproduce: <code>experiments/odom/README.md</code>; patch: <code>experiments/odom/fastlio_patched/Dockerfile</code>.</p>
+</section>
+<section class="scroll">
+<h2>If it fails: fallbacks, cheapest first</h2>
+<svg viewBox="0 0 1000 300" role="img" aria-label="Three failure modes of FAST-LIO2 on the sim and their fallbacks. Whatever works publishes the same pose topic, so mapping is unchanged.">
+  <defs><marker id="h5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+  <style>.l5{stroke:var(--muted);stroke-width:1.4;fill:none;marker-end:url(#h5)}</style>
+  <rect class="a" x="10" y="110" width="150" height="60" rx="10"/>
+  <text class="bt" x="85" y="135" text-anchor="middle">FAST-LIO2</text>
+  <text class="s" x="85" y="153" text-anchor="middle">on sim lidar + IMU</text>
+
+  <rect class="c" x="210" y="20" width="210" height="60" rx="10"/>
+  <text class="bt" x="315" y="45" text-anchor="middle">no per-point time</text>
+  <text class="s" x="315" y="63" text-anchor="middle">tested: not a problem</text>
+  <rect class="c" x="210" y="110" width="210" height="60" rx="10"/>
+  <text class="bt" x="315" y="135" text-anchor="middle">drifts / diverges</text>
+  <text class="s" x="315" y="153" text-anchor="middle">happened: start-up bias (fixed)</text>
+  <rect class="c" x="210" y="200" width="210" height="60" rx="10"/>
+  <text class="bt" x="315" y="225" text-anchor="middle">sim lidar ≠ MID-360</text>
+  <text class="s" x="315" y="243" text-anchor="middle">test says nothing real</text>
+  <path class="l5" d="M160,130 L208,55"/><path class="l5" d="M160,140 H208"/><path class="l5" d="M160,150 L208,225"/>
+
+  <rect class="b" x="470" y="20" width="260" height="60" rx="10"/>
+  <text class="s" x="482" y="40">deskew off: our scans are small slices</text>
+  <text class="s" x="482" y="56">→ compute time from scan order</text>
+  <text class="s" x="482" y="72">→ KISS-ICP (needs neither)</text>
+  <rect class="b" x="470" y="110" width="260" height="60" rx="10"/>
+  <text class="s" x="482" y="130">Point-LIO (same authors, sturdier)</text>
+  <text class="s" x="482" y="146">→ KISS-ICP (lidar only, simple)</text>
+  <text class="s" x="482" y="162">→ LIO-SAM</text>
+  <rect class="b" x="470" y="200" width="260" height="60" rx="10"/>
+  <text class="s" x="482" y="220">skip sim odometry</text>
+  <text class="s" x="482" y="236">→ FAST-LIO2 on a real MID-360 rosbag</text>
+  <text class="s" x="482" y="252">(sim keeps the true pose)</text>
+  <path class="l5" d="M420,50 H468"/><path class="l5" d="M420,140 H468"/><path class="l5" d="M420,230 H468"/>
+
+  <rect class="a" x="780" y="95" width="210" height="90" rx="10"/>
+  <text class="bt" x="885" y="120" text-anchor="middle">one pose topic</text>
+  <text class="s" x="885" y="140" text-anchor="middle">true pose | FAST-LIO2 |</text>
+  <text class="s" x="885" y="156" text-anchor="middle">Point-LIO | KISS-ICP</text>
+  <text class="s" x="885" y="174" text-anchor="middle">→ mapping, unchanged</text>
+  <path class="l5" d="M730,50 L778,110"/><path class="l5" d="M730,140 H778"/><path class="l5" d="M730,230 L778,170"/>
+  <text class="s" x="10" y="292">Real robot backups: the G1's own state estimate (IMU + legs; what it exposes is unverified), or lidar-only KISS-ICP.</text>
+</svg>
+<p class="cap">Odometry failing in the sim doesn't block mapping: the sim maps with the true pose. It costs a rehearsal, not the project. The real risk is how good the map is on the robot, which is why odometry comes before mapping (order decided 2026-11-26).</p>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensor interface and concrete classes</title><style>
+:root { color-scheme:light; --ink:#203344; --muted:#53697b; --line:#cddbe5; --blue:#155e91; }
+* { box-sizing:border-box; } body { margin:0; background:#f1f5f8; color:var(--ink); font:16px/1.6 system-ui,sans-serif; }
+main { max-width:1160px; margin:auto; padding:36px 24px 64px; } h1,h2,h3 { line-height:1.25; } h1 { font-size:clamp(28px,4vw,42px); }
+a { color:var(--blue); text-underline-offset:3px; } nav,.flow { display:flex; flex-wrap:wrap; gap:12px 20px; margin:22px 0; }
+section { background:white; border:1px solid var(--line); border-radius:14px; padding:26px; margin:20px 0; scroll-margin-top:20px; }
+.eyebrow { color:var(--blue); text-transform:uppercase; letter-spacing:.1em; font-size:12px; font-weight:750; }
+.notice { background:#fff7e6; padding:14px 18px; border-left:4px solid #bd7b12; } .caption,footer { color:var(--muted); font-size:14px; }
+code { font:.9em/1.5 ui-monospace,monospace; background:#edf2f6; padding:2px 5px; border-radius:4px; overflow-wrap:anywhere; }
+pre { overflow:auto; max-height:650px; padding:20px; background:#172c3e; color:#e2eef7; border-radius:10px; font:13px/1.7 ui-monospace,monospace; }
+pre code { background:transparent; padding:0; font:inherit; } details { border:1px solid var(--line); border-radius:10px; margin:16px 0; padding:16px; scroll-margin-top:20px; }
+details[open] { border-color:var(--blue); } summary { cursor:pointer; color:var(--blue); font-weight:700; }
+a:focus-visible,summary:focus-visible { outline:3px solid #d99421; outline-offset:4px; }
+.table-wrap { overflow:auto; } table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:12px; vertical-align:top; border-bottom:1px solid var(--line); } th { background:#f1f5f8; }
+.flow span,.box { border:1px solid var(--line); border-radius:10px; padding:14px; background:#f5f9fc; }
+.flow b { align-self:center; } .center { text-align:center; } .contract { max-width:650px; margin:auto; border:2px solid var(--blue); background:#eaf4fc; }
+.connections { text-align:center; margin:14px 0; color:var(--muted); }
+.cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.cards .box { border:1px dashed var(--blue); } .cards h3 { font-size:18px; margin:0 0 10px; } .cards p { margin:6px 0; }
+.steps { list-style:none; padding:0; max-width:880px; margin:24px auto; } .steps > li { position:relative; border:1px solid var(--line); border-radius:10px; padding:18px 22px; background:#f5f9fc; }
+.steps > li + li { margin-top:40px; } .steps > li + li::before { content:"↓"; position:absolute; top:-38px; left:calc(50% - 10px); font-size:26px; color:var(--blue); }
+.steps h3 { margin:0 0 8px; font-size:18px; } .steps p { margin:6px 0; }
+.substeps { list-style:none; padding:0; margin:16px 0; } .substeps > li { border:1px solid #b2cbdc; border-radius:8px; padding:12px 16px; background:white; margin:12px 0; }
+.substeps h4 { margin:0 0 5px; } .outcomes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:16px; }
+.success { border-top:4px solid #32744c; } .failure { border-top:4px solid #b36325; }
+@media(max-width:650px) { main { padding:20px 12px; } section { padding:20px 16px; } .cards,.outcomes { grid-template-columns:1fr; } .steps > li { padding:16px; } }
+</style></head><body><main>
+<header><div class="eyebrow">Implemented architecture · offline verification</div><h1>Sensor interface and concrete classes</h1><p>One protocol, typed configuration, three concrete behaviours, and a manager that coordinates their lifecycle.</p>
+<nav aria-label="Guide sections"><a href="#class-diagram">Class diagram</a><a href="#config-boundary">Parser boundary</a><a href="#class-source">Class source</a><a href="#manager-lifecycle">Manager and cleanup</a><a href="g1_sensor.html">Full sensor flow</a></nav>
+<p class="notice">D435 and lidar are enabled by default. ZED stays disabled until its existing swivel mount, explicit pose, and image mode are set. These pages do not execute Python or control Isaac Sim.</p></header>
+<section id="class-diagram"><h2>Shared interface, separate resource owners</h2>
+<div class="box center"><strong>SensorManager</strong><p>Holds <code>list[Sensor]</code>, validates every device, coordinates startup and reverse-order cleanup.</p></div>
+<div class="connections">↓ uses this contract</div>
+<div class="box contract center"><a href="#source-Sensor"><strong>Sensor · Protocol</strong></a><p><code>validate()</code> · <code>start()</code> · <code>read()</code> · <code>close()</code></p><p>Named <code>outputs</code> and a <code>products</code> property.</p></div>
+<div class="connections">These classes satisfy the protocol by providing matching methods. No Sensor implementation base class is inherited.</div><div class="cards"><div class="box"><h3><a href="#source-RgbDepthSensor">RgbDepthSensor</a></h3><p>Current instance: <code>front_d435</code></p><p>D435 ideal RGB and renderer-provided depth. Separate optics, one existing mount.</p></div><div class="box"><h3><a href="#source-StereoRgbSensor">StereoRgbSensor</a></h3><p>Current instance: <code>swivel_zed</code></p><p>ZED left/right RGB eyes at a configured baseline. No stereo depth estimator.</p></div><div class="box"><h3><a href="#source-RotaryLidarSensor">RotaryLidarSensor</a></h3><p>Current instance: <code>mid360</code></p><p>MID-360 coverage approximation using uniform rotary sampling.</p></div></div><p><strong>Class versus instance:</strong> another compatible camera can be another instance of the same class. It needs its own configured output names and mounting reference. A new simulation behaviour needs an implementation.</p>
+<p>The classes compose <code>SensorReaders</code> to share acquisition and release code. Camera projection and USD placement are shared functions. The manager owns a <code>SceneTransaction</code> for scene rollback; sensor classes own their reader resources.</p></section>
+<section id="config-boundary"><h2>The parser separates JSON structure from sensor behaviour</h2>
+<div class="flow"><span>JSON file</span><b>→</b><span><code>sensor_config.py</code><br>Parse and check values</span><b>→</b><span>Typed settings</span><b>→</b><span>Sensor instances</span></div>
+<div class="table-wrap"><table><thead><tr><th>JSON simulation_mode</th><th>Parsed settings type</th><th>Manager selects</th></tr></thead><tbody><tr><td><code>ideal_rgb_depth</code></td><td><code>RgbDepthSettings</code></td><td><code>RgbDepthSensor</code></td></tr><tr><td><code>stereo_rgb</code></td><td><code>StereoSettings</code></td><td><code>StereoRgbSensor</code></td></tr><tr><td><code>rotary_coverage_approximation</code></td><td><code>RotaryLidarSettings</code></td><td><code>RotaryLidarSensor</code></td></tr></tbody></table></div><p>The parser's registry selects a parsing function by <code>simulation_mode</code>. The manager's registry selects a class by the parsed settings type. Hardware model names do not control either dispatch.</p>
+<p>Parsing resolves camera modes, optics, poses, and lidar parameters without importing USD. The device's <code>validate()</code> resolves existing mounts, scale, schemas, and output paths. Disabled entries are skipped at the parser boundary.</p></section>
+<section id="class-source"><h2>Read the implemented interface and classes</h2><p>These are actual source snapshots, not placeholder implementations. The protocol's ellipses describe a contract. Static type checking can check compatibility; the protocol does not automatically validate objects at runtime.</p><details id="source-Sensor" open><summary>Sensor protocol</summary><p></p><p class="caption">Source snapshot: <a href="../../Scripts/Sensors/sensor.py">Scripts/Sensors/sensor.py</a>, line 17. Open the source file for imports and surrounding context.</p><pre><code data-source="Scripts/Sensors/sensor.py" data-symbol="Sensor">class Sensor(Protocol):
+    outputs: dict[str, SensorOutput]
+
+    @property
+    def products(self) -&gt; dict: ...
+
+    def validate(self, stage, robot) -&gt; None: ...
+    def start(self, stage, robot, *, attach_readers: bool = True) -&gt; None: ...
+    def read(self) -&gt; dict: ...
+    def close(self) -&gt; None: ...</code></pre></details><details id="source-SensorOutput"><summary>SensorOutput: one resolved output</summary><p>This contains typed output settings, an actual USD path, parent scale, and stage units.</p><p class="caption">Source snapshot: <a href="../../Scripts/Sensors/sensor.py">Scripts/Sensors/sensor.py</a>, line 9. Open the source file for imports and surrounding context.</p><pre><code data-source="Scripts/Sensors/sensor.py" data-symbol="SensorOutput">@dataclass(frozen=True)
+class SensorOutput:
+    settings: OutputSettings
+    path: str
+    parent_scale: float
+    units: float</code></pre></details><details id="source-RgbDepthSensor"><summary>RgbDepthSensor</summary><p>The constructor accepts RgbDepthSettings, not a raw JSON dictionary.</p><p class="caption">Source snapshot: <a href="../../Scripts/Sensors/rgb_depth_sensor.py">Scripts/Sensors/rgb_depth_sensor.py</a>, line 11. Open the source file for imports and surrounding context.</p><pre><code data-source="Scripts/Sensors/rgb_depth_sensor.py" data-symbol="RgbDepthSensor">class RgbDepthSensor:
+    def __init__(self, settings: RgbDepthSettings):
+        self.settings = settings
+        self.outputs: dict[str, SensorOutput] = {}
+        self.readers = SensorReaders()
+
+    @property
+    def products(self) -&gt; dict:
+        return self.readers.products
+
+    def validate(self, stage, robot) -&gt; None:
+        self.outputs = prepare_outputs(stage, robot, self.settings)
+
+    def start(self, stage, robot, *, attach_readers: bool = True) -&gt; None:
+        settings = self.settings
+        rotation = Gf.Quatf(*settings.pose.rotation_wxyz) * OPTICAL_ROTATION
+        for output in self.outputs.values():
+            is_rgb = output.settings.role == &quot;rgb&quot;
+            configure_camera(
+                stage, output,
+                optics=settings.rgb_optics if is_rgb else settings.depth_optics,
+                clipping_m=settings.rgb_clipping_m if is_rgb else settings.depth_clipping_m,
+                translation_m=settings.pose.translation_m, rotation=rotation,
+                description=f&quot;{settings.model}: ideal RGB and rendered depth; no active-IR stereo processing&quot;,
+            )
+        if attach_readers:
+            self.readers.attach(self.outputs)
+
+    def read(self) -&gt; dict:
+        return self.readers.read()
+
+    def close(self) -&gt; None:
+        self.readers.close()</code></pre></details><details id="source-StereoRgbSensor"><summary>StereoRgbSensor</summary><p>The constructor accepts StereoSettings, not a raw JSON dictionary.</p><p class="caption">Source snapshot: <a href="../../Scripts/Sensors/stereo_rgb_sensor.py">Scripts/Sensors/stereo_rgb_sensor.py</a>, line 11. Open the source file for imports and surrounding context.</p><pre><code data-source="Scripts/Sensors/stereo_rgb_sensor.py" data-symbol="StereoRgbSensor">class StereoRgbSensor:
+    def __init__(self, settings: StereoSettings):
+        self.settings = settings
+        self.outputs: dict[str, SensorOutput] = {}
+        self.readers = SensorReaders()
+
+    @property
+    def products(self) -&gt; dict:
+        return self.readers.products
+
+    def validate(self, stage, robot) -&gt; None:
+        self.outputs = prepare_outputs(stage, robot, self.settings)
+
+    def start(self, stage, robot, *, attach_readers: bool = True) -&gt; None:
+        settings = self.settings
+        device_rotation = Gf.Quatf(*settings.pose.rotation_wxyz)
+        for output in self.outputs.values():
+            side = 1 if output.settings.role == &quot;left&quot; else -1
+            # Rig coordinates: +X forward, +Y left, +Z up.
+            offset = device_rotation.Transform(Gf.Vec3f(0, side * settings.baseline_m / 2, 0))
+            position = Gf.Vec3d(*settings.pose.translation_m) + Gf.Vec3d(offset)
+            configure_camera(
+                stage, output, optics=settings.optics, clipping_m=settings.clipping_m,
+                translation_m=position, rotation=device_rotation * OPTICAL_ROTATION,
+                description=f&quot;{settings.model}: ideal stereo RGB; datasheet FOV approximation, no stereo depth estimator&quot;,
+            )
+        if attach_readers:
+            self.readers.attach(self.outputs)
+
+    def read(self) -&gt; dict:
+        return self.readers.read()
+
+    def close(self) -&gt; None:
+        self.readers.close()</code></pre></details><details id="source-RotaryLidarSensor"><summary>RotaryLidarSensor</summary><p>The constructor accepts RotaryLidarSettings, not a raw JSON dictionary.</p><p class="caption">Source snapshot: <a href="../../Scripts/Sensors/rotary_lidar_sensor.py">Scripts/Sensors/rotary_lidar_sensor.py</a>, line 11. Open the source file for imports and surrounding context.</p><pre><code data-source="Scripts/Sensors/rotary_lidar_sensor.py" data-symbol="RotaryLidarSensor">class RotaryLidarSensor:
+    def __init__(self, settings: RotaryLidarSettings):
+        self.settings = settings
+        self.outputs: dict[str, SensorOutput] = {}
+        self.readers = SensorReaders()
+
+    @property
+    def products(self) -&gt; dict:
+        return self.readers.products
+
+    def validate(self, stage, robot) -&gt; None:
+        self.outputs = prepare_outputs(stage, robot, self.settings)
+
+    def start(self, stage, robot, *, attach_readers: bool = True) -&gt; None:
+        settings = self.settings
+        output = next(iter(self.outputs.values()))
+        lidar = stage.DefinePrim(output.path, &quot;OmniLidar&quot;)
+        lidar.SetCustomDataByKey(OWNER_KEY, True)
+        lidar.SetCustomDataByKey(&quot;sensorApproximation&quot;, &quot;Uniform rotary coverage; not the Livox scan pattern&quot;)
+        if not lidar.ApplyAPI(&quot;OmniSensorGenericLidarCoreAPI&quot;):
+            raise RuntimeError(&quot;Enable isaacsim.sensors.rtx before configuring lidar&quot;)
+        set_pose(lidar, settings.pose.translation_m, Gf.Quatf(*settings.pose.rotation_wxyz), output)
+        near, far = settings.range_m
+        channels = settings.vertical_channels
+        attributes = {
+            &quot;scanType&quot;: &quot;ROTARY&quot;,
+            &quot;scanRateBaseHz&quot;: settings.output_rate_hz,
+            &quot;reportRateBaseHz&quot;: settings.reports_per_second,
+            &quot;numberOfEmitters&quot;: channels,
+            &quot;numberOfChannels&quot;: channels,
+            &quot;maxReturns&quot;: settings.max_returns,
+            &quot;nearRangeM&quot;: near,
+            &quot;farRangeM&quot;: far,
+            &quot;minReflectance&quot;: settings.min_reflectance,
+            &quot;minReflectionRangeM&quot;: settings.min_reflection_range_m,
+            &quot;rayType&quot;: settings.ray_type,
+            &quot;rangeAccuracyM&quot;: settings.range_accuracy_m,
+            &quot;azimuthErrorStd&quot;: settings.azimuth_error_std_deg,
+            &quot;elevationErrorStd&quot;: settings.elevation_error_std_deg,
+            &quot;outputFrameOfReference&quot;: settings.output_frame_of_reference,
+            &quot;auxOutputType&quot;: settings.aux_output_type,
+        }
+        for name, value in attributes.items():
+            if not lidar.GetAttribute(&quot;omni:sensor:Core:&quot; + name).Set(value):
+                raise RuntimeError(f&quot;Could not set lidar attribute: {name}&quot;)
+        lower, upper = settings.elevation_deg
+        emitters = {
+            &quot;azimuthDeg&quot;: [0.0] * channels,
+            &quot;elevationDeg&quot;: [lower + (upper - lower) * i / (channels - 1) for i in range(channels)],
+            &quot;fireTimeNs&quot;: [0] * channels,
+            &quot;channelId&quot;: list(range(channels)),
+        }
+        for name, value in emitters.items():
+            if not lidar.GetAttribute(&quot;omni:sensor:Core:emitterState:s001:&quot; + name).Set(value):
+                raise RuntimeError(f&quot;Could not set lidar emitter attribute: {name}&quot;)
+        if attach_readers:
+            self.readers.attach(self.outputs)
+
+    def read(self) -&gt; dict:
+        return self.readers.read()
+
+    def close(self) -&gt; None:
+        self.readers.close()</code></pre></details><details id="source-SensorReaders"><summary>Shared reader resource ownership</summary><p>Track products and annotators before potentially failing attachment. Attempt every release; retain failed handles for retry.</p><p class="caption">Source snapshot: <a href="../../Scripts/Sensors/sensor_readers.py">Scripts/Sensors/sensor_readers.py</a>, line 4. Open the source file for imports and surrounding context.</p><pre><code data-source="Scripts/Sensors/sensor_readers.py" data-symbol="SensorReaders">class SensorReaders:
+    def __init__(self):
+        self.products = {}
+        self.annotators = {}
+
+    def attach(self, outputs):
+        import omni.replicator.core as rep
+
+        annotator_names = {
+            &quot;rgb&quot;: &quot;rgb&quot;,
+            &quot;depth&quot;: &quot;distance_to_image_plane&quot;,
+            &quot;lidar&quot;: &quot;IsaacExtractRTXSensorPointCloudNoAccumulator&quot;,
+        }
+        for name, output in outputs.items():
+            kind = output.settings.kind
+            options = {}
+            if kind == &quot;lidar&quot;:
+                options[&quot;render_vars&quot;] = [&quot;GenericModelOutput&quot;, &quot;RtxSensorMetadata&quot;]
+            product = rep.create.render_product(
+                output.path, output.settings.resolution_px, name=&quot;G1_&quot; + name, **options
+            )
+            self.products[name] = product
+            annotator = rep.AnnotatorRegistry.get_annotator(annotator_names[kind], device=&quot;cpu&quot;)
+            # Track before attaching: attach() itself can fail partway through.
+            self.annotators[name] = annotator
+            annotator.attach([product.path])
+
+    def read(self):
+        return {name: annotator.get_data() for name, annotator in self.annotators.items()}
+
+    def close(self):
+        &quot;&quot;&quot;Attempt every release; retain failed handles so callers can retry.&quot;&quot;&quot;
+        errors = []
+        for name, annotator in reversed(list(self.annotators.items())):
+            try:
+                annotator.detach()
+                del self.annotators[name]
+            except Exception as error:
+                errors.append(error)
+        for name, product in reversed(list(self.products.items())):
+            try:
+                product.destroy()
+                del self.products[name]
+            except Exception as error:
+                errors.append(error)
+        if errors:
+            raise ExceptionGroup(&quot;Could not release all sensor readers&quot;, errors)</code></pre></details></section><section id="manager-lifecycle"><h2>One manager, fixed lifecycle loops</h2>
+<ol class="steps">
+<li><h3>Build from typed settings</h3><p>One object per enabled device, selected through <code>SENSOR_TYPES</code>. Construction allocates no USD prims or readers.</p></li>
+<li><h3>Validate all devices</h3><p>Check scene units, Z-up, and robot. Each device resolves its destinations. Reject duplicate names, duplicate paths, and overlapping output paths before creation.</p></li>
+<li><h3>Open the managed USD session-layer transaction</h3><p>Reuse one sensor setup layer. Remember its prior contents and make it the edit target for this attempt.</p></li>
+<li><h3>Start each device, recording the attempt first</h3><p>Author sensor prims and attach readers. <code>attach_readers=False</code> supports scene-only setup and offline checks without a GPU.</p>
+<div class="outcomes"><div class="box success"><strong>Success</strong><p>Keep the session opinions and manager. Read named data or publish named render products through the separate ROS adapter.</p></div>
+<div class="box failure"><strong>Failure</strong><p>Close attempted devices in reverse order, including the partially failed device. Then restore the sensor layer, or remove it if this attempt created it. Preserve the original startup error and report cleanup failures as notes.</p></div></div></li>
+</ol>
+<p><strong>Normal shutdown:</strong> close readers in reverse order and release the stage-event subscription. Successful sensor prims remain in the session. Repeated setup reuses one layer instead of accumulating layers. Scene files are not saved.</p>
+<p><strong>Limits:</strong> this is explicit resource cleanup and isolated scene rollback, not an atomic GPU transaction. Failed releases remain available for a cleanup retry. A failed restart does not automatically resume the old readers, which were already stopped after preflight.</p><details id="source-SensorManager"><summary>SensorManager: actual coordinator</summary><p></p><p class="caption">Source snapshot: <a href="../../Scripts/Sensors/sensor_manager.py">Scripts/Sensors/sensor_manager.py</a>, line 22. Open the source file for imports and surrounding context.</p><pre><code data-source="Scripts/Sensors/sensor_manager.py" data-symbol="SensorManager">class SensorManager:
+    def __init__(self, stage, config: SensorConfig, robot_path=None):
+        self.stage = stage
+        self.config = config
+        self.robot_path = config.robot_path if robot_path is None else robot_path
+        self.devices: list[Sensor] = [SENSOR_TYPES[type(settings)](settings) for settings in config.devices]
+        self.running = False
+        self.validated = False
+        self.subscription = None
+        self.cleanup_errors = []
+
+    # region Named outputs shared with callers and the ROS adapter
+
+    @property
+    def outputs(self):
+        return {name: output for device in self.devices for name, output in device.outputs.items()}
+
+    @property
+    def paths(self):
+        return {name: output.path for name, output in self.outputs.items()}
+
+    @property
+    def settings(self):
+        return {name: output.settings for name, output in self.outputs.items()}
+
+    @property
+    def products(self):
+        return {name: product for device in self.devices for name, product in device.products.items()}
+
+    # endregion
+
+    def validate(self):
+        &quot;&quot;&quot;Check all devices and cross-device collisions before changing the scene.&quot;&quot;&quot;
+        self.validated = False
+        units = float(UsdGeom.GetStageMetersPerUnit(self.stage))
+        if not math.isfinite(units) or units &lt;= 0:
+            raise ValueError(&quot;Invalid stage metersPerUnit&quot;)
+        if UsdGeom.GetStageUpAxis(self.stage) != UsdGeom.Tokens.z:
+            raise ValueError(&quot;Expected a Z-up scene&quot;)
+        path = Sdf.Path(self.robot_path)
+        if not path.IsAbsolutePath() or not path.IsPrimPath():
+            raise ValueError(&quot;robot_path must be an absolute USD prim path&quot;)
+        self.robot = self.stage.GetPrimAtPath(path)
+        if not self.robot:
+            raise RuntimeError(f&quot;Robot not found at {path}&quot;)
+        names, paths = set(), set()
+        for device in self.devices:
+            device.validate(self.stage, self.robot)
+            for name, output in device.outputs.items():
+                path = Sdf.Path(output.path)
+                if name in names or path in paths:
+                    raise ValueError(f&quot;Duplicate sensor output name or destination: {name} at {output.path}&quot;)
+                if any(path.HasPrefix(existing) or existing.HasPrefix(path) for existing in paths):
+                    raise ValueError(f&quot;Overlapping sensor destinations: {output.path}&quot;)
+                names.add(name)
+                paths.add(path)
+        self.validated = True
+
+    def start(self, *, attach_readers=True, on_stage_close=None):
+        &quot;&quot;&quot;Start once. On failure, release attempted devices and restore scene edits.&quot;&quot;&quot;
+        if self.running:
+            raise RuntimeError(&quot;Sensor manager is already running&quot;)
+        if self.cleanup_errors:
+            raise RuntimeError(&quot;Retry close() before starting a manager with unreleased readers&quot;)
+        if not self.validated:
+            self.validate()
+        attempted = []
+        with SceneTransaction(self.stage):
+            try:
+                for device in self.devices:
+                    attempted.append(device)
+                    device.start(self.stage, self.robot, attach_readers=attach_readers)
+                if on_stage_close is not None:
+                    import omni.usd
+
+                    def stage_event(event):
+                        if event.type == int(omni.usd.StageEventType.CLOSING):
+                            on_stage_close()
+
+                    self.subscription = omni.usd.get_context().get_stage_event_stream().create_subscription_to_pop(
+                        stage_event, name=&quot;G1 sensor manager stage cleanup&quot;
+                    )
+            except BaseException as error:
+                # Interruptions need the same resource cleanup as startup errors.
+                self.validated = False
+                self.subscription = None
+                self.cleanup_errors = self._close_devices(attempted)
+                for cleanup_error in self.cleanup_errors:
+                    error.add_note(f&quot;Reader cleanup also failed: {cleanup_error}&quot;)
+                raise
+        self.running = True
+        return self
+
+    def read(self):
+        return {name: data for device in self.devices for name, data in device.read().items()}
+
+    def _close_devices(self, devices):
+        errors = []
+        for device in reversed(devices):
+            try:
+                device.close()
+            except Exception as error:
+                errors.append(error)
+        return errors
+
+    def close(self):
+        &quot;&quot;&quot;Stop readers in reverse order; successful setup&#x27;s session prims remain.&quot;&quot;&quot;
+        self.running = False
+        self.validated = False
+        self.subscription = None
+        self.cleanup_errors = self._close_devices(self.devices)
+        if self.cleanup_errors:
+            raise ExceptionGroup(&quot;Could not close all sensors&quot;, self.cleanup_errors)</code></pre></details><details id="source-SceneTransaction"><summary>SceneTransaction: rollback without deleting pre-existing prims</summary><p>Only the managed sensor layer is restored. Other scene layers and previously authored sensor opinions survive a failed attempt.</p><p class="caption">Source snapshot: <a href="../../Scripts/Sensors/sensor_usd.py">Scripts/Sensors/sensor_usd.py</a>, line 98. Open the source file for imports and surrounding context.</p><pre><code data-source="Scripts/Sensors/sensor_usd.py" data-symbol="SceneTransaction">class SceneTransaction:
+    &quot;&quot;&quot;Isolate setup edits from scene files; reuse the layer across restarts.
+
+    Successful setup keeps its session opinions, including after reader shutdown.
+    Failed setup restores this layer&#x27;s prior contents, preserving other layers.
+    Callers must release newly acquired readers before leaving on failure.
+    &quot;&quot;&quot;
+
+    def __init__(self, stage):
+        self.stage = stage
+
+    def __enter__(self):
+        self.session = self.stage.GetSessionLayer()
+        layers = [Sdf.Layer.Find(path) for path in self.session.subLayerPaths]
+        self.layer = next((layer for layer in layers if layer and layer.customLayerData.get(OWNER_KEY)), None)
+        self.created = self.layer is None
+        if self.created:
+            self.layer = Sdf.Layer.CreateAnonymous(&quot;g1_sensor_setup.usda&quot;)
+            self.layer.customLayerData = {OWNER_KEY: True}
+            self.session.subLayerPaths.insert(0, self.layer.identifier)
+        self.before = self.layer.ExportToString()
+        self.context = Usd.EditContext(self.stage, self.layer)
+        try:
+            self.context.__enter__()
+        except Exception:
+            if self.created:
+                self.session.subLayerPaths.remove(self.layer.identifier)
+            raise
+        return self
+
+    def __exit__(self, error_type, error, traceback):
+        self.context.__exit__(error_type, error, traceback)
+        if error is not None:
+            try:
+                if self.created:
+                    self.session.subLayerPaths.remove(self.layer.identifier)
+                elif not self.layer.ImportFromString(self.before):
+                    raise RuntimeError(&quot;Could not restore the sensor setup layer&quot;)
+            except Exception as cleanup_error:
+                error.add_note(f&quot;Scene rollback also failed: {cleanup_error}&quot;)
+        return False</code></pre></details></section><p><a href="g1_sensor.html">Open the full sensor flow and entry-point guide</a>.</p>
+<footer>Standalone offline guide · Source snapshots match this implementation update · Live GPU data and RViz delivery still need verification</footer>
+</main><script>
+function openSource(hash) {
+  const target = document.getElementById(hash.slice(1));
+  if (target && target.tagName === 'DETAILS') target.open = true;
+}
+document.querySelectorAll('a[href^="#source-"]').forEach(link => {
+  link.addEventListener('click', () => openSource(link.getAttribute('href')));
+});
+openSource(window.location.hash);
+window.addEventListener('hashchange', () => openSource(window.location.hash));
+</script></body></html>

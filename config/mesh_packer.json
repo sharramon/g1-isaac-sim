@@ -1,0 +1,12 @@
+{
+  "mesh_topic": "/nvblox_node/mesh",
+  "blocks_topic": "/g1/map/blocks",
+  "resync_topic": "/g1/map/resync",
+  "rate_hz": 1.0,
+  "change_threshold_m": 0.01,
+  "map_frame": "World",
+  "robot_frame": "g1_lidar",
+  "keep_beyond_m": 9.0,
+  "max_message_bytes": 60000,
+  "stats_period_s": 10.0
+}

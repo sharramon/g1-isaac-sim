@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>From key press to footstep · G1 DDS explained</title>
+  <style>
+    :root { --ink:#152e3c; --muted:#536773; --teal:#086b61; --pale:#e5f3ef; --amber:#f6b94a; --line:#d9e2df; --paper:#f5f7f3; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { max-width:1330px; margin:auto; padding:48px 30px 36px; }
+    h1,h2,h3,p { margin-top:0; }
+    h1 { max-width:900px; font-size:clamp(34px,5vw,61px); line-height:1.1; letter-spacing:-2px; margin-bottom:22px; }
+    h2 { font-size:25px; line-height:1.25; letter-spacing:-.6px; margin-bottom:12px; }
+    h3 { font-size:18px; line-height:1.3; }
+    a { color:var(--teal); text-underline-offset:3px; }
+    code { font: .88em/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; overflow-wrap:anywhere; }
+    button { font:inherit; cursor:pointer; }
+    button:focus-visible, a:focus-visible, summary:focus-visible { outline:3px solid #9d5900; outline-offset:4px; }
+    .eyebrow { color:var(--teal); text-transform:uppercase; letter-spacing:2px; font-size:12px; font-weight:800; margin-bottom:14px; }
+    .intro { max-width:880px; color:var(--muted); font-size:19px; margin-bottom:28px; }
+    .analogy { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:36px; }
+    .analogy p { padding:18px 20px; background:white; border:1px solid var(--line); border-radius:12px; margin:0; }
+    .analogy strong { display:block; color:var(--teal); margin-bottom:4px; }
+    .section-heading { display:flex; justify-content:space-between; align-items:baseline; gap:16px; }
+    .hint { color:var(--muted); font-size:13px; }
+    .scroll { overflow-x:auto; padding:6px 4px; }
+    .map { min-width:1010px; }
+    .flow { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px; }
+    .lane { border-radius:7px; font-size:12px; font-weight:750; padding:9px 12px; }
+    .terminal { grid-column:span 2; background:#e8edf1; }
+    .sim { grid-column:span 4; background:var(--pale); color:var(--teal); }
+    .node { appearance:none; position:relative; color:var(--ink); text-align:left; border:1px solid var(--line); background:#fff; border-radius:12px; padding:17px 14px 14px; min-height:239px; display:flex; flex-direction:column; transition:border-color .15s,box-shadow .15s; }
+    .node:hover { border-color:var(--teal); }
+    .node[aria-pressed="true"] { border-color:var(--teal); box-shadow:0 0 0 2px var(--teal); }
+    .node:not(:last-child)::after { content:"→"; position:absolute; right:-16px; top:90px; font-size:22px; z-index:2; color:var(--teal); }
+    .node:nth-of-type(2)::after { color:#a26000; }
+    .number { color:var(--teal); font-size:11px; font-weight:800; letter-spacing:1.2px; margin-bottom:12px; }
+    .node-title { font-size:19px; font-weight:750; line-height:1.25; min-height:48px; margin-bottom:12px; }
+    .node-copy { color:var(--muted); font-size:13px; line-height:1.55; flex:1; }
+    .badge { border-top:1px solid var(--line); margin-top:16px; padding-top:9px; color:var(--teal); font-size:11px; font-weight:750; }
+    .feedback { display:block; width:100%; height:auto; color:var(--teal); }
+    .agreement { display:flex; flex-wrap:wrap; gap:8px; font-size:12px; margin-top:5px; }
+    .agreement span { background:#fff0d1; border:1px solid #ebd19a; padding:5px 10px; border-radius:6px; }
+    .detail { display:grid; grid-template-columns:1.1fr 1fr; gap:26px; border:1px solid var(--line); border-left:5px solid var(--teal); border-radius:12px; background:white; padding:24px; margin:24px 0 34px; }
+    .detail p { margin:0 0 12px; }
+    .detail p:last-child { margin:0; }
+    .detail .tech { background:var(--paper); border-radius:8px; padding:16px; font-size:14px; }
+    .label { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:1.2px; color:var(--teal); margin-bottom:10px; }
+    .pill { display:inline-block; border-radius:20px; padding:3px 10px; background:var(--pale); color:var(--teal); font-size:12px; font-weight:750; margin-bottom:12px; }
+    .demo { background:var(--ink); color:#f5fbf9; border-radius:16px; padding:27px; margin-bottom:30px; }
+    .demo p { color:#c2d1d7; max-width:850px; }
+    .demo .eyebrow { color:#83d6bf; }
+    .controls { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:22px 0; }
+    .hold { border:0; border-radius:9px; padding:13px 24px; background:#8de1c4; color:#12392f; font-weight:800; touch-action:none; user-select:none; }
+    .hold[aria-pressed="true"] { background:var(--amber); transform:translateY(1px); }
+    .secondary { background:transparent; color:#fff; border:1px solid #718691; border-radius:9px; padding:12px 18px; }
+    .connection { font-size:13px; color:#b8e6d8; }
+    .readouts { display:grid; grid-template-columns:1fr 1fr 1fr; gap:13px; }
+    .readout { background:#213e4c; border:1px solid #3a5460; border-radius:10px; padding:16px; }
+    .readout span { display:block; color:#b7cbd2; font-size:12px; margin-bottom:7px; }
+    .readout code { font-size:16px; color:#f9d48c; }
+    .readout strong { display:block; font-size:20px; line-height:1.4; font-variant-numeric:tabular-nums; }
+    .track { height:7px; background:#415b67; border-radius:5px; margin-top:12px; overflow:hidden; }
+    .track div { height:100%; width:0; background:#8de1c4; }
+    .demo-note { margin:18px 0 0; font-size:12px; }
+    .bottom { display:grid; grid-template-columns:1fr 1fr; gap:25px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:24px; }
+    .card p { color:var(--muted); font-size:15px; }
+    .card ol { padding-left:23px; font-size:15px; }
+    .card li { margin:0 0 10px; }
+    details { margin-top:25px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 23px; }
+    summary { cursor:pointer; font-weight:750; }
+    table { border-collapse:collapse; width:100%; margin:16px 0; font-size:14px; }
+    th,td { text-align:left; vertical-align:top; padding:11px; border-bottom:1px solid var(--line); }
+    pre { white-space:pre-wrap; background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:15px; }
+    footer { margin-top:26px; font-size:12px; color:var(--muted); }
+    @media(max-width:760px) { main { padding:28px 18px; } .analogy,.detail,.bottom,.readouts { grid-template-columns:1fr; } .section-heading { display:block; } .detail,.demo,.card { padding:20px; } h1 { letter-spacing:-1px; } }
+    @media(prefers-reduced-motion:reduce) { * { transition:none !important; } }
+    @media print { body { background:white; } main { padding:0; } .map { min-width:0; } .node { min-height:230px; padding:9px; } .node-title { font-size:15px; } .node-copy { font-size:11px; } .controls { display:none; } .demo { break-inside:avoid; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Unitree G1 · a guide to our custom scene</p>
+    <h1>From key press<br>to footstep.</h1>
+    <p class="intro">Think of the keyboard and simulator as two people with walkie-talkies. One says “go forward.” The other hears that request and lets the robot’s learned walking controller work out the leg movements.</p>
+    <div class="analogy">
+      <p><strong>You choose the destination of motion.</strong>“Forward, sideways, turn, or stand.”</p>
+      <p><strong>DDS delivers the request.</strong>Both programs tune into the same channel.</p>
+      <p><strong>The policy and physics do the walking.</strong>They keep measuring and adjusting the legs.</p>
+    </div>
+  </header>
+
+  <section aria-labelledby="flow-title">
+    <div class="section-heading"><h2 id="flow-title">The whole journey</h2><p class="hint">Select a box for an explanation. On small screens, scroll the diagram sideways.</p></div>
+    <div class="scroll" role="region" aria-label="Scrollable keyboard-to-robot flowchart" tabindex="0">
+      <div class="map">
+        <div class="flow">
+          <div class="lane terminal">HOST TERMINAL · a separate Python program</div>
+          <div class="lane sim">ISAAC SIM · receiver and controller live in this process</div>
+          <button class="node" type="button" data-step="0" aria-pressed="true" aria-controls="step-detail"><span class="number">01 · YOUR INPUT</span><span class="node-title">Press a movement key</span><span class="node-copy">Hold W. The requested forward speed gradually increases.</span><span class="badge">Keyboard → speed request</span></button>
+          <button class="node" type="button" data-step="1" aria-pressed="false" aria-controls="step-detail"><span class="number">02 · SENDER</span><span class="node-title">Publish four numbers</span><span class="node-copy">Put the request into a text message and send it over DDS.</span><span class="badge">About 50 messages / real second</span></button>
+          <button class="node" type="button" data-step="2" aria-pressed="false" aria-controls="step-detail"><span class="number">03 · RECEIVER</span><span class="node-title">Receive and check it</span><span class="node-copy">Listen on the matching DDS channel. Reject malformed requests.</span><span class="badge">DDS reader thread</span></button>
+          <button class="node" type="button" data-step="3" aria-pressed="false" aria-controls="step-detail"><span class="number">04 · HANDOFF</span><span class="node-title">Update the request</span><span class="node-copy">The GUI thread picks up the latest message and gives it to the balance loop.</span><span class="badge">balance.set_command(...)</span></button>
+          <button class="node" type="button" data-step="4" aria-pressed="false" aria-controls="step-detail"><span class="number">05 · WALKING POLICY</span><span class="node-title">Choose leg targets</span><span class="node-copy">Combine the request with the robot’s measured state. Calculate leg corrections.</span><span class="badge">ONNX · 50 / simulated second</span></button>
+          <button class="node" type="button" data-step="5" aria-pressed="false" aria-controls="step-detail"><span class="number">06 · PHYSICS</span><span class="node-title">Move, then measure</span><span class="node-copy">Joint drives try to reach the targets. PhysX calculates the robot’s response.</span><span class="badge">Physics · 200 / simulated second</span></button>
+        </div>
+        <svg class="feedback" viewBox="0 0 1200 84" role="img" aria-label="Feedback loop: PhysX robot measurements return to the walking policy">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/></marker></defs>
+          <path d="M 1100 2 V 26 Q 1100 36 1090 36 H 910 Q 900 36 900 26 V 3" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="1000" y="65" text-anchor="middle" font-size="12" fill="currentColor">Measure → adjust → repeat</text>
+        </svg>
+      </div>
+    </div>
+    <div class="agreement" aria-label="The three matching DDS settings"><span>Domain: <code>1</code></span><span>Topic: <code>rt/run_command/cmd</code></span><span>Message type: Unitree SDK <code>String_</code></span></div>
+    <div class="detail" id="step-detail" aria-live="polite" aria-atomic="true">
+      <div><span class="pill" id="detail-step">Step 1 of 6</span><h3 id="detail-title">Your key becomes a request</h3><p id="detail-simple">W means “I want to move forward.” Holding it increases the requested speed a little at a time. You are asking for a speed, rather than choosing an angle for each knee.</p></div>
+      <div class="tech"><div class="label">Where this happens</div><p><a id="detail-file" href="../../Scripts/send_commands_keyboard.py"><code id="detail-path">Scripts/send_commands_keyboard.py</code></a></p><p id="detail-technical">KeyboardCommands.update() changes the command every nominal 20 ms. Forward speed rises by 0.05 m/s per tick, up to the configured cap.</p></div>
+    </div>
+  </section>
+
+  <section class="demo" id="demo" aria-labelledby="demo-title">
+    <p class="eyebrow">Try the idea · browser illustration</p>
+    <h2 id="demo-title">Watch the request travel</h2>
+    <p>Hold the button to request forward motion. Release it to ramp back to zero. Disconnect the sender while a nonzero request is displayed to see the receiver’s half-second timeout.</p>
+    <div class="controls"><button class="hold" type="button" id="hold" aria-pressed="false">Hold to go forward</button><button class="secondary" type="button" id="connection-toggle">Disconnect sender</button><span class="connection" id="connection-status" role="status">Sender connected · regular messages</span></div>
+    <div class="readouts">
+      <div class="readout"><span>Latest published text payload</span><code id="payload">[0.00, 0, 0, 0.8]</code><div class="track"><div id="sent-bar"></div></div></div>
+      <div class="readout"><span>Forward speed requested from the policy</span><strong id="received">0.00 m/s</strong><div class="track"><div id="received-bar"></div></div></div>
+      <div class="readout"><span>Request seen by the active balance loop</span><strong id="mode">Stand requested</strong><span id="age">Last valid message: just now</span></div>
+    </div>
+    <p class="demo-note">Illustration only: this page does not connect to DDS, run ONNX, simulate PhysX, or control your robot. The numbers show requested speed, not measured walking speed. Browser timers approximate the real sender’s timing.</p>
+    <noscript><p>Enable JavaScript for this illustration and selectable explanations. The flowchart and written guide remain readable without it.</p></noscript>
+  </section>
+
+  <div class="bottom">
+    <section class="card" aria-labelledby="agreement-title"><h2 id="agreement-title">How did the two programs find each other?</h2><p>We made them agree on three things:</p><ol><li><strong>Domain 1:</strong> the same DDS communication group.</li><li><strong>The topic name:</strong> the same named message stream, <code>rt/run_command/cmd</code>.</li><li><strong>The message type:</strong> the same Unitree <code>String_</code> envelope, containing a JSON list of four numbers.</li></ol><p>The Unitree SDK, backed by CycloneDDS, handles discovery and delivery when the processes can reach each other. Our simulator container uses host networking. Our application did not need a separate message server or a hardcoded simulator IP.</p></section>
+    <section class="card" aria-labelledby="standing-title"><h2 id="standing-title">Why does it keep balancing at zero?</h2><p>A zero-speed request says “try to stand.” The balance loop keeps running: it reads the robot’s state, runs the learned policy, and updates the joint targets.</p><p>If valid messages stop arriving for more than <strong>0.5 real seconds</strong>, the receiver requests zero forward, sideways, and turning speed. It keeps the last requested height.</p><p>That timeout changes the walking request; it does not pause physics or guarantee that the robot’s actual velocity instantly becomes zero. Stability still depends on the controller and robot setup.</p></section>
+  </div>
+
+  <details><summary>What exactly is inside the four-number message?</summary>
+    <pre><code>[0.4, 0.0, 0.0, 0.8]</code></pre>
+    <table><thead><tr><th>Position</th><th>Meaning</th><th>This example</th></tr></thead><tbody><tr><td>1</td><td>Requested forward speed · m/s</td><td>Forward at 0.4 m/s</td></tr><tr><td>2</td><td>Requested sideways speed · m/s</td><td>No sideways motion</td></tr><tr><td>3</td><td>Requested turning rate · rad/s</td><td>No turning</td></tr><tr><td>4</td><td>Requested body height · metres</td><td>0.8 m height request</td></tr></tbody></table>
+    <p>These units stay the same even in a centimetre scene. The height is a policy input, not a command to teleport the pelvis.</p>
+    <p>W/S request forward/back, A/D request sideways, Z/X request turning, C requests a crouch, and Q quits the sender. The sender normally keeps publishing even when all motion requests are zero.</p>
+  </details>
+  <details><summary>Why does the receiver need a “mailbox” between two threads?</summary>
+    <p>The DDS library receives messages on its own reader thread. That thread checks the message and stores the newest valid request under a lock. It does not operate Isaac Sim directly.</p><p>Isaac Sim’s application update callback reads that stored request on the GUI thread and calls <code>balance.set_command(...)</code>. New messages replace old requests, so the robot does not work through a backlog of old key presses.</p><p>The next policy cycle uses the stored command. Incoming messages and simulation steps are separate clocks: the sender aims for 50 messages per wall-clock second, while inference runs every four physics steps, or 50 times per simulated second.</p>
+  </details>
+  <details><summary>Which files did we connect?</summary>
+    <table><thead><tr><th>File</th><th>Job</th></tr></thead><tbody>
+      <tr><td><a href="../../Scripts/send_commands_keyboard.py"><code>send_commands_keyboard.py</code></a></td><td>Read keys, ramp the speed request, publish DDS text messages.</td></tr>
+      <tr><td><a href="../../Scripts/DDS/g1_command_receiver.py"><code>DDS/g1_command_receiver.py</code></a></td><td>Subscribe, validate, store the latest request, apply it on GUI updates, and handle timeout.</td></tr>
+      <tr><td><a href="../../Scripts/Control/g1_balance.py"><code>Control/g1_balance.py</code></a></td><td>Keep the command and run the existing policy/control loop at the correct physics steps.</td></tr>
+      <tr><td><a href="../../Scripts/Control/g1_policy.py"><code>Control/g1_policy.py</code></a></td><td>Build observations, run the ONNX policy, turn its 12 leg outputs into leg joint targets.</td></tr>
+      <tr><td><a href="../../Scripts/Control/g1_control.py"><code>Control/g1_control.py</code></a></td><td>Read robot state and send position targets to the initialized articulation.</td></tr>
+      <tr><td><a href="../../Scripts/Launch/start_robot.py"><code>Launch/start_robot.py</code></a></td><td>Initialize the robot, handle the tested scene-unit setup, start balancing, and attach DDS input.</td></tr>
+      <tr><td><a href="../../Scripts/Launch/hang_robot.py"><code>Launch/hang_robot.py</code></a> / <a href="../../Scripts/Launch/release_robot.py"><code>release_robot.py</code></a></td><td>Optional: pause balance and hang still; then balance again. DDS stays attached (commands do nothing while hung).</td></tr>
+      <tr><td><a href="../../Scripts/Launch/start_dds_input.py"><code>Launch/start_dds_input.py</code></a></td><td>Attach just the receiver when the robot is already running.</td></tr>
+    </tbody></table>
+    <p>The custom receiver uses Unitree’s existing high-level command format. It connects to <code>main.balance</code> in our scene, rather than requiring the Isaac Lab task environment created by <code>sim_main.py</code>. The DDS command chooses the movement request; it does not replace or repair the balance controller.</p>
+    <p>The policy sees measured joint positions and velocities, including arm joints, as well as body rotation/gravity information and recent observation history. It does not use the new RGB or lidar sensors for this walking loop.</p>
+  </details>
+  <footer>Based on the local custom-scene scripts inspected on 2 November 2026. <a href="../DDS_INPUT.md">Full startup and DDS instructions</a> · <a href="../G1_RVIZ.md">Separate sensor → ROS 2 → RViz path</a></footer>
+</main>
+<script>
+(() => {
+  'use strict';
+  const steps = [
+    { title:'Your key becomes a request', simple:'W means “I want to move forward.” Holding it increases the requested speed a little at a time. You are asking for a speed, rather than choosing an angle for each knee.', file:'Scripts/send_commands_keyboard.py', technical:'KeyboardCommands.update() changes the command every nominal 20 ms. Forward speed rises by 0.05 m/s per tick, up to the configured cap.' },
+    { title:'The sender speaks the agreed message format', simple:'The sender writes four numbers on a little note: forward, sideways, turn, and height. DDS carries that note to listeners tuned to the same stream.', file:'Scripts/send_commands_keyboard.py', technical:'ChannelFactoryInitialize(1) selects the DDS domain. ChannelPublisher("rt/run_command/cmd", String_) creates the publisher. Write(String_(data=json.dumps(command))) publishes the request, including zero-speed heartbeats.' },
+    { title:'The receiver checks the note', simple:'The receiver listens for the same kind of note. It checks that there are four usable numbers and a positive height, then puts the newest valid one in a mailbox.', file:'Scripts/DDS/g1_command_receiver.py', technical:'ChannelSubscriber uses the same domain, topic and String_ type. _on_message() calls decode_command(), then stores the request and its arrival time under a lock. Invalid messages do not refresh the timeout.' },
+    { title:'The simulator reads its mailbox', simple:'The receiver’s helper thread leaves the robot alone. When Isaac Sim updates, its own GUI thread picks up the latest request and tells the balance loop what you want.', file:'Scripts/DDS/g1_command_receiver.py', technical:'The application callback _on_update() checks that the balance controller is still valid, then calls balance.set_command(...). It only reapplies a command when its values change. A stale request becomes zero motion after 0.5 wall-clock seconds.' },
+    { title:'The learned policy works out the legs', simple:'The walking controller looks at what you asked for and how the robot is tilted and moving at its joints. It chooses new leg targets. The arms keep the pose configured by our controller.', file:'Scripts/Control/g1_policy.py', technical:'G1Balance.update() reads state and calls compute_targets() every four physics steps. The policy consumes ten 91-value observation frames and produces 12 leg actions; the adapter scales/offsets these into joint-position targets.' },
+    { title:'Joint drives and PhysX produce the response', simple:'The simulated joint motors try to reach those angles. PhysX works out gravity, contacts, and how the robot moves. The controller reads the new state and makes another correction.', file:'Scripts/Control/g1_control.py', technical:'set_joint_targets() sends position targets to the articulation each 0.005-second physics step. Joint gains, effort limits and physical constraints determine the response. The feedback loop continues even while the requested walking speed is zero.' }
+  ];
+  const byId = id => document.getElementById(id);
+  const nodes = Array.from(document.querySelectorAll('[data-step]'));
+  function selectStep(index) {
+    const step = steps[index];
+    nodes.forEach((node,i) => node.setAttribute('aria-pressed', String(i === index)));
+    byId('detail-step').textContent = `Step ${index + 1} of 6`;
+    byId('detail-title').textContent = step.title;
+    byId('detail-simple').textContent = step.simple;
+    byId('detail-path').textContent = step.file;
+    byId('detail-file').setAttribute('href', '../' + step.file);
+    byId('detail-technical').textContent = step.technical;
+  }
+  nodes.forEach((node,index) => node.addEventListener('click', () => selectStep(index)));
+
+  // An intentionally small teaching model: forward requests and the timeout.
+  // There is no DDS connection, network request, or robot API in this page.
+  let held = false, connected = true, requested = 0, lastSent = 0;
+  let lastReceivedAt = performance.now(), lastReceived = 0;
+  const hold = byId('hold'), toggle = byId('connection-toggle');
+  function setHeld(value) { held = connected && value; hold.setAttribute('aria-pressed', String(held)); }
+  hold.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    hold.setPointerCapture(event.pointerId);
+    setHeld(true);
+  });
+  ['pointerup','pointercancel','lostpointercapture','blur'].forEach(name => hold.addEventListener(name, () => setHeld(false)));
+  hold.addEventListener('keydown', event => {
+    if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); setHeld(true); }
+  });
+  hold.addEventListener('keyup', event => {
+    if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); setHeld(false); }
+  });
+  window.addEventListener('blur', () => setHeld(false));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) setHeld(false); });
+  toggle.addEventListener('click', () => {
+    connected = !connected; setHeld(false);
+    if (connected) requested = 0;
+    toggle.textContent = connected ? 'Disconnect sender' : 'Reconnect sender';
+    hold.disabled = !connected;
+    render(performance.now());
+  });
+  function tick(now) {
+    if (connected) {
+      requested = Math.round((held ? Math.min(1, requested + .05) : Math.max(0, requested - .1)) * 1000) / 1000;
+      lastSent = requested; lastReceived = requested; lastReceivedAt = now;
+    }
+    render(now);
+  }
+  function render(now) {
+    const age = now - lastReceivedAt, stale = age > 500;
+    const applied = stale ? 0 : lastReceived;
+    byId('payload').textContent = `[${lastSent.toFixed(2)}, 0, 0, 0.8]`;
+    byId('received').textContent = `${applied.toFixed(2)} m/s`;
+    byId('sent-bar').style.width = `${lastSent * 100}%`;
+    byId('received-bar').style.width = `${applied * 100}%`;
+    byId('mode').textContent = stale ? 'Stand requested · timeout' : applied > 0 ? 'Forward motion requested' : 'Stand requested';
+    byId('age').textContent = connected ? 'Last valid message: just now' : `Last valid message: ${(age / 1000).toFixed(1)} s ago`;
+    byId('connection-status').textContent = connected ? 'Sender connected · regular messages' : stale ? 'Sender disconnected · receiver requests zero motion' : 'Sender disconnected · waiting for timeout';
+  }
+  setInterval(() => tick(performance.now()), 20);
+  render(performance.now());
+})();
+</script>
+</body>
+</html>

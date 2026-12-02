@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G1 sensors: config to scene to data</title><style>
+:root { color-scheme:light; --ink:#203344; --muted:#53697b; --line:#cddbe5; --blue:#155e91; }
+* { box-sizing:border-box; } body { margin:0; background:#f1f5f8; color:var(--ink); font:16px/1.6 system-ui,sans-serif; }
+main { max-width:1160px; margin:auto; padding:36px 24px 64px; } h1,h2,h3 { line-height:1.25; } h1 { font-size:clamp(28px,4vw,42px); }
+a { color:var(--blue); text-underline-offset:3px; } nav,.flow { display:flex; flex-wrap:wrap; gap:12px 20px; margin:22px 0; }
+section { background:white; border:1px solid var(--line); border-radius:14px; padding:26px; margin:20px 0; scroll-margin-top:20px; }
+.eyebrow { color:var(--blue); text-transform:uppercase; letter-spacing:.1em; font-size:12px; font-weight:750; }
+.notice { background:#fff7e6; padding:14px 18px; border-left:4px solid #bd7b12; } .caption,footer { color:var(--muted); font-size:14px; }
+code { font:.9em/1.5 ui-monospace,monospace; background:#edf2f6; padding:2px 5px; border-radius:4px; overflow-wrap:anywhere; }
+pre { overflow:auto; max-height:650px; padding:20px; background:#172c3e; color:#e2eef7; border-radius:10px; font:13px/1.7 ui-monospace,monospace; }
+pre code { background:transparent; padding:0; font:inherit; } details { border:1px solid var(--line); border-radius:10px; margin:16px 0; padding:16px; scroll-margin-top:20px; }
+details[open] { border-color:var(--blue); } summary { cursor:pointer; color:var(--blue); font-weight:700; }
+a:focus-visible,summary:focus-visible { outline:3px solid #d99421; outline-offset:4px; }
+.table-wrap { overflow:auto; } table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:12px; vertical-align:top; border-bottom:1px solid var(--line); } th { background:#f1f5f8; }
+.flow span,.box { border:1px solid var(--line); border-radius:10px; padding:14px; background:#f5f9fc; }
+.flow b { align-self:center; } .center { text-align:center; } .contract { max-width:650px; margin:auto; border:2px solid var(--blue); background:#eaf4fc; }
+.connections { text-align:center; margin:14px 0; color:var(--muted); }
+.cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.cards .box { border:1px dashed var(--blue); } .cards h3 { font-size:18px; margin:0 0 10px; } .cards p { margin:6px 0; }
+.steps { list-style:none; padding:0; max-width:880px; margin:24px auto; } .steps > li { position:relative; border:1px solid var(--line); border-radius:10px; padding:18px 22px; background:#f5f9fc; }
+.steps > li + li { margin-top:40px; } .steps > li + li::before { content:"↓"; position:absolute; top:-38px; left:calc(50% - 10px); font-size:26px; color:var(--blue); }
+.steps h3 { margin:0 0 8px; font-size:18px; } .steps p { margin:6px 0; }
+.substeps { list-style:none; padding:0; margin:16px 0; } .substeps > li { border:1px solid #b2cbdc; border-radius:8px; padding:12px 16px; background:white; margin:12px 0; }
+.substeps h4 { margin:0 0 5px; } .outcomes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:16px; }
+.success { border-top:4px solid #32744c; } .failure { border-top:4px solid #b36325; }
+@media(max-width:650px) { main { padding:20px 12px; } section { padding:20px 16px; } .cards,.outcomes { grid-template-columns:1fr; } .steps > li { padding:16px; } }
+</style></head><body><main>
+<header><div class="eyebrow">Implemented architecture · offline verification</div><h1>G1 sensors: config to scene to data</h1><p>A small entry point delegates to a pure config parser, concrete sensor objects, and a lifecycle manager.</p>
+<nav aria-label="Guide sections"><a href="#setup">Execution flow</a><a href="#files">Script map</a><a href="#entry-source">Entry-point source</a><a href="#config">Current JSON</a><a href="#outputs">Outputs</a><a href="sensor_classes.html">Sensor classes</a><a href="ROBOT_GUIDE.html">Whole robot guide</a></nav>
+<p class="notice">D435 and lidar are enabled by default. ZED stays disabled until its existing swivel mount, explicit pose, and image mode are set. These pages do not execute Python or control Isaac Sim.</p></header>
+<section id="setup"><h2>The implemented flow</h2>
+<ol class="steps">
+<li><h3>g1_sensors.start(): load typed config</h3><p><code>sensor_config.load_sensor_config()</code> reads schema-3 JSON, skips disabled entries, and selects type-specific parsers. Numeric values and file nesting are handled at this boundary.</p></li>
+<li><h3>Enable required extensions and get the open stage</h3><p>Build a <code>SensorManager</code> from parsed settings. The existing robot and mounts stay in place.</p></li>
+<li><h3>manager.validate(): check every device</h3><ol class="substeps"><li><h4>Scene context</h4>Require valid units, Z-up, and the configured robot.</li><li><h4>Device locations</h4>Each class resolves mounts, scale, schemas, and output paths.</li><li><h4>Cross-device checks</h4>Reject duplicate output identities and overlapping destinations.</li></ol><p>These checks complete before <code>g1_sensors.stop()</code> replaces existing readers.</p></li>
+<li><h3>manager.start(): transaction and per-device loop</h3><ol class="substeps"><li><h4>Isolate scene edits</h4>Open the managed USD session layer and remember prior opinions.</li><li><h4>For each device</h4>Record it for cleanup, author its prims, and attach its readers.</li><li><h4>Success or failure</h4>Keep successful session edits; on failure close attempted devices in reverse order and restore the layer.</li></ol></li>
+<li><h3>Use the returned manager</h3><div class="outcomes"><div class="box"><strong>Local Python</strong><p><code>manager.read()</code> collects each device's named output data.</p></div><div class="box"><strong>Optional ROS adapter</strong><p><code>g1_ros2.start()</code> uses typed output metadata, named render products, and optical frames. ROS does not repeatedly call <code>read()</code>.</p></div></div></li>
+</ol>
+<p><code>g1_sensors.stop()</code> closes readers and keeps successful sensor prims in the session. No scene is saved, no swivel joint is created, and the walking controller is not changed.</p>
+<p>Read <a href="sensor_classes.html">the separate sensor class guide</a> for the protocol, concrete classes, manager source, and failure cleanup.</p></section>
+<section id="files"><h2>Which files to read</h2><div class="table-wrap"><table><thead><tr><th>File</th><th>Responsibility</th></tr></thead><tbody><tr><td><a href="../../Scripts/Sensors/g1_sensors.py">g1_sensors.py</a></td><td>GUI entry points: configure, start, stop; no device-specific creation code.</td></tr><tr><td><a href="../../Scripts/Sensors/sensor_config.py">sensor_config.py</a></td><td>Pure JSON parser and frozen settings dataclasses; no USD imports.</td></tr><tr><td><a href="../../Scripts/Sensors/sensor.py">sensor.py</a></td><td>Sensor protocol and resolved SensorOutput record.</td></tr><tr><td><a href="../../Scripts/Sensors/sensor_manager.py">sensor_manager.py</a></td><td>Typed registry, shared preflight, startup loop, reverse cleanup.</td></tr><tr><td><a href="../../Scripts/Sensors/rgb_depth_sensor.py">rgb_depth_sensor.py</a></td><td>Ideal RGB/depth behaviour, currently used by D435.</td></tr><tr><td><a href="../../Scripts/Sensors/stereo_rgb_sensor.py">stereo_rgb_sensor.py</a></td><td>Stereo RGB pair behaviour, currently used by ZED Mini.</td></tr><tr><td><a href="../../Scripts/Sensors/rotary_lidar_sensor.py">rotary_lidar_sensor.py</a></td><td>Uniform rotary lidar approximation, currently used by MID-360.</td></tr><tr><td><a href="../../Scripts/Sensors/sensor_usd.py">sensor_usd.py</a></td><td>Shared geometry, camera authoring, and scene transaction.</td></tr><tr><td><a href="../../Scripts/Sensors/sensor_readers.py">sensor_readers.py</a></td><td>Render products, annotators, data access, and resource release.</td></tr><tr><td><a href="../../Scripts/Sensors/g1_ros2.py">g1_ros2.py</a></td><td>Native ROS graph, optical frames, configured publishing topics.</td></tr></tbody></table></div><p>Suggested reading order: <code>g1_sensors.start()</code> → <code>SensorManager</code> → one concrete class → its shared helpers. Sensor implementation files do not read JSON keys.</p></section>
+<section id="entry-source"><h2>The g1_sensors entry points</h2><details id="source-start" open><summary>start()</summary><p>Parse and preflight before stopping existing readers. Start the new manager; retain failed cleanup handles if necessary.</p><p class="caption">Source snapshot: <a href="../../Scripts/Sensors/g1_sensors.py">Scripts/Sensors/g1_sensors.py</a>, line 23. Open the source file for imports and surrounding context.</p><pre><code data-source="Scripts/Sensors/g1_sensors.py" data-symbol="start">def start(robot_path=None, config_path=SENSOR_CONFIG_PATH):
+    &quot;&quot;&quot;Parse, validate, replace previous readers, then start the new manager.&quot;&quot;&quot;
+    global _runtime
+    config = load_sensor_config(config_path)
+    import carb
+    import omni.usd
+    from isaacsim.core.utils.extensions import enable_extension
+
+    if any(isinstance(settings, RotaryLidarSettings) for settings in config.devices):
+        enable_extension(&quot;isaacsim.sensors.rtx&quot;)
+        import isaacsim.sensors.rtx
+    stage = omni.usd.get_context().get_stage()
+    if stage is None:
+        raise RuntimeError(&quot;Open your robot scene first&quot;)
+    manager = SensorManager(stage, config, robot_path)
+    manager.validate()
+    stop()
+    try:
+        manager.start(on_stage_close=stop)
+    except Exception:
+        # Retain failed cleanup handles so stop() can be retried.
+        _runtime = manager if manager.cleanup_errors else None
+        raise
+    _runtime = manager
+    for name, path in manager.paths.items():
+        carb.log_warn(f&quot;G1 SENSORS: {name} attached at {path}&quot;)
+    carb.log_warn(&quot;G1 SENSORS: configured rates are requests; acquisition follows rendering cadence&quot;)
+    return manager</code></pre></details><details id="source-configure"><summary>configure()</summary><p>Scene-only setup for an already parsed SensorConfig; returns named paths without GPU readers.</p><p class="caption">Source snapshot: <a href="../../Scripts/Sensors/g1_sensors.py">Scripts/Sensors/g1_sensors.py</a>, line 11. Open the source file for imports and surrounding context.</p><pre><code data-source="Scripts/Sensors/g1_sensors.py" data-symbol="configure">def configure(stage, sensor_config: SensorConfig, robot_path=None):
+    &quot;&quot;&quot;Author configured sensors without GPU readers or saving the scene.&quot;&quot;&quot;
+    manager = SensorManager(stage, sensor_config, robot_path)
+    manager.start(attach_readers=False)
+    return manager.paths</code></pre></details><details id="source-stop"><summary>stop()</summary><p>Release reader resources. Keep successful scene setup opinions in the session.</p><p class="caption">Source snapshot: <a href="../../Scripts/Sensors/g1_sensors.py">Scripts/Sensors/g1_sensors.py</a>, line 53. Open the source file for imports and surrounding context.</p><pre><code data-source="Scripts/Sensors/g1_sensors.py" data-symbol="stop">def stop():
+    &quot;&quot;&quot;Release all readers; retain successful setup&#x27;s sensor prims in the session.&quot;&quot;&quot;
+    global _runtime
+    if _runtime is not None:
+        _runtime.close()
+        _runtime = None</code></pre></details><details id="source-stream_settings"><summary>stream_settings()</summary><p>Expose named typed output settings without accessing a USD stage.</p><p class="caption">Source snapshot: <a href="../../Scripts/Sensors/g1_sensors.py">Scripts/Sensors/g1_sensors.py</a>, line 18. Open the source file for imports and surrounding context.</p><pre><code data-source="Scripts/Sensors/g1_sensors.py" data-symbol="stream_settings">def stream_settings(config: SensorConfig):
+    &quot;&quot;&quot;Named typed output settings, also available without a USD stage.&quot;&quot;&quot;
+    return {output.name: output for device in config.devices for output in device.outputs}</code></pre></details></section><section id="config"><h2>Schema-3 configuration</h2>
+<p><a href="../../config/g1_sensors.json">config/g1_sensors.json</a> contains a named <code>sensors</code> collection. The schema-3 loader is implemented; the earlier version mismatch is resolved.</p>
+<p>Each entry has its simulation behaviour, mount reference, pose, supported modes, and device parameters. Its <code>outputs</code> section explicitly names output roles, stable reader names, child prim names, and optional ROS topics. This preserves the existing D435/ZED/lidar names without hardcoding those instance identities into Python.</p>
+<p>To add another compatible camera, copy its config entry, give it unique output names and destinations, and choose its existing mount. A new behaviour requires a settings parser/dataclass and sensor implementation registered in the two explicit registries.</p>
+<details><summary>Show the current JSON</summary><pre><code id="config-snapshot">{
+  &quot;schema_version&quot;: 3,
+  &quot;configuration_status&quot;: &quot;config_driven_approximations&quot;,
+  &quot;robot_path&quot;: &quot;/World/G1_Robot&quot;,
+  &quot;sensors&quot;: {
+    &quot;front_d435&quot;: {
+      &quot;model&quot;: &quot;RealSense D435&quot;,
+      &quot;enabled&quot;: true,
+      &quot;simulation_mode&quot;: &quot;ideal_rgb_depth&quot;,
+      &quot;mount_link&quot;: &quot;d435_link&quot;,
+      &quot;mount_pose_verified&quot;: false,
+      &quot;local_pose&quot;: null,
+      &quot;active_mode&quot;: &quot;640x360_30fps&quot;,
+      &quot;supported_modes&quot;: {
+        &quot;640x360_30fps&quot;: {
+          &quot;resolution_px&quot;: [
+            640,
+            360
+          ],
+          &quot;output_rate_hz&quot;: 30,
+          &quot;depth_min_m&quot;: 0.15
+        },
+        &quot;1280x720_30fps&quot;: {
+          &quot;resolution_px&quot;: [
+            1280,
+            720
+          ],
+          &quot;output_rate_hz&quot;: 30,
+          &quot;depth_min_m&quot;: 0.28
+        }
+      },
+      &quot;optics&quot;: {
+        &quot;rgb&quot;: {
+          &quot;model&quot;: &quot;ideal_pinhole&quot;,
+          &quot;focal_length_m&quot;: 0.004,
+          &quot;horizontal_fov_deg&quot;: 69.0
+        },
+        &quot;depth&quot;: {
+          &quot;model&quot;: &quot;ideal_pinhole&quot;,
+          &quot;focal_length_m&quot;: 0.00193,
+          &quot;horizontal_fov_deg&quot;: 87.0
+        }
+      },
+      &quot;rgb_clipping_range_m&quot;: [
+        0.1,
+        100.0
+      ],
+      &quot;depth_range_m&quot;: [
+        0.15,
+        20.0
+      ],
+      &quot;intrinsics&quot;: null,
+      &quot;hardware_reference&quot;: {
+        &quot;stereo_baseline_m&quot;: 0.05
+      },
+      &quot;outputs&quot;: {
+        &quot;rgb&quot;: {
+          &quot;name&quot;: &quot;d435_rgb&quot;,
+          &quot;prim_name&quot;: &quot;g1_rgb&quot;,
+          &quot;ros_topic&quot;: &quot;/g1/d435/color/image_raw&quot;,
+          &quot;camera_info_topic&quot;: &quot;/g1/d435/color/camera_info&quot;
+        },
+        &quot;depth&quot;: {
+          &quot;name&quot;: &quot;d435_depth&quot;,
+          &quot;prim_name&quot;: &quot;g1_depth&quot;,
+          &quot;ros_topic&quot;: &quot;/g1/d435/depth/image_rect_raw&quot;,
+          &quot;camera_info_topic&quot;: &quot;/g1/d435/depth/camera_info&quot;
+        }
+      }
+    },
+    &quot;swivel_zed&quot;: {
+      &quot;model&quot;: &quot;ZED Mini&quot;,
+      &quot;optics&quot;: {
+        &quot;model&quot;: &quot;ideal_pinhole&quot;,
+        &quot;focal_length_m&quot;: 0.00306,
+        &quot;horizontal_fov_deg&quot;: 102.0
+      },
+      &quot;simulation_mode&quot;: &quot;stereo_rgb&quot;,
+      &quot;mount_link&quot;: null,
+      &quot;mount_pose_verified&quot;: false,
+      &quot;local_pose&quot;: null,
+      &quot;active_mode&quot;: null,
+      &quot;supported_modes&quot;: {
+        &quot;2208x1242_15fps&quot;: {
+          &quot;resolution_px&quot;: [
+            2208,
+            1242
+          ],
+          &quot;output_rate_hz&quot;: 15
+        },
+        &quot;1920x1080_30fps&quot;: {
+          &quot;resolution_px&quot;: [
+            1920,
+            1080
+          ],
+          &quot;output_rate_hz&quot;: 30
+        },
+        &quot;1280x720_60fps&quot;: {
+          &quot;resolution_px&quot;: [
+            1280,
+            720
+          ],
+          &quot;output_rate_hz&quot;: 60
+        },
+        &quot;672x376_100fps&quot;: {
+          &quot;resolution_px&quot;: [
+            672,
+            376
+          ],
+          &quot;output_rate_hz&quot;: 100
+        }
+      },
+      &quot;intrinsics&quot;: null,
+      &quot;depth_range_m&quot;: [
+        0.1,
+        15.0
+      ],
+      &quot;hardware_reference&quot;: {
+        &quot;stereo_baseline_m&quot;: 0.063
+      },
+      &quot;enabled&quot;: false,
+      &quot;outputs&quot;: {
+        &quot;left&quot;: {
+          &quot;name&quot;: &quot;zed_left&quot;,
+          &quot;prim_name&quot;: &quot;zed_left&quot;,
+          &quot;ros_topic&quot;: &quot;/g1/zed/left/image_raw&quot;,
+          &quot;camera_info_topic&quot;: &quot;/g1/zed/left/camera_info&quot;
+        },
+        &quot;right&quot;: {
+          &quot;name&quot;: &quot;zed_right&quot;,
+          &quot;prim_name&quot;: &quot;zed_right&quot;,
+          &quot;ros_topic&quot;: &quot;/g1/zed/right/image_raw&quot;,
+          &quot;camera_info_topic&quot;: &quot;/g1/zed/right/camera_info&quot;
+        }
+      }
+    },
+    &quot;mid360&quot;: {
+      &quot;model&quot;: &quot;Livox MID-360&quot;,
+      &quot;simulation_mode&quot;: &quot;rotary_coverage_approximation&quot;,
+      &quot;mount_link&quot;: &quot;mid360_link&quot;,
+      &quot;mount_pose_verified&quot;: false,
+      &quot;local_pose&quot;: null,
+      &quot;range_m&quot;: [
+        0.1,
+        40.0
+      ],
+      &quot;elevation_deg&quot;: [
+        -7.0,
+        52.0
+      ],
+      &quot;nominal_scan_hz&quot;: 10,
+      &quot;reports_per_second&quot;: 4000,
+      &quot;vertical_channels&quot;: 50,
+      &quot;max_returns&quot;: 1,
+      &quot;ray_type&quot;: &quot;IDEALIZED&quot;,
+      &quot;range_accuracy_m&quot;: 0.02,
+      &quot;azimuth_error_std_deg&quot;: 0.0,
+      &quot;elevation_error_std_deg&quot;: 0.0,
+      &quot;min_reflectance&quot;: 0.1,
+      &quot;min_reflection_range_m&quot;: 40.0,
+      &quot;output_frame_of_reference&quot;: &quot;SENSOR&quot;,
+      &quot;aux_output_type&quot;: &quot;BASIC&quot;,
+      &quot;enabled&quot;: true,
+      &quot;outputs&quot;: {
+        &quot;points&quot;: {
+          &quot;name&quot;: &quot;lidar&quot;,
+          &quot;prim_name&quot;: &quot;g1_lidar&quot;,
+          &quot;ros_topic&quot;: &quot;/g1/lidar/points&quot;
+        }
+      }
+    }
+  }
+}
+</code></pre></details></section><section id="outputs"><h2>Outputs and current approximation limits</h2>
+<div class="table-wrap"><table><thead><tr><th>Device</th><th>Output</th><th>Kind</th><th>ROS topic</th></tr></thead><tbody><tr><td>front_d435</td><td><code>d435_rgb</code></td><td>rgb</td><td><code>/g1/d435/color/image_raw</code></td></tr><tr><td>front_d435</td><td><code>d435_depth</code></td><td>depth</td><td><code>/g1/d435/depth/image_rect_raw</code></td></tr><tr><td>swivel_zed (disabled)</td><td><code>zed_left</code></td><td>rgb</td><td><code>/g1/zed/left/image_raw</code></td></tr><tr><td>swivel_zed (disabled)</td><td><code>zed_right</code></td><td>rgb</td><td><code>/g1/zed/right/image_raw</code></td></tr><tr><td>mid360</td><td><code>lidar</code></td><td>lidar</td><td><code>/g1/lidar/points</code></td></tr></tbody></table></div>
+<ul><li>D435 produces ideal RGB and renderer-provided image-plane depth. Its active-IR processing, noise, and missing-depth behaviour are not simulated.</li>
+<li>ZED produces two RGB images with the configured 63 mm baseline when enabled. Mount, explicit pose, and image mode must be supplied. No swivel joint or stereo depth estimator is created.</li>
+<li>MID-360 uses uniform rotary coverage, not Livox non-repetitive sampling. This reader/ROS pipeline requires sensor-frame points.</li>
+<li>Camera vertical aperture follows selected image aspect ratio. Datasheet FOV is an approximation; calibrated intrinsics and mounting verification remain outstanding.</li>
+<li>Requested camera output rates are recorded but not scheduled. Data follows rendering/playback cadence.</li></ul>
+<p>RGB outputs are RGBA arrays; depth is image-plane distance in metres; lidar returns the annotator dictionary containing XYZ data. See <a href="../SENSOR_DATA.md">sensor data notes</a> for hardware references, detailed limits, and check commands.</p>
+<p class="caption">Verification uses real USD for placement/rollback and installed ROS graph schemas, with fake render APIs for resource-failure injection. This does not establish live GPU images, point clouds, or RViz delivery.</p></section>
+<footer>Standalone offline guide · Source snapshots match this implementation update · Live GPU data and RViz delivery still need verification</footer>
+</main><script>
+function openSource(hash) {
+  const target = document.getElementById(hash.slice(1));
+  if (target && target.tagName === 'DETAILS') target.open = true;
+}
+document.querySelectorAll('a[href^="#source-"]').forEach(link => {
+  link.addEventListener('click', () => openSource(link.getAttribute('href')));
+});
+openSource(window.location.hash);
+window.addEventListener('hashchange', () => openSource(window.location.hash));
+</script></body></html>

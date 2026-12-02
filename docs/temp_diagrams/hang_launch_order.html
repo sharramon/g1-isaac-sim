@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hang Launch Order</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2b36; --muted: #5a6b78; --line: #c9d4dc;
+    --a: #e3eef7; --a-s: #1f5f8f; --b: #e5f3ea; --b-s: #2f7d4f; --c: #fbeedd; --c-s: #b5651d;
+    --d: #eceff2; --d-s: #5a6b78;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+      --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+      --d: #262f36; --d-s: #9aabb8;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181d; --card: #1b232a; --ink: #e2e9ee; --muted: #9aabb8; --line: #34424d;
+    --a: #1c2d3b; --a-s: #7db7e3; --b: #1d3327; --b-s: #6cc790; --c: #3a2a1b; --c-s: #e9a25f;
+    --d: #262f36; --d-s: #9aabb8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: 24px 16px 44px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 14px 0; }
+  .scroll { overflow-x: auto; }
+  svg { width: 100%; min-width: 820px; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12.5px system-ui, sans-serif; }
+  .bt { font-weight: 700; }
+  .s { font-size: 11.5px; fill: var(--muted); }
+  .m { font: 11.5px ui-monospace, monospace; }
+  .a { fill: var(--a); stroke: var(--a-s); stroke-width: 1.4; }
+  .b { fill: var(--b); stroke: var(--b-s); stroke-width: 1.4; }
+  .c { fill: var(--c); stroke: var(--c-s); stroke-width: 2; }
+  .d { fill: var(--d); stroke: var(--d-s); stroke-width: 1.2; stroke-dasharray: 5 3; }
+  .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#h); }
+  #h path { fill: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: 12.5px ui-monospace, monospace; }
+  .cap { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .key span { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin: 0 4px 0 12px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Launch order with a hang</h1>
+<p class="sub">Everything already built. Orange: the optional hang pair. Grey dashed = exists only in <code>experiments/odom/</code>. Background: <a href="../architecture/odometry_in_sim.html">odometry_in_sim.html</a> (the bias).</p>
+<section class="scroll">
+<p class="cap key" style="margin:0 0 8px"><span style="background:var(--a);border:1px solid var(--a-s)"></span>Script Editor (Isaac)<span style="background:var(--b);border:1px solid var(--b-s)"></span>terminal / container<span style="background:var(--c);border:2px solid var(--c-s)"></span>new: hang<span style="background:var(--d);border:1px dashed var(--d-s)"></span>experiment only</p>
+<svg viewBox="0 0 1000 700" role="img" aria-label="Launch order: open scene, start_robot (balancing), start sensors, optional hang_robot, FAST-LIO2 calibrates after the torso settles, release_robot, then walk and neck.">
+  <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+  <text class="bt" x="10" y="42">0</text>
+  <rect class="a" x="40" y="15" width="560" height="44" rx="8"/>
+  <text class="bt" x="55" y="42">Open the scene</text><text class="m" x="200" y="42">Scenes/full_warehouse.usd</text>
+
+  <text class="bt" x="10" y="105">1</text>
+  <rect class="a" x="40" y="80" width="560" height="96" rx="8"/>
+  <text class="bt" x="55" y="102">Launch/start_robot.py</text><text class="s" x="230" y="102">unchanged behaviour</text>
+  <text class="m" x="70" y="124">→ reload_main.py → main.main(): physics 200 Hz · Play · policy</text>
+  <text class="m" x="70" y="144">→ inertia fix + verify → balance.start() → start_dds_input.py</text>
+  <text class="s" x="70" y="164">robot balancing, walking input attached</text>
+
+  <text class="bt" x="10" y="222">2</text>
+  <rect class="a" x="40" y="197" width="560" height="56" rx="8"/>
+  <text class="bt" x="55" y="219">Launch/start_sensor_ros2.py</text>
+  <text class="m" x="70" y="241">→ g1_ros2.start()</text><text class="s" x="200" y="241">head cam, ZED L/R, lidar → ROS 2</text>
+  <rect class="d" x="620" y="197" width="370" height="56" rx="8"/>
+  <text class="bt" x="635" y="219">IMU, 200 Hz</text>
+  <text class="s" x="635" y="239">SoftImu in experiments/odom/sim_record.py only</text>
+
+  <rect class="d" x="25" y="270" width="590" height="250" rx="10"/>
+  <text class="s" x="35" y="287">optional, repeatable</text>
+  <text class="bt" x="10" y="322">3</text>
+  <rect class="c" x="40" y="297" width="560" height="56" rx="8"/>
+  <text class="bt" x="55" y="319">Launch/hang_robot.py</text>
+  <text class="m" x="70" y="341">balance.stop() → g1_hang.start(controller)</text><text class="s" x="390" y="341">same frame</text>
+
+  <text class="bt" x="10" y="397">4</text>
+  <rect class="d" x="40" y="372" width="560" height="56" rx="8"/>
+  <text class="bt" x="55" y="394">wait ~2 s (torso settles), then start FAST-LIO2</text>
+  <text class="s" x="70" y="414">tested: unpatched, 1 s into a hang from standing → 2.6 cm / 15 m (0.17 %)</text>
+  <path class="ln" d="M805,253 V400 H602"/>
+
+  <text class="bt" x="10" y="472">5</text>
+  <rect class="c" x="40" y="447" width="560" height="56" rx="8"/>
+  <text class="bt" x="55" y="469">Launch/release_robot.py</text>
+  <text class="m" x="70" y="491">g1_hang.stop() → balance.start()</text><text class="s" x="320" y="491">same frame; DDS stays attached</text>
+
+  <text class="bt" x="10" y="565">6</text>
+  <rect class="b" x="40" y="540" width="560" height="56" rx="8"/>
+  <text class="bt" x="55" y="562">Walk</text>
+  <text class="m" x="70" y="584">send_commands_keyboard.py</text><text class="s" x="270" y="584">→ DDS → g1_command_receiver → balance</text>
+
+  <text class="bt" x="10" y="642">7</text>
+  <rect class="a" x="40" y="617" width="560" height="56" rx="8"/>
+  <text class="bt" x="55" y="639">Neck</text>
+  <text class="m" x="70" y="661">neck.start(robot_path, source="ros2_target")</text>
+  <rect class="b" x="620" y="617" width="370" height="56" rx="8"/>
+  <text class="bt" x="635" y="639">neck_server + sim_neck_agent</text>
+  <text class="s" x="635" y="659">containers → Quest at https://&lt;pc-ip&gt;:8443</text>
+  <path class="ln" d="M618,645 H602"/>
+
+  <path class="ln" d="M320,59 V78"/><path class="ln" d="M320,176 V195"/><path class="ln" d="M320,253 V295"/>
+  <path class="ln" d="M320,353 V370"/><path class="ln" d="M320,428 V445"/><path class="ln" d="M320,503 V538"/><path class="ln" d="M320,596 V615"/>
+  <path class="ln" d="M600,475 C660,475 660,325 602,325"/><text class="s" x="655" y="400">hang again</text>
+</svg>
+</section>
+<section>
+<h2>Where the code is (built 2026-11-26)</h2>
+<table>
+<tr><th>File</th><th>What</th></tr>
+<tr><td><code>Scripts/Control/g1_hang.py</code></td><td><code>G1Hang(controller)</code>: <code>start()</code> adds a pre-physics callback that puts the pelvis back at its pinned pose with zero velocity; <code>stop()</code> removes it. Same callback pattern as <code>G1Balance</code>.</td></tr>
+<tr><td><code>Scripts/Launch/hang_robot.py</code></td><td>balance off → hang on</td></tr>
+<tr><td><code>Scripts/Launch/release_robot.py</code></td><td>hang off → balance on</td></tr>
+<tr><td><code>main.py</code>, <code>Launch/reload_main.py</code></td><td>one line each: <code>stop_main()</code> also removes the hang; reload includes <code>g1_hang</code></td></tr>
+</table>
+<p class="cap"><code>Launch/start_robot.py</code> is unchanged apart from its paths. Moved: <code>Scripts/Utils/</code> → <code>Scripts/Launch/</code> for every Script Editor entry script; <code>Utils/</code> keeps the helpers (<code>record_dof_snapshot</code>, <code>set_path</code>). Not built yet in <code>Scripts/</code>: the IMU and FAST-LIO2.</p>
+</section>
+</main>
+</body>
+</html>

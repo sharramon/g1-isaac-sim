@@ -1,0 +1,104 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Global Options:
+    Background Color: 35; 35; 35
+    Fixed Frame: World
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Cell Size: 1
+      Plane Cell Count: 30
+      Reference Frame: <Fixed Frame>
+      Color: 100; 100; 100
+    - Class: rviz_default_plugins/TF
+      Name: Sensor frames
+      Enabled: true
+      Show Arrows: true
+      Show Axes: true
+      Show Names: true
+      Frame Timeout: 5
+    - Class: rviz_default_plugins/PointCloud2
+      Name: G1 lidar
+      Enabled: true
+      Topic:
+        Value: /g1/lidar/points
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 5
+      Queue Size: 5
+      Style: Points
+      Size (Pixels): 3
+      Size (m): 0.02
+      Color Transformer: AxisColor
+      Position Transformer: XYZ
+      Axis: Z
+      Autocompute Value Bounds: true
+      Decay Time: 0.5
+    - Class: rviz_default_plugins/Image
+      Name: D435 RGB
+      Enabled: true
+      Topic:
+        Value: /g1/d435/color/image_raw
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 5
+      Transport Hint: raw
+      Normalize Range: true
+    - Class: rviz_default_plugins/Image
+      Name: D435 depth
+      Enabled: true
+      Topic:
+        Value: /g1/d435/depth/image_rect_raw
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 5
+      Transport Hint: raw
+      Normalize Range: true
+      Median window: 5
+    - Class: rviz_default_plugins/Image
+      Name: ZED left
+      Enabled: true
+      Topic:
+        Value: /g1/zed/left/image_raw
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 5
+      Transport Hint: raw
+      Normalize Range: true
+    - Class: rviz_default_plugins/Image
+      Name: ZED right
+      Enabled: true
+      Topic:
+        Value: /g1/zed/right/image_raw
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 5
+      Transport Hint: raw
+      Normalize Range: true
+  Tools:
+    - Class: rviz_default_plugins/Interact
+      Hide Inactive Objects: true
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 6
+      Pitch: 0.5
+      Yaw: 0.8
+      Focal Point: {X: 0, Y: 0, Z: 1}
+      Target Frame: g1_lidar
+Window Geometry:
+  Width: 1400
+  Height: 900

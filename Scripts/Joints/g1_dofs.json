@@ -1,0 +1,273 @@
+{
+  "articulation_prim_paths": [
+    "/World/G1_Robot/pelvis"
+  ],
+  "dof_count": 53,
+  "dofs": [
+    {
+      "index": 0,
+      "name": "left_hip_pitch_joint",
+      "position": 0.00021018137340433896
+    },
+    {
+      "index": 1,
+      "name": "right_hip_pitch_joint",
+      "position": 0.0001351623359369114
+    },
+    {
+      "index": 2,
+      "name": "waist_yaw_joint",
+      "position": 2.183079777751118e-05
+    },
+    {
+      "index": 3,
+      "name": "left_hip_roll_joint",
+      "position": -5.972240251139738e-05
+    },
+    {
+      "index": 4,
+      "name": "right_hip_roll_joint",
+      "position": 0.00021705837571062148
+    },
+    {
+      "index": 5,
+      "name": "waist_roll_joint",
+      "position": -2.7522517484612763e-05
+    },
+    {
+      "index": 6,
+      "name": "left_hip_yaw_joint",
+      "position": -8.414174953941256e-05
+    },
+    {
+      "index": 7,
+      "name": "right_hip_yaw_joint",
+      "position": 0.0005256774602457881
+    },
+    {
+      "index": 8,
+      "name": "waist_pitch_joint",
+      "position": 0.00012709682050626725
+    },
+    {
+      "index": 9,
+      "name": "left_knee_joint",
+      "position": -0.0006764524150639772
+    },
+    {
+      "index": 10,
+      "name": "right_knee_joint",
+      "position": 2.4613345885882154e-05
+    },
+    {
+      "index": 11,
+      "name": "left_shoulder_pitch_joint",
+      "position": -9.467522431805264e-06
+    },
+    {
+      "index": 12,
+      "name": "right_shoulder_pitch_joint",
+      "position": -1.0029892109741922e-05
+    },
+    {
+      "index": 13,
+      "name": "left_ankle_pitch_joint",
+      "position": 0.008913390338420868
+    },
+    {
+      "index": 14,
+      "name": "right_ankle_pitch_joint",
+      "position": -0.0013774833641946316
+    },
+    {
+      "index": 15,
+      "name": "left_shoulder_roll_joint",
+      "position": -3.1762833714310545e-06
+    },
+    {
+      "index": 16,
+      "name": "right_shoulder_roll_joint",
+      "position": 4.636164885596372e-05
+    },
+    {
+      "index": 17,
+      "name": "left_ankle_roll_joint",
+      "position": 0.0055015250109136105
+    },
+    {
+      "index": 18,
+      "name": "right_ankle_roll_joint",
+      "position": -0.014896383509039879
+    },
+    {
+      "index": 19,
+      "name": "left_shoulder_yaw_joint",
+      "position": 2.865546412067488e-05
+    },
+    {
+      "index": 20,
+      "name": "right_shoulder_yaw_joint",
+      "position": -2.9039078071946278e-05
+    },
+    {
+      "index": 21,
+      "name": "left_elbow_joint",
+      "position": 0.0005303722573444247
+    },
+    {
+      "index": 22,
+      "name": "right_elbow_joint",
+      "position": 0.0005565668689087033
+    },
+    {
+      "index": 23,
+      "name": "left_wrist_roll_joint",
+      "position": 1.974747283384204e-05
+    },
+    {
+      "index": 24,
+      "name": "right_wrist_roll_joint",
+      "position": -2.266228329972364e-05
+    },
+    {
+      "index": 25,
+      "name": "left_wrist_pitch_joint",
+      "position": -0.00039633922278881073
+    },
+    {
+      "index": 26,
+      "name": "right_wrist_pitch_joint",
+      "position": -0.00041142426198348403
+    },
+    {
+      "index": 27,
+      "name": "left_wrist_yaw_joint",
+      "position": -2.2452166376751848e-05
+    },
+    {
+      "index": 28,
+      "name": "right_wrist_yaw_joint",
+      "position": 2.5209690647898242e-05
+    },
+    {
+      "index": 29,
+      "name": "L_index_proximal_joint",
+      "position": 2.2435866412706673e-05
+    },
+    {
+      "index": 30,
+      "name": "L_middle_proximal_joint",
+      "position": 2.2109907149570063e-05
+    },
+    {
+      "index": 31,
+      "name": "L_pinky_proximal_joint",
+      "position": 2.880036481656134e-05
+    },
+    {
+      "index": 32,
+      "name": "L_ring_proximal_joint",
+      "position": 2.3291146135306917e-05
+    },
+    {
+      "index": 33,
+      "name": "L_thumb_proximal_yaw_joint",
+      "position": 5.977177011118329e-07
+    },
+    {
+      "index": 34,
+      "name": "R_index_proximal_joint",
+      "position": 2.5523941076244228e-05
+    },
+    {
+      "index": 35,
+      "name": "R_middle_proximal_joint",
+      "position": 2.2702944988850504e-05
+    },
+    {
+      "index": 36,
+      "name": "R_pinky_proximal_joint",
+      "position": 2.3030352167552337e-05
+    },
+    {
+      "index": 37,
+      "name": "R_ring_proximal_joint",
+      "position": 2.0439201762201265e-05
+    },
+    {
+      "index": 38,
+      "name": "R_thumb_proximal_yaw_joint",
+      "position": -9.926214943334344e-07
+    },
+    {
+      "index": 39,
+      "name": "L_index_intermediate_joint",
+      "position": -6.263518116611522e-06
+    },
+    {
+      "index": 40,
+      "name": "L_middle_intermediate_joint",
+      "position": -3.5120835946145235e-06
+    },
+    {
+      "index": 41,
+      "name": "L_pinky_intermediate_joint",
+      "position": 2.2053634438634617e-06
+    },
+    {
+      "index": 42,
+      "name": "L_ring_intermediate_joint",
+      "position": 4.4231603624211857e-07
+    },
+    {
+      "index": 43,
+      "name": "L_thumb_proximal_pitch_joint",
+      "position": -5.6063581723719835e-05
+    },
+    {
+      "index": 44,
+      "name": "R_index_intermediate_joint",
+      "position": -7.038382136670407e-06
+    },
+    {
+      "index": 45,
+      "name": "R_middle_intermediate_joint",
+      "position": -2.8438514618756017e-06
+    },
+    {
+      "index": 46,
+      "name": "R_pinky_intermediate_joint",
+      "position": 7.809795533830766e-06
+    },
+    {
+      "index": 47,
+      "name": "R_ring_intermediate_joint",
+      "position": 3.562782239896478e-06
+    },
+    {
+      "index": 48,
+      "name": "R_thumb_proximal_pitch_joint",
+      "position": -5.7729044783627614e-05
+    },
+    {
+      "index": 49,
+      "name": "L_thumb_intermediate_joint",
+      "position": -0.00022772527881897986
+    },
+    {
+      "index": 50,
+      "name": "R_thumb_intermediate_joint",
+      "position": -0.0002343563101021573
+    },
+    {
+      "index": 51,
+      "name": "L_thumb_distal_joint",
+      "position": 2.4018117983359843e-06
+    },
+    {
+      "index": 52,
+      "name": "R_thumb_distal_joint",
+      "position": 7.791350897790039e-11
+    }
+  ]
+}
