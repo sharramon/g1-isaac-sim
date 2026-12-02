@@ -51,3 +51,8 @@ Paths in the docs assume this repo is cloned to `~/g1-isaac-sim`, and addresses 
 The G1 robot model comes from Unitree's `unitree_sim_isaaclab` and the warehouse scene
 references NVIDIA's Omniverse sample assets by URL; neither is redistributed here. Sensor
 datasheets are available from Stereolabs, Intel RealSense and Livox.
+
+## License
+
+[MIT](LICENSE) for the code and docs in this repo. Third-party assets and dependencies keep
+their own licenses.
